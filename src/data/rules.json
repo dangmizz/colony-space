@@ -1,0 +1,23 @@
+{
+  "title": "Đổ Bộ 84",
+  "tickRate": 30,
+  "sellRefund": 0.7,
+  "upgradeCostMult": [1.4, 2, 2.8],
+  "levelDamageMult": [1, 2.1],
+  "levelSoldierHpMult": [1, 1.5],
+  "buildDropSeconds": 0.45,
+  "nextWaveDelay": 20,
+  "earlyCallGoldPerSecond": 1,
+  "difficultyHpMult": 1.0,
+  "damage": {
+    "electricArmorFactor": 0.6,
+    "insulatedElectricMult": 0.5,
+    "shieldFactor": { "physical": 0.8, "laser": 0.5, "electric": 2, "cold": 1, "control": 1 }
+  },
+  "melee": { "engageRadius": 36, "reach": 14, "soldierSpeed": 90, "formationRadius": 13, "soldierRegenPerSecond": 4 },
+  "heroIdleRegenDelay": 3,
+  "enemyLaneSpread": 8,
+  "speedOptions": [0.5, 1, 2],
+  "maxZoom": 1.6,
+  "_note": "Phase 0. Số tháp, địch, An lấy từ Phụ lục A của Master Plan. Các số còn lại (nhịp giữa đợt, thưởng gọi sớm, bán kính giao chiến) là giá trị tạm, chỉnh khi chơi thử."
+}

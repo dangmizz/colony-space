@@ -1,0 +1,25 @@
+{
+  "name": "do-bo-84",
+  "version": "0.0.1",
+  "description": "Đổ Bộ 84 — tower defense PWA, Phase 0",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "sim": "tsx tools/simulate.ts",
+    "icons": "node scripts/make-icons.mjs",
+    "check": "tsc",
+    "offline-check": "node tools/offline-check.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "pixi.js": "^8.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "private": true
+}

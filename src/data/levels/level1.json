@@ -1,0 +1,26 @@
+{
+  "id": "level1",
+  "name": "Bãi Đáp Số 1",
+  "world": { "width": 800, "height": 450 },
+  "path": { "points": [[-20, 78], [600, 78], [600, 222], [300, 222], [300, 366], [682, 366]], "cornerRadius": 60, "roadWidth": 44 },
+  "slotOffset": 58,
+  "slots": [
+    { "at": 300, "side": 1 }, { "at": 480, "side": 1 }, { "at": 650, "side": -1 }, { "at": 820, "side": -1 },
+    { "at": 1000, "side": 1 }, { "at": 1150, "side": -1 }, { "at": 1300, "side": 1 }
+  ],
+  "heroes": [ { "id": "an", "at": 900, "side": 0 }, { "id": "vy", "at": 560, "side": 1.1 } ],
+  "towers": ["machinegun", "barrack", "cannon", "frozen"],
+  "maxTowerLevel": 2,
+  "gold": 250,
+  "lives": 20,
+  "waveBonus": 15,
+  "waves": [
+    [ { "enemy": "bogi", "count": 4 } ],
+    [ { "enemy": "bogi", "count": 7 } ],
+    [ { "enemy": "chuotmay", "count": 6 } ],
+    [ { "enemy": "bogi", "count": 6 }, { "enemy": "chuotmay", "count": 5, "delay": 5 } ],
+    [ { "enemy": "xeui", "count": 1 }, { "enemy": "bogi", "count": 6, "delay": 2 } ],
+    [ { "enemy": "chuotmay", "count": 10 }, { "enemy": "bogi", "count": 6, "delay": 4 } ],
+    [ { "enemy": "xeui", "count": 3 }, { "enemy": "bogi", "count": 8, "delay": 3 }, { "enemy": "chuotmay", "count": 6, "delay": 12 } ]
+  ]
+}

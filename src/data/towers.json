@@ -1,0 +1,6 @@
+{
+  "machinegun": { "name": "Súng Máy", "group": "physical", "cost": 70, "damage": 1.2, "interval": 0.2, "range": 150, "air": true, "projectile": "hitscan" },
+  "barrack":    { "name": "Barrack", "group": "control", "cost": 70, "soldiers": 3, "soldierHp": 50, "soldierDps": 2, "respawnSeconds": 10, "rallyRange": 120 },
+  "cannon":     { "name": "Tháp Pháo", "group": "physical", "cost": 125, "damage": 14, "interval": 3, "range": 150, "air": false, "projectile": "shell", "splashRadius": 45, "flightSeconds": 0.9 },
+  "frozen":     { "name": "Frozen", "group": "cold", "cost": 100, "damage": 5, "interval": 1, "range": 140, "air": true, "projectile": "shard", "flightSeconds": 0.2, "slowPct": 0.35, "slowSeconds": 1.5 }
+}
