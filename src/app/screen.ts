@@ -44,6 +44,17 @@ export class Screen {
     canvas.addEventListener('pointercancel', e => this.scene?.cancel(e.pointerId));
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('gesturestart', e => e.preventDefault());
+    // iPhone: trang cao hơn khung nhìn (xem measure) nên vuốt là cuộn cả trang, kéo khung game lệch đi. Chặn cử chỉ cuộn từ gốc,
+    // trừ trong hộp thoại dán mã; lỡ vẫn trôi (bàn phím, thanh địa chỉ) thì kéo về ngay.
+    const stop = (e: Event) => { if (e.cancelable && !(e.target as Element | null)?.closest?.('.modal, #nap')) e.preventDefault(); };
+    for (const t of ['touchstart', 'touchmove']) document.addEventListener(t, stop, { passive: false });
+    const home = () => {
+      if (document.querySelector('.modal')) return;
+      if (window.scrollX || window.scrollY || document.body.scrollTop) { window.scrollTo(0, 0); document.body.scrollTop = 0; }
+    };
+    window.addEventListener('scroll', home, { passive: true });
+    window.visualViewport?.addEventListener('scroll', home);
+    for (const t of ['touchend', 'touchcancel', 'focusout', 'pageshow']) window.addEventListener(t, () => { home(); setTimeout(home, 350); }, { passive: true });
 
     const onResize = () => { this.measure(); this.scene?.layout(); };
     window.addEventListener('resize', onResize);
@@ -75,7 +86,9 @@ export class Screen {
   }
 
   toLandscape(cx: number, cy: number) {
-    return this.rotated ? { x: cy, y: window.innerWidth - cx } : { x: cx, y: cy };
+    // tính từ chỗ khung hình đang đứng thật, để có lệch thì chạm vẫn trúng chỗ mắt thấy
+    const r = this.app.canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top;
+    return this.rotated ? { x: y, y: r.width - x } : { x, y };
   }
 
   /** Tỷ lệ giao diện, thiết kế trên khung 640×360. */
