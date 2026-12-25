@@ -3,7 +3,7 @@
   "level1": [
     { "id": "l1.build",   "show": "start",     "done": "build",    "point": "slot:3",  "text": "Chạm một bãi đáp trống để gọi tháp" },
     { "id": "l1.confirm", "show": "ringOpen",  "done": "build",    "point": "ring",    "text": "Chọn Súng Máy, rồi chạm lần nữa để xác nhận" },
-    { "id": "l1.wave",    "show": "build",     "done": "callWave", "point": "wave",    "text": "Chạm cờ đỏ để gọi đợt đầu" },
+    { "id": "l1.wave",    "show": "build",     "done": "callWave", "point": "wave",    "text": "Chạm nút cờ để gọi đợt đầu" },
     { "id": "l1.hero",    "show": "waveEnd:1", "done": "heroMove", "point": "hero:0",  "text": "Kéo An tới chỗ địch đi qua", "drag": true },
     { "id": "l1.barrack", "show": "waveEnd:2", "done": "build",    "point": "slot:4",  "text": "Chuột Máy chạy nhanh: Barrack ra chặn đường" },
     { "id": "l1.drop",    "show": "waveEnd:3", "done": "drop",     "point": "drop",    "text": "Thả Dù: chạm nút rồi chạm lên đường" },
@@ -13,7 +13,7 @@
   ],
   "level2": [
     { "id": "l2.heroes",  "show": "start",     "done": "heroMove", "point": "portrait:1", "text": "Hai lối vào: chạm chân dung để chọn hero, rồi chạm đất" },
-    { "id": "l2.frost",   "show": "waveEnd:3", "done": "reaction", "point": null,         "text": "Xe Ủi tới: làm lạnh bằng Frozen rồi nã Pháo" }
+    { "id": "l2.frost",   "show": "waveEnd:3", "done": "reaction", "point": null,         "text": "Xe Ủi tới: làm lạnh bằng Frozen rồi thả bom drone" }
   ],
   "cards": {
     "reaction.shatter": { "title": "Phản Ứng: Vỡ Vụn", "text": "Địch đang lạnh trúng đạn nổ: thêm 30% sát thương, mảnh văng trúng địch quanh đó." },

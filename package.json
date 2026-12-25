@@ -8,7 +8,6 @@
     "preview": "vite preview",
     "sim": "tsx tools/simulate.ts",
     "anh": "python -X utf8 tools/anh/dung_anh.py",
-    "icons": "node scripts/make-icons.mjs",
     "check": "tsc",
     "offline-check": "node tools/offline-check.mjs"
   },
@@ -17,6 +16,8 @@
     "pixi.js": "^8.24.0"
   },
   "devDependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "@fontsource/chakra-petch": "^5.3.1",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",

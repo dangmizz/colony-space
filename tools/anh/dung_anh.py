@@ -6,13 +6,14 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 from scipy.signal import fftconvolve
+import mon_1b
 from tach import Atlas, cat, den_nen, hsv, khoi, lop_den, tach_nen, thu
 
 O = Path(__file__).resolve().parent
 GOC = O.parent.parent
 SRC, RA = GOC / 'art-src', GOC / 'public' / 'art'
 C = json.loads((O / 'cat.json').read_text('utf8'))
-PX = C['px_moi_diem']
+PX = C['px_moi_diem']; XOAY = C['xoay']
 RA.mkdir(parents=True, exist_ok=True)
 kho = {}
 
@@ -49,16 +50,22 @@ def thap(ten):
     at = Atlas(); caps = {}
     for cap, d in C[ten].items():
         t = d['than']; r, v = tam(f'towers/{ten}/{t["tep"]}'); nh, ks = khoi(v, 3)
-        k = C['be_rong_diem'] / t['rong'] * PX
+        if ten == 'frozen': r = mon_1b.bo_hong(r)
+        k = C['be_rong_diem'] / t['rong'] * PX; C['xoay'] = d.get('xoay', XOAY); mau = d.get('den', [[22, 58]])
+        def den(m):
+            q = [lop_den(m, *b) for b in mau]; o = q[0]
+            for p in q[1:]: o = np.where(p[..., 3:] > o[..., 3:], p, o)
+            return o
         m, x0, y0 = cat(r, nh, *ks[t['so']])
         neo = ((t['dat'][0] - x0) * k, (t['dat'][1] - y0) * k)
         at.them(f'{cap}.than', thu(m, k), neo)
-        at.them(f'{cap}.than.den', thu(lop_den(m, 22, 58), k * .5), (neo[0] / 2, neo[1] / 2))
+        at.them(f'{cap}.than.den', thu(den(m), k * .5), (neo[0] / 2, neo[1] / 2))
         co = [(t['co'][i] - t['dat'][i]) * k / PX for i in (0, 1)]
         xo = [C['xoay'][i] * k / PX for i in (0, 1)]
         cc = {'pivot': [round(co[0] + xo[0], 2), round(co[1] + xo[1], 2)], 'dau': {}}
         for h, q in d['dau'].items():
             r, v = tam(f'towers/{ten}/{q["tep"]}'); nh, ks = khoi(v, 3)
+            if ten == 'frozen': r = mon_1b.bo_hong(r)
             m, x0, y0 = cat(r, nh, *ks[q['so']])
             kk = k * q['k']; px, py = q['co'][0] + C['xoay'][0] / q['k'], q['co'][1] + C['xoay'][1] / q['k']
             nong = [(a - x0, b - y0) for a, b in q['nong']]
@@ -69,8 +76,8 @@ def thap(ten):
                 m[..., 3] *= 1 - ndimage.gaussian_filter(co_.astype(np.float32), .8)
             neo = ((px - x0) * kk, (py - y0) * kk)
             at.them(f'{cap}.{h}', thu(m, kk), neo)
-            at.them(f'{cap}.{h}.den', thu(lop_den(m, 22, 58), kk * .5), (neo[0] / 2, neo[1] / 2))
-            at.them(f'{cap}.{h}.nong', thu(lop_nong(m, None, nong, q['goc']), kk * .5), (neo[0] / 2, neo[1] / 2))
+            at.them(f'{cap}.{h}.den', thu(den(m), kk * .5), (neo[0] / 2, neo[1] / 2))
+            if ten == 'sungmay': at.them(f'{cap}.{h}.nong', thu(lop_nong(m, None, nong, q['goc']), kk * .5), (neo[0] / 2, neo[1] / 2))
             cc['dau'][h] = {'goc': q['goc'], 'nong': [[round((a - px) * kk / PX, 2), round((b - py) * kk / PX, 2)] for a, b in q['nong']]}
         caps[cap] = cc
     ghi(ten, at, {'px': PX, 'cap': caps})
@@ -158,28 +165,55 @@ def fx():
 def lay_goc(im, x0, y0, x1, y1): return np.asarray(im.crop((x0, y0, x1, y1)).convert('RGB')).astype(np.float32) / 255
 
 
+def san(tep):
+    return np.asarray(Image.open(SRC / tep).convert('RGB').resize((2400, 1350), Image.LANCZOS)).astype(np.float32) / 255
+
+
 def nen():
-    """Góc nền: sàn từ ảnh, đường vẽ khớp dữ liệu đường đi (thu1a.json), bệ và bãi đáp cắt từ hình đã chốt."""
-    T = json.loads((O / 'thu1a.json').read_text('utf8')); S = 3; W, H = 800 * S, 450 * S
-    san = np.asarray(Image.open(SRC / 'maps/goc_muoi.png').convert('RGB').resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
+    """Góc nền màn thử 1A (thu1a.json)."""
+    T = json.loads((O / 'thu1a.json').read_text('utf8'))
+    (RA / 'nen.json').write_text(json.dumps(T, ensure_ascii=False), 'utf8')
+    ve_nen(san('maps/goc_muoi.png'), [T['duong']], T['boGoc'], T['rongDuong'], [T['thap']], T['be'], T['tram'], T['matDuong'], 'nen')
+
+
+def nen_man():
+    """Nền hai màn đầu: đường và bãi đáp vẽ khớp src/data/levels/*.json. Đổi đường hoặc ô thì chạy lại: npm run anh -- nen_man"""
+    for i, tep in ((1, 'maps/goc_muoi.png'), (2, 'maps/kenh_can.png')):
+        L = json.loads((GOC / f'src/data/levels/level{i}.json').read_text('utf8')); s = san(tep)
+        if i == 2:  # nới lòng kênh thêm 14 điểm cho vừa xà lan
+            yy, xx = np.mgrid[0:1350, 0:2400].astype(np.float32); v = yy - (322 - .52 * (xx / 3 - 617)) * 3
+            goc = np.where(v < -30, yy, np.where(v < 72, yy - (v + 30) * 42 / 102, yy - 42)); s = np.dstack([ndimage.map_coordinates(s[..., c], [goc, xx], order=1, mode='nearest') for c in range(3)])
+        ve_nen(s, [p['points'] for p in L['paths']], L['cornerRadius'], L['roadWidth'], [(q['x'], q['y']) for q in L['slots'] if 'barge' not in q], 56, None, {str(i): '#A9A3A2'}, 'man')
+
+
+def ve_nen(san, cac_duong, R, rong_duong, cac_be, be, tram, mat_duong, ten_ra):
+    """Đường vẽ khớp dữ liệu đường đi; bệ tháp và bãi đáp cắt từ hình đã chốt."""
+    S = 3; W, H = 800 * S, 450 * S
     cu = Image.open(SRC / 'concept/nen_01_dong_bang_muoi.png'); f = S * 800 / cu.width
     # đường bo góc giống src/core/path.ts
-    P = np.array(T['duong'], float); R = T['boGoc']; pts = [P[0]]
-    for a, b, c in zip(P, P[1:], P[2:]):
-        u, v = (b - a), (c - b); r = min(R, np.hypot(*u) / 2, np.hypot(*v) / 2); p, q = b - u / np.hypot(*u) * r, b + v / np.hypot(*v) * r
-        pts += [(1 - t) ** 2 * p + 2 * (1 - t) * t * b + t * t * q for t in np.linspace(0, 1, 25)]
-    pts = np.array(pts + [P[-1]])
+    cac = []
+    for P in cac_duong:
+        P = np.array(P, float); pts = [P[0]]
+        for a, b, c in zip(P, P[1:], P[2:]):
+            u, v = (b - a), (c - b); r = min(R, np.hypot(*u) / 2, np.hypot(*v) / 2); p, q = b - u / np.hypot(*u) * r, b + v / np.hypot(*v) * r
+            pts += [(1 - t) ** 2 * p + 2 * (1 - t) * t * b + t * t * q for t in np.linspace(0, 1, 25)]
+        cac.append(np.array(pts + [P[-1]]))
+    doan = []
+    for i, pts in enumerate(cac):   # đoạn chung của hai đường chỉ vẽ một lần
+        s = 0.
+        for a, b in zip(pts, pts[1:]):
+            L = np.hypot(*(b - a)); chung = i > 0 and L > 1e-6 and any(np.hypot(*(q - b)) < .3 for q in cac[0]) and any(np.hypot(*(q - a)) < .3 for q in cac[0])
+            if L > 1e-6 and not chung: doan.append((a, b, s))
+            s += L
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) / S
-    d = np.full((H, W), 1e9, np.float32); doc = np.zeros((H, W), np.float32); s = 0.; ben = np.zeros((H, W), np.float32)
-    for a, b in zip(pts, pts[1:]):
+    d = np.full((H, W), 1e9, np.float32); doc = np.zeros((H, W), np.float32); ben = np.zeros((H, W), np.float32)
+    for a, b, s in doan:
         v = b - a; L = np.hypot(*v)
-        if L < 1e-6: continue
         x0, x1 = (int(max(0, (f_(a[0], b[0]) + e * 60) * S)) for f_, e in ((min, -1), (max, 1))); y0, y1 = (int(max(0, (f_(a[1], b[1]) + e * 60) * S)) for f_, e in ((min, -1), (max, 1)))
         o_ = np.s_[y0:y1, x0:x1]; X, Y = xx[o_], yy[o_]
         t = np.clip(((X - a[0]) * v[0] + (Y - a[1]) * v[1]) / L ** 2, 0, 1); dd = np.hypot(X - a[0] - v[0] * t, Y - a[1] - v[1] * t)
-        o = dd < d[o_]; d[o_][o] = dd[o]; doc[o_][o] = (s + t * L)[o]; ben[o_][o] = ((X - a[0]) * v[1] - (Y - a[1]) * v[0])[o]; s += L
-    (RA / 'nen.json').write_text(json.dumps(T, ensure_ascii=False), 'utf8')
-    ben = np.where(ben > 0, d, -d); r0 = T['rongDuong'] / 2; via = 4.6
+        o = dd < d[o_]; d[o_][o] = dd[o]; doc[o_][o] = (s + t * L)[o]; ben[o_][o] = ((X - a[0]) * v[1] - (Y - a[1]) * v[0])[o]
+    ben = np.where(ben > 0, d, -d); r0 = rong_duong / 2; via = 4.6
     rng = np.random.default_rng(84)
     nhieu = sum(ndimage.zoom(rng.random((H // c + 2, W // c + 2)), c, order=1)[:H, :W] * w for c, w in ((4, .25), (13, .35), (60, .4)))
     # mặt đường: vân từ ảnh đã chốt, lát theo toạ độ dọc/ngang đường
@@ -207,20 +241,22 @@ def nen():
     def bat_giac(h, w):
         yy, xx = np.mgrid[0:h, 0:w]; x, y = np.abs(xx / (w - 1) * 2 - 1), np.abs(yy / (h - 1) * 2 - 1)
         return np.clip(np.minimum(np.minimum(1 - x, 1 - y), 1.44 - x - y) * w / 4, 0, 1)
-    for ten, mau in T['matDuong'].items():
+    for ten, mau in mat_duong.items():
         m = np.array([int(mau[i:i + 2], 16) / 255 for i in (1, 3, 5)])
         dg = m * mat * (1 - noi[..., None]) * (1 - .22 * ria[..., None]) * (.93 + .14 * nhieu)[..., None]
         dg = dg + (np.clip(m * 1.35, 0, .93) - dg) * muoi[..., None]
         anh = goc + (dg - goc) * al(r0 - d)
         anh = anh + (1 - anh) * np.clip(loang[..., None] * ho_phach * .33, 0, 1)
         anh = anh + (np.array([1., .74, .3]) - anh) * den[..., None]
-        bx, by = T['thap']; dan(anh, lay_goc(cu, 725, 254, 854, 344), bx, by, f * T['be'] / 61.7, elip)
-        tx, ty = T['tram']; dan(anh, lay_goc(cu, 1384, 530, 1625, 735), tx, ty, f * .8, bat_giac)
-        p = RA / f'nen_{ten}.webp'; Image.fromarray((np.clip(anh, 0, 1) * 255 + .5).astype('uint8')).save(p, quality=86, method=6)
-        q = np.clip(anh, 0, 1)[(d < r0 - 6)].mean(0); print(f'nen_{ten}: {W}x{H}, {p.stat().st_size // 1024} KB, mặt đường trung bình #' + ''.join(f'{int(c * 255):02X}' for c in q))
+        for bx, by in cac_be: dan(anh, lay_goc(cu, 725, 254, 854, 344), bx, by, f * be / 61.7, elip)
+        if tram: dan(anh, lay_goc(cu, 1384, 530, 1625, 735), *tram, f * .8, bat_giac)
+        p = RA / f'{ten_ra}_{ten}.webp'; Image.fromarray((np.clip(anh, 0, 1) * 255 + .5).astype('uint8')).save(p, quality=86, method=6)
+        q = np.clip(anh, 0, 1)[(d < r0 - 6)].mean(0); print(f'{ten_ra}_{ten}: {W}x{H}, {p.stat().st_size // 1024} KB, mặt đường trung bình #' + ''.join(f'{int(c * 255):02X}' for c in q))
 
 
-PHAN = {'sungmay': lambda: thap('sungmay'), 'bogi': bogi, 'fx': fx, 'nen': nen}
+D = {**C, 'tam': tam, 'ghi': ghi, 'dat_khop': dat_khop, 'SRC': SRC, 'RA': RA}
+PHAN = {'sungmay': lambda: thap('sungmay'), 'bogi': bogi, 'fx': fx, 'nen': nen, 'frozen': lambda: thap('frozen'), 'nen_man': nen_man,
+        **{t: (lambda t=t: getattr(mon_1b, t)(D)) for t in ('nguoi', 'dich', 'drone', 'barrack', 'tram', 'fx2', 'bieu_tuong', 'chan_dung', 'man_hinh')}}
 if __name__ == '__main__':
     t0 = time.time(); chon = sys.argv[1:]
     if len(chon) == 1: PHAN[chon[0]]()

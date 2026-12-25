@@ -1,14 +1,14 @@
 # Lớp hình (art layer): tài liệu cho hoạ sĩ
 
-Hình trong game hôm nay vẽ bằng mã (PixiJS Graphics). Mọi chỗ trong game lấy hình qua **một cửa duy nhất**
-là `Art` trong `registry.ts`. Muốn thay bằng ảnh vẽ tay thì làm bộ hình mới theo đúng các giao diện trong
-`types.ts`, đăng ký vào `registry.ts`, và **không cần sửa luật chơi hay cảnh trận**.
+Từ Phase 1B mọi hình trong game là ảnh ở `public/art/`, dựng từ `art-src/` bằng `npm run anh`. Mọi chỗ trong game
+lấy hình qua **một cửa duy nhất** là `Art` trong `registry.ts`, theo các giao diện trong `types.ts`.
+Đổi hình thì **không cần sửa luật chơi hay cảnh trận**.
 
 ## Quy tắc chung
 
-- **Góc nhìn:** 3/4 từ trên xuống, ánh sáng từ trên trái. Nét viền dày màu mực `#1b2430`.
-- **Bảng màu:** cát `#e9c083`, nước mặn `#2fa7a0`, giáp `#f3f6f4`, cam phe ta `#f0562b`, robot tím `#7d3a63`,
-  sinh học `#9ccc2e`. **Phe ta trắng và cam; địch không bao giờ dùng hai màu đó.**
+- **Góc nhìn:** 3/4 từ trên xuống, ánh sáng từ trên trái. Không viền đen dày. Chuẩn đầy đủ: `Quy_Chuan_Hinh_Thap.md` ở thư mục kế hoạch.
+- **Bảng màu:** giáp cát `#C7A990`, sáng `#EAD1B9`, tối `#9C7C62`, thép `#37302B`, đèn hổ phách `#FFB347`, laser `#2BF5A6`,
+  băng `#7FE4FF`. **Địch thép tối, mắt đỏ; phe ta không dùng đỏ.** Mặt đường sáng hơn địch khoảng 3:1.
 - **Bóng đen 40 px:** tô đen toàn bộ một nhân vật, thu về cao 40 px, vẫn phải nhận ra là ai.
 - **Robot vỡ ra thành mảnh, không có máu.** Không có bia rượu, không có quán xá.
 - **Không bao giờ vẽ chữ vào ảnh.** Chữ (tên, số, nhãn "TRẠM 84") do game vẽ để còn dịch và đổi được.
@@ -30,7 +30,6 @@ là `Art` trong `registry.ts`. Muốn thay bằng ảnh vẽ tay thì làm bộ 
 | `hitRadius` | bán kính chạm để kéo hero |
 | `attack.duration` | độ dài đòn đánh, giây |
 | `attack.impact` | giây từ đầu đòn tới khoảnh khắc trúng; game chờ đúng chừng đó mới nháy địch |
-| `muzzle` | đầu nòng so với gốc (hướng phải) |
 | `aimY`, `aimSquash` | tâm xoay nòng của tháp; nén dọc khi tính góc nhắm |
 | `slot` | elip bãi đáp và bán kính chạm |
 
@@ -44,17 +43,15 @@ là `Art` trong `registry.ts`. Muốn thay bằng ảnh vẽ tay thì làm bộ 
 | `soldier`, `para` | ActorArt | như trên, đơn giản hơn; `para` thêm dù khi rơi |
 | `enemy.bogi`, `enemy.chuotmay`, `enemy.xeui` | ActorArt | đi, đánh khi bị chặn, trúng đòn |
 | `enemy.*` (chết) | FxArt | vỡ ra 0,6–1 giây, mảnh rơi |
-| `machinegun`, `cannon`, `barrack`, `frozen` | TowerArt, cấp 1 và 2 | nòng xoay theo góc (`aim`), bắn (giật nòng, lửa đầu nòng), nghỉ |
+| `machinegun`, `drone`, `barrack`, `frozen` | TowerArt, cấp 1 và 2 | rơi xuống, nghỉ, bắn (đầu 4 hướng cho Súng Máy và Frozen; drone bay thả bom; Barrack mở cửa), nâng cấp, bán |
 | `saltflat`, `canal` | MapArt | nền, đường (game vẽ theo dữ liệu đường đi, hoặc ảnh nền khớp toạ độ), lớp phủ trên cùng, đèn trạm khi thắng, xà lan (màn 2) |
 | biểu tượng | Container | `gold lives star star.empty drop wave lock upgrade sell rally pause check skip`, khung 40×40 |
-| chân dung | Container | tròn, 64×64, có vòng màu |
+| chân dung | Container | khung vát góc 64×64, viền màu của hero |
 
 Nhân vật quay trái/phải bằng lật ngang; chỉ cần vẽ hướng phải.
 
 ## Thay một hình
 
-1. Viết lớp mới theo giao diện trong `types.ts` (ví dụ `AnSprite implements ActorArt` đọc ảnh từ `public/art/`).
-2. Trong `registry.ts`, trỏ id đó sang lớp mới.
-3. Mở `npm run dev` rồi `/preview-art.html` để xem cạnh hình cũ, rồi vào trận.
-
-Id nào chưa có hình thì registry trả hình giữ chỗ (khối màu có tên), game vẫn chạy.
+1. Đặt ảnh gốc vào `art-src/`, ghi khung cắt ở `tools/anh/cat.json`, chạy `npm run anh -- <phần>`.
+2. Món mới thì viết lớp theo giao diện trong `types.ts` rồi trỏ id trong `registry.ts`.
+3. Mở `npm run dev` rồi `/preview-art.html` để xem, sau đó vào trận.

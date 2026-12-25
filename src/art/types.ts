@@ -19,6 +19,12 @@ export interface ActorArt {
   hit(): void;
   /** Đang bị làm lạnh. */
   setCold(on: boolean): void;
+  /** Quay về phía (dx, dy) để đánh hoặc bắn; hình nào không có thì chỉ theo facing. */
+  look?(dx: number, dy: number): void;
+  /** Đầu nòng, so với chân. */
+  muzzle?(): { x: number; y: number };
+  /** 1 hoặc -1: ảnh đang vẽ có lật gương không. */
+  readonly flipX?: 1 | -1;
   update(dt: number): void;
 }
 
@@ -27,8 +33,20 @@ export interface TowerArt {
   readonly root: Container;
   /** Góc nhắm (radian) trên mặt đất. */
   aim: number;
-  /** Bắn một phát; trả về điểm đầu nòng trong hệ toạ độ của root. */
-  fire(): { x: number; y: number };
+  /** Bắn một phát; trả về điểm đầu nòng trong hệ toạ độ của root. at: đích so với root, sau `flight` giây thì trúng. */
+  fire(at?: { x: number; y: number }, flight?: number): { x: number; y: number };
+  /** Có địch trong tầm. */
+  tracking?: boolean;
+  /** Phần bay phía trên mọi thứ (drone); cảnh trận đặt vào lớp trên, cùng gốc với root. */
+  readonly air?: Container;
+  /** Chạy cảnh rơi xuống trong `seconds` giây. */
+  drop?(seconds: number): void;
+  upgrade?(level: number): void;
+  sell?(): void;
+  /** Đã tháo xong, bỏ được. */
+  readonly gone?: boolean;
+  /** Mở cửa cho lính ra. */
+  open?(): void;
   update(dt: number): void;
 }
 
@@ -43,6 +61,8 @@ export interface MapArt {
   readonly root: Container;
   /** Lớp phía trên nhân vật (tán cây, mép cầu...), có thể rỗng. */
   readonly over: Container;
+  /** Vật đứng trên sân, xếp trước sau với nhân vật theo y. */
+  readonly standing?: { view: Container; y: number }[];
   /** Bật cột tín hiệu ở trạm khi thắng. */
   lightBeacon(): void;
   /** Vị trí xà lan (0 hoặc 1), cho màn có ô tháp di động. */

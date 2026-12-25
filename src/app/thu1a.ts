@@ -7,7 +7,7 @@ import enemies from '../data/enemies.json';
 import towers from '../data/towers.json';
 import { Path } from '../core/path';
 import { Art } from '../art/registry';
-import { loadTexture } from '../art/sprite/atlas';
+import { loadAtlas, loadTexture } from '../art/sprite/atlas';
 import { SpriteBoGi } from '../art/sprite/bogi';
 import { Bits, impact, quality, Quality, ring, robotBreak } from '../art/sprite/fx';
 import { SpriteMachineGun } from '../art/sprite/tower';
@@ -192,7 +192,7 @@ async function boot() {
   await app.init({ background: 0x16171b, antialias: false, autoDensity: true, resolution: Math.min(devicePixelRatio || 1, conf.quality.cao.resolution), width: innerWidth, height: innerHeight, powerPreference: 'high-performance' });
   document.getElementById('app')!.appendChild(app.canvas);
   const screen = new Screen(app);
-  const [sang, vua, plan] = await Promise.all([loadTexture('nen_sang.webp'), loadTexture('nen_vua.webp'), fetch(`${import.meta.env.BASE_URL}art/nen.json`).then(r => r.json()), Art.useSprites()]);
+  const [sang, vua, plan] = await Promise.all([loadTexture('nen_sang.webp'), loadTexture('nen_vua.webp'), fetch(`${import.meta.env.BASE_URL}art/nen.json`).then(r => r.json()), Promise.all(['sungmay', 'bogi', 'fx'].map(loadAtlas))]);
   const lab = new Lab(screen, { sang, vua }, plan);
   lab.onQuality = () => { app.renderer.resolution = Math.min(devicePixelRatio || 1, conf.quality[quality.level].resolution); app.renderer.resize(innerWidth, innerHeight); };
   screen.setScene(lab);

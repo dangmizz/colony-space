@@ -4,5 +4,5 @@
   "chuotmay": { "name": "Chuột Máy", "hp": 22,  "speed": 75, "armor": 0,   "gold": 5,  "lives": 1, "dps": 2, "spacing": 0.8, "size": 9,
                 "blurb": "Rất nhanh. Barrack hoặc hero chặn lại thì dễ hạ." },
   "xeui":     { "name": "Xe Ủi",     "hp": 110, "speed": 28, "armor": 0.4, "gold": 18, "lives": 2, "dps": 7, "spacing": 2.5, "size": 16,
-                "blurb": "Giáp 40%: đạn thường mất bớt sức. Nâng cấp tháp, hoặc làm lạnh rồi nã pháo." }
+                "blurb": "Giáp 40%: đạn thường mất bớt sức. Nâng cấp tháp, hoặc làm lạnh rồi thả bom drone." }
 }

@@ -1,18 +1,20 @@
 // Cảnh trận: vẽ World qua lớp hình (Art), giao diện trong trận, hướng dẫn, kết thúc có chấm sao.
 // Không vẽ trực tiếp nhân vật hay tháp ở đây: mọi hình lấy qua Art, số đo lấy qua Art.unit / Art.towerSpec.
 
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { Ctx, makeCtx, modsFrom, starsFor } from '../core/data';
 import {
   applyCommand, canCallWave, Command, createWorld, dropReady, dropUnlocked, earlyBonus, GameEvent, sellValue, slotPos, step,
   towerAt, towerRange, upgradeCost, World,
 } from '../core/sim';
 import { clearBattle, loadMeta, Meta, saveBattle, saveMeta } from '../save/save';
-import { Art } from '../art/registry';
-import type { ActorArt, FxArt, MapArt, TowerArt } from '../art/types';
-import { star as starPoly } from '../art/icons';
+import { Art, BREAK } from '../art/registry';
+import type { ActorArt, MapArt, TowerArt } from '../art/types';
+import { cut } from '../art/icons';
+import { Bits, bombBlast, dust, frostHit, glowAt, impact, quality, ring as ringBits, robotBreak, shatter, smoke, sparks } from '../art/sprite/fx';
+import art1a from '../data/thu1a.json';
 import { audio } from '../audio/audio';
-import { bar, Btn, C, hitRect, inRect, makeButton, txt } from './draw';
+import { bar, Btn, C, hitRect, inRect, makeButton, panel, plain, txt } from './draw';
 import { Overlay } from './overlay';
 import type { Scene, Screen } from './screen';
 import story from '../data/story.json';
@@ -29,16 +31,24 @@ type Sel =
 
 interface Ptr { x: number; y: number; sx: number; sy: number; mode: 'tap' | 'heroDrag' | 'pan' | 'pinch'; heroId?: number; moved: boolean; ui?: Btn }
 interface RingBtn { x: number; y: number; r: number; key: string }
-interface Fx { g: Container; life: number; max: number; vx: number; vy: number; kind: 'spark' | 'ring' | 'line' | 'text' | 'dust' | 'pop' | 'streak'; }
-interface TowerView { c: Container; art: TowerArt; shadow: Graphics; level: number; landed: boolean; aimTo: number; type: string }
-interface EnemyView { art: ActorArt; hp: Graphics; lx: number; ly: number; atkT: number; flash: number }
-interface UnitView { art: ActorArt; hp: Graphics; ring?: Graphics; label?: Text; lx: number; ly: number; atkT: number; chute?: Graphics }
+interface Fx { g: Container; life: number; max: number; vy: number }
+interface TowerView { c: Container; art: TowerArt; shadow: Sprite; level: number; landed: boolean; slot: number }
+interface HpBar { g: Graphics; shown: number }
+interface EnemyView { art: ActorArt; hp: HpBar; lx: number; ly: number; atkT: number; flash: number }
+interface UnitView { art: ActorArt; hp: HpBar; ring?: Graphics; label?: Text; lx: number; ly: number; atkT: number; pod?: Container }
+interface Trail { s: Sprite; x1: number; y1: number; x2: number; y2: number; t: number; dir: number }
+
+/** Ảnh tháp phóng lên để Súng Máy cấp 1 cao 72 điểm như đã duyệt; mọi tháp chung bệ 46,5. */
+const TOWER_Z = art1a.sizes[0] / art1a.heightLevel1;
+const MAX_SHAKE = 3;
 interface Tip { id: string; show: string; done: string; point: string | null; text: string; drag?: boolean }
 
 export interface BattleResult { levelId: string; won: boolean; stars: number; firstWin: boolean; prevStars: number }
 export interface BattleDeps { screen: Screen; levelId: string; toMap: (r?: BattleResult) => void; restart: () => void }
 
 const ENEMY_CARD_SEEN = (t: string) => 'enemy.' + t;
+
+const di0 = (b: Container, ready: boolean) => { b.children[1].alpha = ready ? 1 : 0.45; };
 
 export class Battle implements Scene {
   readonly root = new Container();
@@ -48,7 +58,10 @@ export class Battle implements Scene {
   private worldC = new Container();
   private rangeG = new Graphics();
   private ents = new Container();
-  private projG = new Graphics();
+  private decals = new Container();
+  private bits = new Bits();
+  private shots = new Container();
+  private airC = new Container();
   private beamG = new Graphics();
   private fxC = new Container();
   private overlayW = new Container();
@@ -63,9 +76,14 @@ export class Battle implements Scene {
   private enemyViews = new Map<number, EnemyView>();
   private heroViews = new Map<number, UnitView>();
   private soldierViews = new Map<number, UnitView>();
-  private deaths: FxArt[] = [];
+  private leaving: TowerView[] = [];
+  private shards = new Map<number, Sprite>();
+  private trails: Trail[] = []; private trailPool: Sprite[] = [];
+  private scorch: { s: Sprite; t: number }[] = [];
+  private frames: number[] = []; private slowT = 0;
+  private dead = false;
   private fx: Fx[] = [];
-  private beams: { x1: number; y1: number; x2: number; y2: number; life: number; color: number; w: number }[] = [];
+  private beams: { x1: number; y1: number; x2: number; y2: number; life: number }[] = [];
   private shake = 0;
   private freeze = 0;
 
@@ -87,13 +105,13 @@ export class Battle implements Scene {
   private lastPhase: World['wave']['phase'];
 
   // HUD
-  private livesT = txt('', 17); private goldT = txt('', 17); private waveT = txt('', 15);
+  private livesT = txt('', 18); private goldT = txt('', 18); private waveT = txt('', 17);
   private hudTL = new Container(); private hudTR = new Container(); private hudBL = new Container(); private hudBR = new Container();
   private speedLbl!: Text;
   private portraits: { c: Container; ring: Graphics; t: Text; id: number; por: Container }[] = [];
   private dropBtn = new Container(); private dropG = new Graphics(); private dropT = txt('', 12);
   private toastT = txt('', 16); private toastLife = 0;
-  private bannerT = txt('', 30); private bannerLife = 0;
+  private bannerT = txt('', 34); private bannerLife = 0;
   private waveBtns: { c: Container; g: Graphics; path: number }[] = [];
   private waveTip = new Container();
   private heroDragG = new Graphics();
@@ -101,7 +119,8 @@ export class Battle implements Scene {
   // hướng dẫn
   private tips: Tip[];
   private tip: Tip | null = null;
-  private tipText = txt('', 15, C.armor, { wordWrap: true, wordWrapWidth: 360, align: 'center' });
+  private selKey = '';
+  private tipText = plain('', 15, C.armor, { wordWrap: true, wordWrapWidth: 330, align: 'center' });
   private tipBg = new Graphics();
   private pendingCards: (() => void)[] = [];
 
@@ -125,7 +144,9 @@ export class Battle implements Scene {
     this.map = Art.map(L.map, { width: L.world.width, height: L.world.height, paths: this.ctx.paths, roadWidth: L.roadWidth, slots: this.ctx.slots, slotAlt: this.ctx.slotAlt });
     this.map.setBarge?.(this.world.barge, true);
     this.ents.sortableChildren = true;
-    this.worldC.addChild(this.map.root, this.rangeG, this.ents, this.projG, this.beamG, this.fxC, this.map.over, this.overlayW);
+    this.beamG.blendMode = 'add';
+    for (const m of this.map.standing ?? []) { m.view.zIndex = m.y; this.ents.addChild(m.view); }
+    this.worldC.addChild(this.map.root, this.decals, this.rangeG, this.ents, this.bits.normal, this.shots, this.beamG, this.bits.add, this.airC, this.fxC, this.map.over, this.overlayW);
     this.overlayW.addChild(this.tipWorld, this.heroDragG, this.ringG, this.ringC, this.waveTip);
     this.root.addChild(this.worldC, this.ui, this.tipUi, this.overlay.root);
     this.buildWaveButtons();
@@ -150,6 +171,7 @@ export class Battle implements Scene {
   }
 
   destroy() {
+    this.dead = true;
     document.removeEventListener('visibilitychange', this.onHidden);
     window.removeEventListener('pagehide', this.onPageHide);
     this.root.destroy({ children: true });
@@ -159,7 +181,7 @@ export class Battle implements Scene {
 
   private buildWaveButtons() {
     this.ctx.paths.forEach((p, i) => {
-      const a = p.at(70);
+      const a = p.at(110);
       const c = new Container(), g = new Graphics();
       c.position.set(Math.max(26, Math.min(this.ctx.level.world.width - 26, a.x)), Math.max(26, Math.min(this.ctx.level.world.height - 26, a.y)));
       c.addChild(g);
@@ -169,9 +191,8 @@ export class Battle implements Scene {
   }
 
   private buildHud() {
-    const panelG = new Graphics();
-    panelG.roundRect(0, 3, 262, 40, 13).fill({ color: 0x000000, alpha: 0.3 });
-    panelG.roundRect(0, 0, 262, 40, 13).fill({ color: C.ink, alpha: 0.85 }).stroke({ width: 2, color: 0x3b4656 });
+    const panelG = panel(270, 40, 0x1c1b1e, C.accent, 0.88); panelG.position.set(135, 20);
+    for (const x of [76, 157]) panelG.rect(x - 135, -11, 1.5, 22).fill(C.line);
     const li = Art.icon('lives', 24); li.position.set(20, 20);
     const gi = Art.icon('gold', 24); gi.position.set(92, 20);
     const wi = Art.icon('wave', 22); wi.position.set(170, 20);
@@ -180,10 +201,10 @@ export class Battle implements Scene {
     this.waveT.anchor.set(0, 0.5); this.waveT.position.set(184, 20);
     this.hudTL.addChild(panelG, li, gi, wi, this.livesT, this.goldT, this.waveT);
 
-    const pause = makeButton('', 46, 46, C.ink, 18);
+    const pause = makeButton('', 46, 46, C.panelHi, 18);
     pause.view.addChild(Art.icon('pause', 26));
     pause.view.position.set(-23, 23);
-    const spd = makeButton('1×', 58, 46, C.ink, 17);
+    const spd = makeButton('1×', 58, 46, C.panelHi, 18);
     spd.view.position.set(-46 - 10 - 29, 23);
     this.speedLbl = spd.label;
     this.hudTR.addChild(pause.view, spd.view);
@@ -195,23 +216,23 @@ export class Battle implements Scene {
 
     this.world.heroes.forEach((h, i) => {
       const c = new Container();
-      const por = Art.portrait('hero.' + h.type, 50, h.type === 'vy' ? 0xff6b6b : C.accent);
+      const por = Art.portrait('hero.' + h.type, 52, h.type === 'vy' ? C.laser : C.accent);
       const ring = new Graphics();
       const t = txt(this.ctx.heroes[h.type].name, 12);
-      t.position.set(0, 33);
+      t.position.set(0, 39);
       c.addChild(ring, por, t);
-      c.position.set(32 + i * 66, -46);
+      c.position.set(32 + i * 68, -53);
       this.hudBL.addChild(c);
       this.portraits.push({ c, ring, t, id: h.id, por });
-      this.uiBtns.push({ view: c, hit: () => hitRect(s, c, 60, 64), onTap: () => this.tapPortrait(h.id) });
+      this.uiBtns.push({ view: c, hit: () => hitRect(s, c, 64, 70), onTap: () => this.tapPortrait(h.id) });
     });
 
     // nút Thả Dù (dưới phải)
     const dg = this.dropG;
-    const di = Art.icon('drop', 30); di.y = -3;
-    this.dropT.position.set(0, 34);
+    const di = Art.icon('drop', 42); di.y = -2;
+    this.dropT.position.set(0, 39);
     this.dropBtn.addChild(dg, di, this.dropT);
-    this.dropBtn.position.set(-34, -46);
+    this.dropBtn.position.set(-34, -53);
     this.hudBR.addChild(this.dropBtn);
     this.uiBtns.push({
       view: this.dropBtn, hit: () => hitRect(s, this.dropBtn, 60, 60),
@@ -242,7 +263,7 @@ export class Battle implements Scene {
     this.hudBR.scale.set(k); this.hudBR.position.set(s.LW - s.safe.r - 8, s.LH - s.safe.b - 8);
     this.toastT.scale.set(k); this.toastT.position.set(s.LW / 2, s.safe.t + 64 * k);
     this.bannerT.scale.set(k); this.bannerT.position.set(s.LW / 2, s.LH * 0.3);
-    this.tipUi.scale.set(k); this.tipUi.position.set(s.LW / 2, s.safe.t + 84 * k);
+    this.tipUi.scale.set(k); this.tipUi.position.set((s.safe.l + 290 * k + s.LW - s.safe.r - 128 * k) / 2, s.safe.t + 32 * k);
     this.overlay.layout();
     if (this.resultSpec) this.layoutResult();
   }
@@ -270,6 +291,7 @@ export class Battle implements Scene {
   }
   private updateSpeedLabel() { this.speedLbl.text = this.speed === 0.5 ? '½×' : `${this.speed}×`; }
 
+  private bump(n: number) { this.shake = Math.max(this.shake, Math.min(MAX_SHAKE, n)); }
   private toast(msg: string) { this.toastT.text = msg; this.toastLife = 1.8; }
   private banner(msg: string) { this.bannerT.text = msg; this.bannerLife = 1.6; }
 
@@ -291,8 +313,9 @@ export class Battle implements Scene {
     this.tipBg.clear();
     if (t) {
       const w = Math.min(380, this.tipText.width + 36), h = this.tipText.height + 18;
-      this.tipBg.roundRect(-w / 2, -h / 2 + 3, w, h, 12).fill({ color: 0x000000, alpha: 0.3 });
-      this.tipBg.roundRect(-w / 2, -h / 2, w, h, 12).fill({ color: 0x1b2430, alpha: 0.92 }).stroke({ width: 2.5, color: C.accent });
+      this.tipText.y = this.tipBg.y = Math.max(0, h / 2 - 24); // chữ hai dòng thì nở xuống dưới, không lẹm mép trên
+      this.tipBg.poly(cut(w, h, 9, 0, 3)).fill({ color: 0x000000, alpha: 0.35 });
+      this.tipBg.poly(cut(w, h, 9)).fill({ color: 0x1c1b1e, alpha: 0.95 }).stroke({ width: 2, color: C.accent });
     }
   }
 
@@ -315,13 +338,13 @@ export class Battle implements Scene {
       return { world: { x: rb.x, y: rb.y - 16 } };
     }
     if (kind === 'wave') { const b = this.waveBtns.find(b => b.c.visible); return b ? { world: { x: b.c.x, y: b.c.y - 18 } } : null; }
-    if (kind === 'tower') { const tw = w.towers[0]; if (!tw) return null; const s = slotPos(w, this.ctx, tw.slot); return { world: { x: s.x, y: s.y - 50 } }; }
+    if (kind === 'tower') { const tw = w.towers[0]; if (!tw) return null; const s = slotPos(w, this.ctx, tw.slot); return { world: { x: s.x, y: s.y - 72 } }; }
     if (kind === 'hero') {
       const h = w.heroes[Number(arg)];
       if (!h || h.respawnAt > 0) return null;
       // gợi ý kéo An tới đoạn đường địch sắp đi qua
       const p = this.ctx.paths[0].at(this.ctx.paths[0].length * 0.52);
-      return { world: { x: h.x, y: h.y - 40 }, drag: { x: p.x, y: p.y } };
+      return { world: { x: h.x, y: h.y - 50 }, drag: { x: p.x, y: p.y } };
     }
     const s = this.deps.screen, k = s.ui;
     if (kind === 'drop') return { ui: { x: s.LW - s.safe.r - 42 * k, y: s.LH - s.safe.b - 90 * k } };
@@ -469,7 +492,7 @@ export class Battle implements Scene {
     let best = -1, bd = Infinity;
     this.ctx.slots.forEach((_, i) => {
       const s = this.slotViewPos(i);
-      const d = Math.hypot(s.x - x, (s.y - 10 - y) * 0.85);
+      const d = Math.hypot(s.x - x, (s.y - (towerAt(this.world, i) ? 22 : 4) - y) * (towerAt(this.world, i) ? 0.7 : 0.95));
       if (d < r && d < bd) { bd = d; best = i; }
     });
     return best;
@@ -521,7 +544,7 @@ export class Battle implements Scene {
     if (this.sel.k !== 'none') { this.sel = { k: 'none' }; return; }
     // chạm vào chi tiết sống của bản đồ
     if (this.map.tap?.(x, y)) { audio.play('tap', 0.7); return; }
-    this.ringFx(x, y, 10, 0xffffff);
+    this.ringFx(x, y, 12, C.armor);
   }
 
   private tapRing(key: string) {
@@ -554,6 +577,7 @@ export class Battle implements Scene {
   update(dtMs: number) {
     const dt = Math.min(dtMs / 1000, 0.1);
     this.clock += dt;
+    this.watchFrames(dtMs);
     const tick = this.ctx.dt;
     const blocked = this.paused || this.ended || this.intro || this.overlay.active;
     if (this.freeze > 0) this.freeze -= dt;
@@ -587,6 +611,20 @@ export class Battle implements Scene {
     if (!this.overlay.active && this.pendingCards.length) this.pendingCards.shift()!();
   }
 
+  /** Máy yếu: dưới 45 khung/giây liền 3 giây thì bớt hạt và độ nét một mức. */
+  private watchFrames(ms: number) {
+    if (ms > 250) { this.frames.length = 0; return; }
+    this.frames.push(ms); if (this.frames.length > 60) this.frames.shift();
+    const f = [...this.frames].sort((a, b) => a - b);
+    this.slowT = f.length === 60 && f[30] > 1000 / 45 ? this.slowT + ms : 0;
+    if (this.slowT < 3000 || quality.level === 'thap') return;
+    quality.level = quality.level === 'cao' ? 'vua' : 'thap';
+    this.slowT = 0; this.frames.length = 0;
+    const R = this.deps.screen.app.renderer;
+    R.resolution = Math.min(window.devicePixelRatio || 1, art1a.quality[quality.level].resolution);
+    R.resize(window.innerWidth, window.innerHeight);
+  }
+
   private checkPhase() {
     const ph = this.world.wave.phase;
     if (ph !== this.lastPhase) {
@@ -609,14 +647,13 @@ export class Battle implements Scene {
         if (!t || !v) break;
         const spec = Art.towerSpec(t.type);
         const base = this.slotViewPos(t.slot);
-        v.aimTo = Math.atan2((e.ty - 10 - (base.y + spec.aimY)) / spec.aimSquash, e.tx - base.x);
-        v.art.aim = v.aimTo;
-        const m = v.art.fire();
+        v.art.aim = Math.atan2((e.ty - 10 - (base.y + spec.aimY)) / spec.aimSquash, e.tx - base.x);
+        const m = v.art.fire({ x: (e.tx - base.x) / TOWER_Z, y: (e.ty - base.y) / TOWER_Z }, (this.ctx.towers[t.type].flightSeconds ?? 0.5));
         if (t.type === 'machinegun') {
-          this.beams.push({ x1: base.x + m.x, y1: base.y + m.y, x2: e.tx + (Math.random() - 0.5) * 6, y2: e.ty - 10 + (Math.random() - 0.5) * 6, life: 0.06, color: 0xffa23a, w: 1.8 });
-          this.hitEnemy(e.target, 0.03, Math.random() < 0.35);
+          this.trail(base.x + m.x * TOWER_Z, base.y + m.y * TOWER_Z, e.tx + (Math.random() - 0.5) * 7, e.ty - 12 + (Math.random() - 0.5) * 7);
+          this.hitEnemy(e.target, art1a.states.tracer, Math.random() < 0.6);
           audio.play('mg', 0.8);
-        } else if (t.type === 'cannon') { this.shake = Math.max(this.shake, 1.5); audio.play('cannon'); }
+        } else if (t.type === 'drone') audio.play('drone', 0.6);
         else if (t.type === 'frozen') audio.play('frost');
         break;
       }
@@ -624,40 +661,48 @@ export class Battle implements Scene {
         const v = this.heroViews.get(e.hero);
         if (!v) break;
         const h = this.world.heroes.find(h => h.id === e.hero)!;
-        v.art.facing = e.tx >= h.x ? 1 : -1;
+        v.art.look?.(e.tx - h.x, e.ty - h.y);
         v.art.attack();
-        const spec = Art.unit('hero.' + h.type);
-        const mz = spec.muzzle ?? [16, -18];
-        const x1 = v.lx + mz[0] * v.art.facing, y1 = v.ly + mz[1];
+        const imp = Art.unit('hero.' + h.type).attack?.impact ?? 0;
         setTimeout(() => {
-          this.beams.push({ x1, y1, x2: e.tx, y2: e.ty - 10, life: 0.1, color: C.laser, w: 3 });
-          this.sparkBurst(e.tx, e.ty - 10, 3, 0xff8080, 50);
-        }, (spec.attack?.impact ?? 0) * 1000);
-        this.hitEnemy(e.target, spec.attack?.impact ?? 0, true);
+          if (this.dead || !this.heroViews.get(e.hero)) return;
+          const mz = v.art.muzzle?.() ?? { x: 14, y: -18 }, x1 = v.lx + mz.x, y1 = v.ly + mz.y, y2 = e.ty - 12;
+          this.beams.push({ x1, y1, x2: e.tx, y2, life: 0.13 });
+          glowAt(this.bits, x1, y1, 14, 0.12, C.laser, 0.9); glowAt(this.bits, e.tx, y2, 16, 0.16, C.laser, 0.9);
+          sparks(this.bits, e.tx, y2, 5, 110, 0xa8ffe4);
+        }, imp * 1000);
+        this.hitEnemy(e.target, imp, true);
         audio.play('laser');
         break;
       }
       case 'heroHit': {
         const v = this.heroViews.get(e.hero);
         if (!v) break;
-        v.art.attack();
         const h = this.world.heroes.find(h => h.id === e.hero)!;
+        const foe = this.enemyViews.get(e.target);
+        if (foe) v.art.look?.(foe.lx - h.x, foe.ly - h.y);
+        v.art.attack();
         const imp = Art.unit('hero.' + h.type).attack?.impact ?? 0.1;
         this.hitEnemy(e.target, imp, true);
-        setTimeout(() => audio.play('bash'), imp * 1000);
+        setTimeout(() => {
+          audio.play('bash');
+          const f = !this.dead && this.enemyViews.get(e.target);
+          if (f) { glowAt(this.bits, f.lx, f.ly - 12, 18, 0.14, C.ice, 0.9); sparks(this.bits, f.lx, f.ly - 12, 7, 130, 0xbfeeff); }
+        }, imp * 1000);
         break;
       }
       case 'explode': {
-        this.explosionFx(e.x, e.y, e.r);
-        this.shake = Math.max(this.shake, 3);
+        bombBlast(this.bits, e.x, e.y, e.r);
+        this.burnMark(e.x, e.y, 0.5);
+        this.bump(1.6);
         audio.play('boom', 0.8);
         break;
       }
       case 'reaction': {
-        this.shatterFx(e.x, e.y, e.r);
-        this.textFx(e.x, e.y - 36, 'VỠ VỤN!', 0xbff6ff, 16);
+        shatter(this.bits, e.x, e.y, e.r);
+        this.textFx(e.x, e.y - 40, 'VỠ VỤN!', C.ice, 18);
         this.freeze = Math.max(this.freeze, 0.05);
-        this.shake = Math.max(this.shake, 4);
+        this.bump(3);
         audio.play('shatter');
         this.trigger('reaction');
         if (!this.meta.seen.includes('reaction.shatter')) {
@@ -668,19 +713,17 @@ export class Battle implements Scene {
       }
       case 'die': {
         const ev = this.enemyViews.get(e.id);
-        const fx = Art.death('enemy.' + e.type);
-        fx.root.position.set(ev ? ev.lx : e.x, ev ? ev.ly : e.y);
-        fx.root.zIndex = e.y;
-        this.ents.addChild(fx.root);
-        this.deaths.push(fx);
-        if (ev) { ev.art.root.destroy({ children: true }); ev.hp.destroy(); this.enemyViews.delete(e.id); }
+        const b = BREAK['enemy.' + e.type] ?? BREAK['enemy.bogi'], x = ev ? ev.lx : e.x, y = ev ? ev.ly : e.y;
+        robotBreak(this.bits, x, y, ev?.art.flipX ?? 1, true, b.sheet, b.size);
+        this.burnMark(x, y, 0.42 * b.size);
+        if (ev) { ev.art.root.destroy({ children: true }); ev.hp.g.destroy(); this.enemyViews.delete(e.id); }
         this.textFx(e.x, e.y - 26, `+${e.gold}`, C.gold, 13);
-        this.shake = Math.max(this.shake, e.type === 'xeui' ? 3 : 1);
+        if (e.type === 'xeui') this.bump(3);
         audio.play('robotDie');
         if (e.type === 'xeui') this.freeze = Math.max(this.freeze, 0.04);
         break;
       }
-      case 'leak': this.shake = Math.max(this.shake, 5); this.livesT.scale.set(1.6); audio.play('leak'); try { navigator.vibrate?.(30); } catch { /* */ } break;
+      case 'leak': this.bump(3); this.livesT.scale.set(1.6); audio.play('leak'); try { navigator.vibrate?.(30); } catch { /* */ } break;
       case 'build': {
         audio.play('build');
         this.trigger('build');
@@ -689,14 +732,12 @@ export class Battle implements Scene {
       case 'sell': {
         const s = this.slotViewPos(e.slot);
         this.textFx(s.x, s.y - 30, `+${e.refund}`, C.gold, 15);
-        this.sparkBurst(s.x, s.y, 8, 0x9a9385, 80);
         audio.play('sell');
         break;
       }
       case 'upgrade': {
         const s = this.slotViewPos(e.slot);
-        this.ringFx(s.x, s.y - 10, 34, C.gold);
-        this.sparkBurst(s.x, s.y - 20, 10, C.gold, 90);
+        this.textFx(s.x, s.y - 78, 'Nâng cấp', C.gold, 14);
         audio.play('upgrade');
         this.trigger('upgrade');
         break;
@@ -717,10 +758,10 @@ export class Battle implements Scene {
       case 'barge': this.map.setBarge?.(this.world.barge); audio.play('barge'); this.banner('Xà lan đổi chỗ'); break;
       case 'drop': {
         audio.play('drop');
-        this.streakFx(e.x, e.y);
+        ringBits(this.bits, e.x, e.y, 46, 0.6, C.accent, 0.8);
         break;
       }
-      case 'soldierDie': this.sparkBurst(e.x, e.y - 8, 6, C.armor, 60); break;
+      case 'soldierDie': sparks(this.bits, e.x, e.y - 10, 6, 90, 0xffd9a0); smoke(this.bits, e.x, e.y - 6, { n: 2, light: true }); break;
       case 'heroDie': {
         const h = this.world.heroes.find(h => h.id === e.hero);
         if (h) this.toast(`${this.ctx.heroes[h.type].name} gục, ${this.ctx.heroes[h.type].respawnSeconds} giây sau quay lại`);
@@ -750,7 +791,7 @@ export class Battle implements Scene {
       this.pendingCards.push(() => this.overlay.card({
         kicker: 'ĐỊCH MỚI', title: def.name,
         text: `${def.blurb ?? ''}\nMáu ${def.hp} · ${def.armor ? `giáp ${Math.round(def.armor * 100)}% · ` : ''}mất ${def.lives} mạng nếu lọt`,
-        art: () => this.actorStage('enemy.' + g.enemy, 2, true),
+        art: () => this.actorStage('enemy.' + g.enemy, g.enemy === 'xeui' ? 1.9 : 2.5, true),
         buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true,
       }));
     }
@@ -761,28 +802,22 @@ export class Battle implements Scene {
     this.overlay.card({
       kicker: 'PHẢN ỨNG', title: c.title, text: c.text,
       art: () => {
-        const view = new Container();
-        const fz = Art.tower('frozen', 1), cn = Art.tower('cannon', 1), en = Art.actor('enemy.xeui');
-        fz.root.position.set(-110, 0); cn.root.position.set(110, 0); en.root.position.set(0, -4);
-        cn.root.scale.x = -1;
+        const view = new Container(), bits = new Bits();
+        const fz = Art.tower('frozen', 1), dr = Art.tower('drone', 1), en = Art.actor('enemy.xeui');
+        fz.root.position.set(-112, 6); dr.root.position.set(112, 6); dr.air!.position.set(112, 6); en.root.position.set(0, 4);
         en.setCold(true); en.moving = false;
-        view.addChild(fz.root, cn.root, en.root);
-        const fxg = new Graphics();
-        view.addChild(fxg);
-        let t = 0;
-        view.scale.set(1.1);
+        view.addChild(fz.root, dr.root, en.root, bits.normal, dr.air!, bits.add);
+        let t = 1.4;
         return {
           view, update: (dt: number) => {
-            t += dt;
-            fz.aim = 0; cn.aim = Math.PI;
-            if (t % 2 < dt) { fz.fire(); }
-            if ((t + 1) % 2 < dt) { cn.fire(); en.hit(); }
-            fz.update(dt); cn.update(dt); en.update(dt);
-            fxg.clear();
-            const k = (t + 1) % 2;
-            if (k < 0.4) {
-              for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const r = 10 + k * 90; fxg.poly([Math.cos(a) * r, -18 + Math.sin(a) * r * 0.6 - 4, Math.cos(a) * r + 4, -18 + Math.sin(a) * r * 0.6, Math.cos(a) * r, -18 + Math.sin(a) * r * 0.6 + 4]).fill(0xdff7ff).stroke({ width: 1.2, color: 0x3a8fb8 }); }
-            }
+            const was = t; t = (t + dt) % 3;
+            const at = (x: number) => (was < x && t >= x);
+            fz.aim = 0.1;
+            if (at(0.2)) { fz.fire(); en.setCold(true); }
+            if (at(0.45)) frostHit(bits, 0, -12);
+            if (at(1)) dr.fire({ x: -112, y: -2 }, 0.9);
+            if (at(1.9)) { bombBlast(bits, 0, 0, 34); shatter(bits, 0, 0, 44); en.hit(); en.setCold(false); }
+            fz.update(dt); dr.update(dt); en.update(dt); bits.update(dt);
           },
         };
       },
@@ -809,7 +844,6 @@ export class Battle implements Scene {
 
   private sync(a: number, fdt: number) {
     const w = this.world;
-    const tNow = w.time + (this.paused ? 0 : this.acc * this.ctx.dt * 0);
     const lerp = (p: number, c: number) => p + (c - p) * a;
 
     // tháp
@@ -817,41 +851,40 @@ export class Battle implements Scene {
     for (const t of w.towers) {
       seenT.add(t.id);
       let v = this.towerViews.get(t.id);
-      if (!v) {
-        const c = new Container(), shadow = new Graphics();
-        shadow.ellipse(0, 6, 24, 10).fill({ color: C.ink, alpha: 0.3 });
-        const art = Art.tower(t.type, t.level);
-        c.addChild(art.root);
-        this.ents.addChild(shadow, c);
-        v = { c, art, shadow, level: t.level, landed: tNow >= t.activeAt, aimTo: 0, type: t.type };
-        this.towerViews.set(t.id, v);
-        if (!v.landed) { const s = this.slotViewPos(t.slot); this.streakFx(s.x, s.y); }
-      }
-      if (v.level !== t.level) {
-        // nâng cấp: thay hình cấp mới, giữ góc nhắm
-        const art = Art.tower(t.type, t.level);
-        art.aim = v.art.aim;
-        v.c.removeChild(v.art.root); v.art.root.destroy({ children: true });
-        v.c.addChild(art.root); v.art = art; v.level = t.level;
-      }
       const s = this.slotViewPos(t.slot);
-      const drop = Math.max(0, t.activeAt - w.time) / this.ctx.rules.buildDropSeconds;
-      v.c.position.set(s.x, s.y - drop * drop * 420);
-      v.c.zIndex = s.y;
-      v.shadow.position.set(s.x, s.y);
-      v.shadow.scale.set(1 - drop * 0.6);
-      v.shadow.alpha = 1 - drop * 0.5;
-      if (!v.landed && drop <= 0) {
+      if (!v) {
+        const c = new Container(), shadow = Art.sheet('fx').sprite('bong');
+        shadow.scale.set(1.35 / 3 * 1.12, 0.66 / 3 * 1.12);
+        const art = Art.tower(t.type, t.level), landed = w.time >= t.activeAt;
+        art.aim = s.x < 400 ? 0.47 : Math.PI - 0.47;
+        c.addChild(art.root); c.scale.set(TOWER_Z);
+        this.decals.addChild(shadow); this.ents.addChild(c);
+        if (art.air) { art.air.scale.set(TOWER_Z); this.airC.addChild(art.air); }
+        v = { c, art, shadow, level: t.level, landed, slot: t.slot };
+        this.towerViews.set(t.id, v);
+        if (!landed) art.drop?.(this.ctx.rules.buildDropSeconds);
+      }
+      if (v.level !== t.level) { v.level = t.level; v.art.upgrade?.(t.level); }
+      v.c.position.set(s.x, s.y); v.c.zIndex = s.y;
+      v.art.air?.position.set(s.x, s.y);
+      v.shadow.position.set(s.x + 3, s.y + 3); v.shadow.alpha = v.landed ? 0.85 : 0.4;
+      if (!v.landed && w.time >= t.activeAt - this.ctx.rules.buildDropSeconds * 0.45) {
         v.landed = true;
-        this.shake = Math.max(this.shake, 6);
-        this.freeze = Math.max(this.freeze, 0.05);
-        this.dustFx(s.x, s.y + 6);
+        this.bump(3);
         audio.play('land');
         try { navigator.vibrate?.(18); } catch { /* iPhone không rung được từ web */ }
       }
       v.art.update(fdt);
     }
-    for (const [id, v] of this.towerViews) if (!seenT.has(id)) { v.c.destroy({ children: true }); v.shadow.destroy(); this.towerViews.delete(id); }
+    for (const [id, v] of this.towerViews) if (!seenT.has(id)) { this.towerViews.delete(id); this.leaving.push(v); v.art.sell?.(); }
+    this.leaving = this.leaving.filter(v => {
+      const s = this.slotViewPos(v.slot);
+      v.c.position.set(s.x, s.y); v.shadow.alpha = Math.max(0, v.shadow.alpha - fdt * 3);
+      v.art.update(fdt);
+      if (v.art.sell && !v.art.gone) return true;
+      v.art.air?.destroy({ children: true }); v.c.destroy({ children: true }); v.shadow.destroy();
+      return false;
+    });
 
     // địch
     const seenE = new Set<number>();
@@ -862,8 +895,8 @@ export class Battle implements Scene {
       let v = this.enemyViews.get(e.id);
       if (!v) {
         const art = Art.actor(uid);
-        const hp = new Graphics();
-        this.ents.addChild(art.root, hp);
+        const hp = this.newBar();
+        this.ents.addChild(art.root);
         v = { art, hp, lx: e.x, ly: e.y, atkT: Math.random(), flash: 0 };
         this.enemyViews.set(e.id, v);
       }
@@ -884,62 +917,63 @@ export class Battle implements Scene {
       }
       v.art.update(fdt);
       const spec = Art.unit(uid);
-      v.hp.clear();
-      v.hp.zIndex = y + 0.5;
-      if (e.hp < e.maxHp) bar(v.hp, x, y + spec.hpBarY, Math.max(20, spec.height * 0.9), e.hp / e.maxHp, e.hp / e.maxHp > 0.4 ? C.hp : C.red);
+      this.showBar(v.hp, x, y + spec.hpBarY, Math.max(20, spec.height * 0.9), e.hp / e.maxHp, 0xff7a3d);
     }
-    for (const [id, v] of this.enemyViews) if (!seenE.has(id)) { v.art.root.destroy({ children: true }); v.hp.destroy(); this.enemyViews.delete(id); }
+    for (const [id, v] of this.enemyViews) if (!seenE.has(id)) { v.art.root.destroy({ children: true }); v.hp.g.destroy(); this.enemyViews.delete(id); }
 
     // lính Barrack và lính Thả Dù
     const seenS = new Set<number>();
-    const unit = (id: number, kind: 'soldier' | 'para', sx: number, sy: number, px: number, py: number, hpv: number, maxHp: number, fighting: boolean, fall: number) => {
+    const unit = (id: number, kind: 'soldier' | 'para', sx: number, sy: number, px: number, py: number, hpv: number, maxHp: number, target: number, fall: number) => {
       seenS.add(id);
       let v = this.soldierViews.get(id);
       if (!v) {
         const art = Art.actor(kind);
-        const hp = new Graphics();
-        this.ents.addChild(art.root, hp);
-        v = { art, hp, lx: sx, ly: sy, atkT: Math.random() * 0.8 };
-        if (kind === 'para') { v.chute = new Graphics(); this.ents.addChild(v.chute); }
+        const hp = this.newBar();
+        this.ents.addChild(art.root);
+        v = { art, hp, lx: sx, ly: sy, atkT: Math.random() * 0.3 };
+        if (kind === 'para' && fall > 0) { v.pod = Art.icon('drop', 46); this.ents.addChild(v.pod); }
         this.soldierViews.set(id, v);
       }
       const x = lerp(px, sx), y = lerp(py, sy);
       const dx = x - v.lx;
       v.art.moving = Math.hypot(dx, y - v.ly) > 0.05;
-      if (Math.abs(dx) > 0.05) v.art.facing = dx > 0 ? 1 : -1;
+      if (Math.abs(dx) > 0.05 && !target) v.art.facing = dx > 0 ? 1 : -1;
       v.lx = x; v.ly = y;
       const lift = fall * fall * 140;
-      v.art.root.position.set(x, y - lift);
+      v.art.root.position.set(x, y);
       v.art.root.zIndex = y;
-      if (v.chute) {
-        v.chute.clear();
-        if (fall > 0) {
-          const cy = y - lift - 30;
-          v.chute.moveTo(x - 15, cy).quadraticCurveTo(x, cy - 22, x + 15, cy).lineTo(x - 15, cy).fill(C.accent).stroke({ width: 2, color: C.ink });
-          v.chute.moveTo(x - 5, cy).quadraticCurveTo(x, cy - 14, x + 5, cy).fill(C.armor);
-          v.chute.moveTo(x - 14, cy).lineTo(x - 3, cy + 12).moveTo(x + 14, cy).lineTo(x + 3, cy + 12).stroke({ width: 1.2, color: C.ink });
-          v.chute.zIndex = y + 1;
+      v.art.root.visible = fall <= 0;
+      if (v.pod) {
+        v.pod.position.set(x, y - lift - 18); v.pod.zIndex = y + 1;
+        if (Math.random() < fdt * 40) smoke(this.bits, x, y - lift + 2, { size: 5, light: true, up: -20 });
+        if (fall <= 0) { v.pod.destroy({ children: true }); v.pod = undefined; dust(this.bits, x, y); this.bump(2); }
+      }
+      const foe = target ? this.enemyViews.get(target) : undefined;
+      if (foe && fdt > 0) {
+        v.atkT -= fdt;
+        if (v.atkT <= 0) {
+          v.atkT = 0.8; v.art.look?.(foe.lx - x, foe.ly - y); v.art.attack();
+          const f = foe; setTimeout(() => { if (!this.dead && !f.art.root.destroyed) { glowAt(this.bits, f.lx, f.ly - 11, 9, 0.12, C.ice, 0.8); f.art.hit(); } }, 140);
         }
       }
-      if (fighting && fdt > 0) { v.atkT -= fdt; if (v.atkT <= 0) { v.atkT = 0.8; v.art.attack(); } }
       v.art.update(fdt);
-      v.hp.clear(); v.hp.zIndex = y + 0.5;
-      if (hpv < maxHp && fall <= 0) bar(v.hp, x, y - 30, 16, hpv / maxHp);
+      this.showBar(v.hp, x, y + Art.unit(kind).hpBarY, 18, fall > 0 ? 1 : hpv / maxHp, C.hp);
     };
     for (const t of w.towers) for (const s of t.soldiers) {
       if (s.respawnAt > 0) continue;
-      unit(s.id, 'soldier', s.x, s.y, s.px, s.py, s.hp, s.maxHp, s.target !== 0, 0);
+      if (!this.soldierViews.has(s.id)) this.towerViews.get(t.id)?.art.open?.();
+      unit(s.id, 'soldier', s.x, s.y, s.px, s.py, s.hp, s.maxHp, s.target, 0);
     }
     for (const p of w.paras) {
       const fall = Math.max(0, p.activeAt - w.time) / (Art.unit('para').fallSeconds ?? 0.6);
-      unit(p.id, 'para', p.x, p.y, p.px, p.py, p.hp, p.maxHp, p.target !== 0, fall);
+      unit(p.id, 'para', p.x, p.y, p.px, p.py, p.hp, p.maxHp, p.target, fall);
       // sắp hết giờ thì nhấp nháy
       const v = this.soldierViews.get(p.id)!;
       v.art.root.alpha = p.expiresAt - w.time < 2 ? (Math.sin(this.clock * 20) > 0 ? 1 : 0.4) : 1;
     }
     for (const [id, v] of this.soldierViews) if (!seenS.has(id)) {
-      this.sparkBurst(v.lx, v.ly - 8, 4, C.armor, 40);
-      v.art.root.destroy({ children: true }); v.hp.destroy(); v.chute?.destroy(); this.soldierViews.delete(id);
+      smoke(this.bits, v.lx, v.ly - 8, { n: 2, light: true });
+      v.art.root.destroy({ children: true }); v.hp.g.destroy(); v.pod?.destroy({ children: true }); this.soldierViews.delete(id);
     }
 
     // hero
@@ -948,9 +982,9 @@ export class Battle implements Scene {
       const uid = 'hero.' + h.type;
       if (!v) {
         const art = Art.actor(uid);
-        const hp = new Graphics(), ring = new Graphics();
-        const label = txt('', 12);
-        this.ents.addChild(ring, art.root, hp, label);
+        const hp = this.newBar(), ring = new Graphics();
+        const label = txt('', 14);
+        this.ents.addChild(ring, art.root, label);
         v = { art, hp, ring, label, lx: h.x, ly: h.y, atkT: 0 };
         this.heroViews.set(h.id, v);
       }
@@ -962,51 +996,41 @@ export class Battle implements Scene {
       v.art.root.position.set(x, y);
       v.art.root.zIndex = y + 1;
       v.art.root.alpha = dead ? 0.3 : 1;
-      if (!dead) v.art.facing = h.facing;
+      if (!dead && !h.moving) v.art.facing = h.facing;
       v.art.update(fdt);
       const spec = Art.unit(uid);
-      v.hp.clear(); v.hp.zIndex = y + 1.5;
-      if (!dead) bar(v.hp, x, y + spec.hpBarY, 26, h.hp / h.maxHp);
+      this.showBar(v.hp, x, y + spec.hpBarY, 28, dead ? 1 : h.hp / h.maxHp, C.hp, !dead);
       v.label!.text = dead ? `${Math.ceil(h.respawnAt - w.time)}` : '';
       v.label!.position.set(x, y - 50); v.label!.zIndex = y + 2;
       const selected = this.sel.k === 'hero' && this.sel.id === h.id;
       const r = v.ring!;
       r.clear(); r.zIndex = y - 1;
-      if (selected) r.ellipse(x, y, 20, 8).stroke({ width: 3, color: C.accent });
+      if (selected) r.ellipse(x, y, 20, 10).fill({ color: C.accent, alpha: 0.2 }).stroke({ width: 2.5, color: C.accent });
       if (!dead && h.moving) {
         r.moveTo(h.ax, h.ay).lineTo(h.ax, h.ay - 16).stroke({ width: 2, color: C.ink });
         r.poly([h.ax, h.ay - 16, h.ax + 10, h.ay - 12, h.ax, h.ay - 8]).fill(C.accent).stroke({ width: 1.5, color: C.ink });
       }
     });
 
-    // đạn bay
-    const g = this.projG;
-    g.clear();
+    // đạn băng (bom của drone do hình tháp Drone tự vẽ)
+    const alive = new Set<number>();
     for (const p of w.projectiles) {
-      const t = Math.min(1, (p.t + (this.paused ? 0 : this.acc)) / p.flight);
-      const x = p.sx + (p.tx - p.sx) * t, y = p.sy - 18 + (p.ty - p.sy + 8) * t;
-      if (p.kind === 'shell') {
-        const z = 4 * 80 * t * (1 - t);
-        g.ellipse(x, y + 14, 5, 2.5).fill({ color: C.ink, alpha: 0.25 });
-        g.circle(x, y - z, 6).fill(0x30363f).stroke({ width: 2, color: C.ink });
-        g.circle(x - 1.5, y - z - 2, 2).fill(0x6b7480);
-        if (Math.random() < 0.5) this.puffFx(x, y - z, 0xcfc8b8);
-      } else {
-        const ang = Math.atan2(p.ty - p.sy, p.tx - p.sx);
-        const cx = Math.cos(ang), sy = Math.sin(ang);
-        g.poly([x + cx * 9, y + sy * 9, x - sy * 3.5, y + cx * 3.5, x - cx * 7, y - sy * 7, x + sy * 3.5, y - cx * 3.5])
-          .fill(0xdff7ff).stroke({ width: 1.6, color: 0x3a8fb8 });
-        g.moveTo(x - cx * 7, y - sy * 7).lineTo(x - cx * 18, y - sy * 18).stroke({ width: 2, color: 0xbff6ff, alpha: 0.6 });
-      }
+      if (p.kind !== 'shard') continue;
+      alive.add(p.id);
+      let sp = this.shards.get(p.id);
+      if (!sp) { sp = Art.sheet('fx2').sprite('manhbang', false, this.shots); sp.scale.set(sp.scale.x * 0.62); this.shards.set(p.id, sp); }
+      const t = Math.min(1, (p.t + (this.paused ? 0 : this.acc)) / p.flight), sy = p.sy - 30, ty = p.ty - 12;
+      sp.position.set(p.sx + (p.tx - p.sx) * t, sy + (ty - sy) * t); sp.rotation = Math.atan2(ty - sy, p.tx - p.sx);
+      if (Math.random() < fdt * 30) this.bits.put('fx', 'quang', sp.x, sp.y, true, { life: 0.35, from: 0.12, to: 0.03, tint: 0x9fecff, alpha: 0.7 });
     }
+    for (const [id, sp] of this.shards) if (!alive.has(id)) { if (!w.result) frostHit(this.bits, sp.x, sp.y); sp.destroy(); this.shards.delete(id); }
 
-    // tia: đạn súng máy, laser Vy
+    // tia laser của Vy
     const bg = this.beamG;
     bg.clear();
     for (const b of this.beams) {
-      bg.moveTo(b.x1, b.y1).lineTo(b.x2, b.y2).stroke({ width: b.w + 2.4, color: C.ink, alpha: 0.45, cap: 'round' });
-      bg.moveTo(b.x1, b.y1).lineTo(b.x2, b.y2).stroke({ width: b.w, color: b.color, cap: 'round' });
-      if (b.color === C.laser) bg.moveTo(b.x1, b.y1).lineTo(b.x2, b.y2).stroke({ width: 1, color: 0xffffff, cap: 'round' });
+      const a = Math.min(1, b.life / 0.08);
+      for (const [wd, al, col] of [[7, 0.22, C.laser], [3.2, 0.7, C.laser], [1.3, 1, 0xffffff]]) bg.moveTo(b.x1, b.y1).lineTo(b.x2, b.y2).stroke({ width: wd, color: col, alpha: al * a, cap: 'round' });
     }
 
     // nút gọi đợt
@@ -1022,125 +1046,51 @@ export class Battle implements Scene {
       const gg = b.g;
       gg.clear();
       const frac = w.wave.phase === 'countdown' ? w.wave.countdown / this.ctx.rules.nextWaveDelay : 1;
-      gg.circle(0, 2, 21 * pulse).fill({ color: 0x000000, alpha: 0.3 });
-      gg.circle(0, 0, 20 * pulse).fill(this.sel.k === 'wave' ? C.accent : 0xd8463a).stroke({ width: 3, color: C.ink });
-      gg.circle(0, 0, 16 * pulse).stroke({ width: 2, color: 0xffffff, alpha: 0.5 });
-      if (w.wave.phase === 'countdown') gg.arc(0, 0, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac).stroke({ width: 4, color: C.gold });
-      gg.poly([-8, -9, 2, 0, -8, 9]).fill(C.armor).stroke({ width: 1.5, color: C.ink });
-      gg.poly([0, -9, 10, 0, 0, 9]).fill(C.armor).stroke({ width: 1.5, color: C.ink });
+      const on = this.sel.k === 'wave';
+      if (w.wave.phase === 'countdown') gg.circle(0, 0, 25).stroke({ width: 3, color: 0x000000, alpha: 0.5 }).arc(0, 0, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac).stroke({ width: 3, color: C.gold });
+      gg.poly(cut(40 * pulse, 40 * pulse, 10)).fill(on ? C.accent : 0x3a1512).stroke({ width: 2.5, color: on ? C.gold : C.red });
+      gg.moveTo(-7, 11).lineTo(-7, -11).stroke({ width: 3, color: on ? 0x1d140a : C.armor, cap: 'round' }).poly([-5, -11, 10, -6, -5, 0]).fill(on ? 0x1d140a : C.armor);
     }
     if (!callable && this.sel.k === 'wave') this.sel = { k: 'none' };
+  }
+
+  // ---------------- đồ vẽ nhỏ ----------------
+
+  private newBar(): HpBar { const g = new Graphics(); this.ents.addChild(g); return { g, shown: -1 }; }
+  /** Thanh máu chỉ vẽ lại khi số đổi; đầy máu thì ẩn. */
+  private showBar(b: HpBar, x: number, y: number, w: number, frac: number, color: number, on = true) {
+    b.g.visible = on && frac < 0.999;
+    if (!b.g.visible) return;
+    b.g.position.set(x, y); b.g.zIndex = 9000;
+    const q = Math.max(0, Math.round(frac * 40));
+    if (q === b.shown) return;
+    b.shown = q; b.g.clear(); bar(b.g, 0, 0, w, q / 40, q > 12 ? color : C.red);
+  }
+  private trail(x1: number, y1: number, x2: number, y2: number) {
+    const s = this.trailPool.pop() ?? Art.sheet('fx').sprite('vet'), dir = Math.atan2(y2 - y1, x2 - x1);
+    s.blendMode = 'add'; s.anchor.set(0.8, s.anchor.y); s.rotation = dir;
+    const len = Math.min(1, Math.hypot(x2 - x1, y2 - y1) / 130);
+    s.scale.set(0.42 * len + 0.06, 0.42); s.position.set(x1, y1);
+    this.shots.addChild(s); this.trails.push({ s, x1, y1, x2, y2, t: 0, dir });
+  }
+  private burnMark(x: number, y: number, k: number) {
+    const s = Art.sheet('fx').sprite('chay', false, this.decals); s.scale.set(k, k * 0.52); s.position.set(x, y); s.rotation = Math.random() * 0.4 - 0.2;
+    this.scorch.push({ s, t: 0 });
+    if (this.scorch.length > 24) this.scorch.shift()!.s.destroy();
   }
 
   // ---------------- vòng chọn và tầm bắn ----------------
 
   private drawSelection() {
-    const g = this.ringG, r = this.rangeG;
-    g.clear(); r.clear();
-    this.ringC.removeChildren().forEach(c => c.destroy({ children: true }));
-    this.waveTip.removeChildren().forEach(c => c.destroy({ children: true }));
-    this.ring = [];
-    const sel = this.sel;
-    const T = this.ctx.towers;
+    const g = this.ringG, r = this.rangeG, sel = this.sel, T = this.ctx.towers;
     const k = Math.max(1, 23 / (20 * this.worldC.scale.x));
-
-    const rangeCircle = (x: number, y: number, rad: number, color: number = C.armor) => {
-      r.ellipse(x, y, rad, rad * 0.92).fill({ color, alpha: 0.12 }).stroke({ width: 2.5, color, alpha: 0.7 });
-    };
-    const btn = (x: number, y: number, key: string, armed: boolean, enabled: boolean, draw: (c: Container) => void, label: string) => {
-      g.circle(x, y + 2 * k, 21 * k).fill({ color: 0x000000, alpha: 0.35 });
-      g.circle(x, y, 21 * k).fill(armed ? C.accent : 0x2b3646).stroke({ width: 3, color: enabled ? C.armor : 0x6b7280 });
-      const c = new Container(); c.position.set(x, y); c.scale.set(k); c.alpha = enabled ? 1 : 0.5;
-      if (armed) c.addChild(Art.icon('check', 30));
-      else draw(c);
-      const tb = new Graphics().roundRect(-18, 19, 36, 15, 7).fill(C.ink);
-      const t = txt(label, 11, enabled ? C.gold : 0x9ca3af); t.position.set(0, 27);
-      c.addChild(tb, t);
-      this.ringC.addChild(c);
-      this.ring.push({ x, y, r: 22 * k, key });
-    };
-
-    if (sel.k === 'slot') {
-      const s = this.slotViewPos(sel.slot);
-      g.circle(s.x, s.y - 8, 48 * k).stroke({ width: 3, color: C.armor, alpha: 0.5 });
-      if (sel.armed) {
-        const def = T[sel.armed];
-        rangeCircle(s.x, s.y, def.range ? towerRange(this.ctx, sel.armed) : (def.rallyRange ?? 0));
-        // hình mờ tháp sẽ xây
-        const ghost = Art.towerIcon(sel.armed, 46);
-        ghost.alpha = 0.5; ghost.position.set(s.x, s.y - 14);
-        this.ringC.addChild(ghost);
-      }
-      const n = this.ctx.level.towers.length;
-      const angles = n <= 2 ? [-150, -30] : [-135, -45, 135, 45];
-      this.ctx.level.towers.forEach((type, i) => {
-        const a = (angles[i] * Math.PI) / 180;
-        const x = s.x + Math.cos(a) * 48 * k, y = s.y - 8 + Math.sin(a) * 48 * k;
-        btn(x, y, type, sel.armed === type, this.world.gold >= T[type].cost, c => { const ic = Art.towerIcon(type, 34); ic.y = 4; c.addChild(ic); }, `${T[type].cost}`);
-      });
-      if (sel.armed) {
-        const def = T[sel.armed];
-        const box = new Container();
-        const name = txt(def.name, 14); name.position.set(0, 0);
-        const bl = txt(def.blurb ?? '', 10, 0xdbe3ec, { wordWrap: true, wordWrapWidth: 170, align: 'center', stroke: { width: 0, color: C.ink } });
-        bl.position.set(0, 20);
-        const bgw = 186, bgh = 28 + bl.height;
-        const bgG = new Graphics().roundRect(-bgw / 2, -12, bgw, bgh, 10).fill({ color: C.ink, alpha: 0.9 }).stroke({ width: 2, color: C.accent });
-        box.addChild(bgG, name, bl);
-        box.scale.set(k);
-        box.position.set(s.x, s.y - 8 - 104 * k);
-        this.ringC.addChild(box);
-      }
-    } else if (sel.k === 'tower' || sel.k === 'rally') {
-      const t = towerAt(this.world, sel.slot);
-      if (!t) { this.sel = { k: 'none' }; return; }
-      const s = this.slotViewPos(sel.slot);
-      const def = T[t.type];
-      if (sel.k === 'rally') {
-        rangeCircle(s.x, s.y, def.rallyRange ?? 0, C.teal);
-        const hint = txt('Chạm lên đường để đặt điểm tập kết', 12); hint.scale.set(k); hint.position.set(s.x, s.y - 70 * k); this.ringC.addChild(hint);
-        return;
-      }
-      if (def.range) rangeCircle(s.x, s.y, towerRange(this.ctx, t.type));
-      if (def.soldiers) { g.circle(t.rally.x, t.rally.y, 9).stroke({ width: 2.5, color: C.teal }); }
-      g.circle(s.x, s.y - 8, 48 * k).stroke({ width: 3, color: C.armor, alpha: 0.5 });
-      const name = txt(`${def.name} · cấp ${t.level}`, 13); name.scale.set(k); name.position.set(s.x, s.y - 8 - 86 * k); this.ringC.addChild(name);
-      if (t.level < this.ctx.level.maxTowerLevel) {
-        const cost = upgradeCost(this.ctx, t);
-        btn(s.x, s.y - 8 - 48 * k, 'upgrade', sel.armed === 'upgrade', this.world.gold >= cost, c => c.addChild(Art.icon('upgrade', 28)), `${cost}`);
-      } else {
-        const m = txt('Tối đa ở màn này', 11, 0x9ca3af); m.scale.set(k); m.position.set(s.x, s.y - 8 - 48 * k); this.ringC.addChild(m);
-      }
-      btn(s.x, s.y - 8 + 48 * k, 'sell', sel.armed === 'sell', true, c => c.addChild(Art.icon('sell', 28)), `+${sellValue(this.ctx, t)}`);
-      if (def.soldiers) btn(s.x + 48 * k, s.y - 8, 'rally', false, true, c => c.addChild(Art.icon('rally', 28)), 'Tập kết');
-    } else if (sel.k === 'drop') {
-      for (const p of this.ctx.paths) {
-        p.pts.length && r.moveTo(p.pts[0].x, p.pts[0].y);
-        for (const q of p.pts) r.lineTo(q.x, q.y);
-        r.stroke({ width: this.ctx.level.roadWidth, color: C.accent, alpha: 0.15 + Math.abs(Math.sin(this.clock * 4)) * 0.12 });
-      }
-      const hint = txt('Chạm lên đường để thả lính', 13);
-      hint.scale.set(k);
-      hint.position.set(this.ctx.level.world.width / 2, 24 * k);
-      this.ringC.addChild(hint);
-    } else if (sel.k === 'wave') {
-      const w = this.world;
-      const idx = w.wave.started;
-      const groups = this.ctx.level.waves[idx];
-      if (!groups) return;
-      const lines = [`Đợt ${idx + 1}/${this.ctx.level.waves.length}`];
-      for (const gr of groups) lines.push(`${gr.count} ${this.ctx.enemies[gr.enemy].name}${this.ctx.paths.length > 1 ? ((gr.path ?? 0) === 0 ? ' · lối trên' : ' · lối dưới') : ''}`);
-      const bonus = earlyBonus(this.ctx, w);
-      lines.push(bonus > 0 ? `Gọi sớm: +${bonus} vàng` : 'Chạm lần nữa để gọi');
-      const box = new Graphics();
-      const hgt = lines.length * 17 + 14;
-      box.roundRect(0, 0, 176, hgt, 10).fill({ color: C.ink, alpha: 0.92 }).stroke({ width: 2, color: C.armor });
-      const c = new Container(); c.addChild(box);
-      lines.forEach((l, i) => { const t = txt(l, 12, i === lines.length - 1 ? C.gold : C.armor); t.anchor.set(0, 0.5); t.position.set(10, 15 + i * 17); c.addChild(t); });
-      const b = this.waveBtns.find(b => b.c.visible) ?? this.waveBtns[0];
-      c.scale.set(k); c.position.set(b.c.x + 28 * k, Math.min(b.c.y + 10, this.ctx.level.world.height - hgt * k - 6));
-      this.waveTip.addChild(c);
-    }
+    r.alpha = sel.k === 'drop' ? 0.6 + Math.abs(Math.sin(this.clock * 4)) * 0.4 : 1;
+    // chỉ dựng lại khi có gì đổi: khung nào cũng dựng thì máy yếu giật
+    const p0 = 'slot' in sel ? this.slotViewPos(sel.slot) : { x: 0, y: 0 }, tw0 = 'slot' in sel ? towerAt(this.world, sel.slot) : undefined;
+    const w0 = this.world.wave;
+    const key = sel.k === 'none' || sel.k === 'hero' ? 'none' : [JSON.stringify(sel), Math.round(p0.x), Math.round(p0.y), this.camX | 0, this.camY | 0, k.toFixed(3), tw0?.id, tw0?.level, tw0?.rally.x, tw0?.rally.y,
+      sel.k === 'slot' ? this.ctx.level.towers.map(t => this.world.gold >= T[t].cost).join() : '', tw0 && tw0.level < this.ctx.level.maxTowerLevel ? this.world.gold >= upgradeCost(this.ctx, tw0) : '', sel.k === 'wave' ? `${w0.started} ${earlyBonus(this.ctx, this.world)}` : ''].join('|');
+    if (key !== this.selKey) { this.selKey = key; this.buildSelection(g, r, sel, k); }
 
     // kéo hero: vẽ đường đi
     for (const p of this.ptrs.values()) {
@@ -1150,97 +1100,143 @@ export class Battle implements Scene {
         const hg = this.heroDragG;
         hg.clear();
         hg.moveTo(h.x, h.y).lineTo(to.x, to.y).stroke({ width: 3, color: C.accent, alpha: 0.8 });
-        hg.circle(to.x, to.y, 12).stroke({ width: 3, color: C.accent });
+        hg.ellipse(to.x, to.y, 14, 7).stroke({ width: 3, color: C.accent });
       }
+    }
+  }
+
+  private buildSelection(g: Graphics, r: Graphics, sel: Sel, k: number) {
+    g.clear(); r.clear();
+    this.ringC.removeChildren().forEach(c => c.destroy({ children: true }));
+    this.waveTip.removeChildren().forEach(c => c.destroy({ children: true }));
+    this.ring = [];
+    const T = this.ctx.towers;
+    // phần bản đồ đang thấy: vòng nút luôn nằm trọn trong đó
+    const a0 = this.toWorld(0, 0), a1 = this.toWorld(this.deps.screen.LW, this.deps.screen.LH);
+    const fit = (x: number, y: number, mx: number, top: number, bottom: number) => ({ x: Math.max(a0.x + mx * k, Math.min(a1.x - mx * k, x)), y: Math.max(a0.y + top * k, Math.min(a1.y - bottom * k, y)) });
+
+    const rangeCircle = (x: number, y: number, rad: number, color: number = C.accent) => {
+      r.circle(x, y, rad).fill({ color, alpha: 0.07 }).stroke({ width: 2, color, alpha: 0.75 });
+    };
+    const btn = (x: number, y: number, key: string, armed: boolean, enabled: boolean, draw: (c: Container) => void, label: string) => {
+      const c = new Container(); c.position.set(x, y); c.scale.set(k);
+      c.addChild(new Graphics().poly(cut(50, 50, 11, 0, 3)).fill({ color: 0x000000, alpha: 0.45 }).poly(cut(50, 50, 11)).fill(armed ? 0xf09a1e : 0x262528).stroke({ width: 2, color: armed ? 0xffdc9a : enabled ? C.accent : C.line }));
+      const inner = new Container(); inner.alpha = enabled ? 1 : 0.4; c.addChild(inner);
+      if (armed) inner.addChild(Art.icon('check', 34, 0x1d140a)); else draw(inner);
+      const t = plain(label, 12, enabled ? C.gold : C.muted, { fontWeight: '700' }); t.position.set(0, 30);
+      c.addChild(new Graphics().poly(cut(Math.max(36, t.width + 14), 17, 4, 0, 30)).fill(0x141316).stroke({ width: 1.2, color: C.line }), t);
+      this.ringC.addChild(c);
+      this.ring.push({ x, y, r: 27 * k, key });
+    };
+    const D = 58 * k;
+
+    if (sel.k === 'slot') {
+      const s = this.slotViewPos(sel.slot);
+      g.ellipse(s.x, s.y, 30, 20).stroke({ width: 2.5, color: C.accent });
+      if (sel.armed) {
+        const def = T[sel.armed];
+        rangeCircle(s.x, s.y, def.range ? towerRange(this.ctx, sel.armed) : (def.rallyRange ?? 0), def.range ? C.accent : C.ice);
+        const ghost = Art.towerIcon(sel.armed, Art.towerSpec(sel.armed).height);
+        ghost.alpha = 0.55; ghost.position.set(s.x, s.y - Art.towerSpec(sel.armed).height / 2 + 10);
+        this.ringC.addChild(ghost);
+      }
+      const list = this.ctx.level.towers, two = list.length <= 2;
+      const o = fit(s.x, s.y - 10, 72, two ? 60 : 68, two ? 40 : 82);
+      const at = two ? [[-1, -0.35], [1, -0.35]] : [[-0.8, -0.68], [0.8, -0.68], [-0.8, 0.68], [0.8, 0.68]];
+      list.forEach((type, i) => btn(o.x + at[i][0] * D, o.y + at[i][1] * D, type, sel.armed === type, this.world.gold >= T[type].cost, c => c.addChild(Art.towerIcon(type, 44)), `${T[type].cost}`));
+      if (sel.armed) {
+        const def = T[sel.armed], box = new Container();
+        const name = txt(def.name, 17, C.gold);
+        const bl = plain(def.blurb ?? '', 11, C.armor, { wordWrap: true, wordWrapWidth: 184, align: 'center' });
+        const bh = 34 + bl.height, bg = panel(208, bh);
+        name.y = -bh / 2 + 15; bl.anchor.set(0.5, 0); bl.y = -bh / 2 + 26;
+        box.addChild(bg, name, bl);
+        box.scale.set(k);
+        // bên có nhiều chỗ hơn: phải hoặc trái vòng nút
+        const right = o.x < (a0.x + a1.x) / 2, bx = o.x + (right ? 1 : -1) * (D * (two ? 1 : 0.8) + 138 * k);
+        box.position.set(bx, Math.max(a0.y + (bh / 2 + 56) * k, Math.min(a1.y - (bh / 2 + 8) * k, o.y)));
+        this.ringC.addChild(box);
+      }
+    } else if (sel.k === 'tower' || sel.k === 'rally') {
+      const t = towerAt(this.world, sel.slot);
+      if (!t) { this.sel = { k: 'none' }; return; }
+      const s = this.slotViewPos(sel.slot);
+      const def = T[t.type];
+      if (sel.k === 'rally') {
+        rangeCircle(s.x, s.y, def.rallyRange ?? 0, C.ice);
+        const hint = txt('Chạm lên đường để đặt điểm tập kết', 13), o = fit(s.x, s.y - 96, 130, 60, 20); hint.scale.set(k); hint.position.set(o.x, o.y); this.ringC.addChild(hint);
+        return;
+      }
+      if (def.range) rangeCircle(s.x, s.y, towerRange(this.ctx, t.type));
+      if (def.soldiers) g.ellipse(t.rally.x, t.rally.y, 12, 6).stroke({ width: 2.5, color: C.ice });
+      g.ellipse(s.x, s.y, 30, 20).stroke({ width: 2.5, color: C.accent });
+      const o = fit(s.x, s.y - 18, 92, 76, def.soldiers ? 98 : 40);
+      const name = txt(`${def.name} · cấp ${t.level}`, 15), nc = new Container();
+      nc.addChild(new Graphics().poly(cut(name.width + 22, 24, 6)).fill({ color: 0x1c1b1e, alpha: 0.92 }).stroke({ width: 1.5, color: C.line }), name);
+      nc.scale.set(k); nc.position.set(o.x, o.y - 62 * k); this.ringC.addChild(nc);
+      if (t.level < this.ctx.level.maxTowerLevel) {
+        const cost = upgradeCost(this.ctx, t);
+        btn(o.x - D * 1.1, o.y, 'upgrade', sel.armed === 'upgrade', this.world.gold >= cost, c => c.addChild(Art.icon('upgrade', 38)), `${cost}`);
+      } else {
+        const m = txt('Cấp cao\nnhất ở đây', 11, C.muted, { align: 'center' }); m.scale.set(k); m.position.set(o.x - D * 1.1, o.y); this.ringC.addChild(m);
+      }
+      btn(o.x + D * 1.1, o.y, 'sell', sel.armed === 'sell', true, c => c.addChild(Art.icon('sell', 34)), `+${sellValue(this.ctx, t)}`);
+      if (def.soldiers) btn(o.x, o.y + D * 1.1, 'rally', false, true, c => c.addChild(Art.icon('rally', 34, C.ice)), 'Tập kết');
+    } else if (sel.k === 'drop') {
+      for (const p of this.ctx.paths) {
+        p.pts.length && r.moveTo(p.pts[0].x, p.pts[0].y);
+        for (const q of p.pts) r.lineTo(q.x, q.y);
+        r.stroke({ width: this.ctx.level.roadWidth, color: C.accent, alpha: 0.32, join: 'round' });
+      }
+      const hint = txt('Chạm lên đường để thả lính', 15);
+      hint.scale.set(k);
+      hint.position.set((a0.x + a1.x) / 2, a1.y - 24 * k);
+      this.ringC.addChild(hint);
+    } else if (sel.k === 'wave') {
+      const w = this.world;
+      const idx = w.wave.started;
+      const groups = this.ctx.level.waves[idx];
+      if (!groups) return;
+      const lines = [`Đợt ${idx + 1}/${this.ctx.level.waves.length}`];
+      for (const gr of groups) lines.push(`${gr.count} ${this.ctx.enemies[gr.enemy].name}${this.ctx.paths.length > 1 ? ((gr.path ?? 0) === 0 ? ' · lối trên' : ' · lối dưới') : ''}`);
+      const bonus = earlyBonus(this.ctx, w);
+      lines.push(bonus > 0 ? `Chạm lần nữa: gọi sớm, +${bonus} vàng` : 'Chạm lần nữa để gọi');
+      const ts = lines.map((l, i) => plain(l, i === 0 ? 14 : 12, i === 0 || i === lines.length - 1 ? C.gold : C.armor));
+      const bw = Math.max(...ts.map(t => t.width)) + 28, hgt = lines.length * 18 + 18;
+      const c = new Container(), bg = panel(bw, hgt); bg.position.set(bw / 2, hgt / 2); c.addChild(bg);
+      ts.forEach((t, i) => { t.anchor.set(0, 0.5); t.position.set(14, 18 + i * 18); c.addChild(t); });
+      const b = this.waveBtns.find(b => b.c.visible) ?? this.waveBtns[0];
+      c.scale.set(k); c.position.set(b.c.x + 32 * k, Math.max(a0.y + 56 * k, Math.min(b.c.y - 10, a1.y - (hgt + 8) * k)));
+      this.waveTip.addChild(c);
     }
   }
 
   // ---------------- hiệu ứng ----------------
 
-  private addFx(g: Container, life: number, kind: Fx['kind'], vx = 0, vy = 0) { this.fxC.addChild(g); this.fx.push({ g, life, max: life, vx, vy, kind }); }
-  private ringFx(x: number, y: number, r: number, color: number) {
-    const g = new Graphics(); g.circle(0, 0, r).stroke({ width: 4, color }); g.position.set(x, y);
-    this.addFx(g, 0.3, 'ring');
-  }
-  private sparkBurst(x: number, y: number, n: number, color: number, speed: number) {
-    for (let i = 0; i < n; i++) {
-      const g = new Graphics();
-      const s = 2 + Math.random() * 3;
-      g.rect(-s / 2, -s / 2, s, s).fill(color).stroke({ width: 1, color: C.ink });
-      g.position.set(x, y);
-      const a = Math.random() * Math.PI * 2, v = speed * (0.5 + Math.random() * 0.7);
-      this.addFx(g, 0.45, 'spark', Math.cos(a) * v, Math.sin(a) * v - 40);
-    }
-  }
-  private puffFx(x: number, y: number, color: number) {
-    const g = new Graphics(); g.circle(0, 0, 3).fill({ color, alpha: 0.7 }); g.position.set(x, y);
-    this.addFx(g, 0.4, 'dust');
-  }
-  private dustFx(x: number, y: number) {
-    for (let i = 0; i < 12; i++) {
-      const g = new Graphics();
-      g.circle(0, 0, 5 + Math.random() * 6).fill({ color: 0xf3e2b8, alpha: 0.9 }).stroke({ width: 1.5, color: 0xd3a466, alpha: 0.6 });
-      g.position.set(x, y);
-      const a = (i / 12) * Math.PI * 2;
-      this.addFx(g, 0.55, 'dust', Math.cos(a) * 80, Math.sin(a) * 32);
-    }
-    this.ringFx(x, y, 32, 0xf3e2b8);
-  }
-  private explosionFx(x: number, y: number, r: number) {
-    const g = new Graphics();
-    g.circle(0, 0, r * 0.6).fill({ color: 0xffd27a, alpha: 0.9 }).stroke({ width: 3, color: C.accent });
-    g.circle(0, 0, r * 0.3).fill(0xfff1a8);
-    g.position.set(x, y);
-    this.addFx(g, 0.25, 'pop');
-    this.ringFx(x, y, r, C.accent);
-    this.sparkBurst(x, y, 8, 0xd9b27a, 100);
-    for (let i = 0; i < 5; i++) this.puffFx(x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r * 0.5, 0x8a8478);
-  }
-  private shatterFx(x: number, y: number, r: number) {
-    for (let i = 0; i < 12; i++) {
-      const g = new Graphics();
-      const s = 3 + Math.random() * 4;
-      g.poly([0, -s, s * 0.5, 0, 0, s, -s * 0.5, 0]).fill(0xdff7ff).stroke({ width: 1.3, color: 0x3a8fb8 });
-      g.position.set(x, y - 12);
-      const a = (i / 12) * Math.PI * 2, v = r * 3 * (0.6 + Math.random() * 0.5);
-      this.addFx(g, 0.5, 'spark', Math.cos(a) * v, Math.sin(a) * v * 0.6 - 30);
-    }
-    this.ringFx(x, y - 10, r, 0xbff6ff);
-  }
-  /** Vệt sáng từ quỹ đạo rơi xuống (xây tháp, thả dù). */
-  private streakFx(x: number, y: number) {
-    const g = new Graphics();
-    g.poly([x - 3, y - 420, x + 3, y - 420, x + 1.5, y - 10, x - 1.5, y - 10]).fill({ color: 0xfff1d0, alpha: 0.8 });
-    g.poly([x - 8, y - 420, x + 8, y - 420, x + 4, y - 10, x - 4, y - 10]).fill({ color: C.accent, alpha: 0.25 });
-    this.addFx(g, 0.35, 'streak');
-  }
+  private ringFx(x: number, y: number, r: number, color: number) { ringBits(this.bits, x, y, r * 1.6, 0.35, color, 0.9); }
   private textFx(x: number, y: number, s: string, color: number, size: number) {
     const t = txt(s, size, color);
     t.position.set(x, y);
-    this.addFx(t, 0.9, 'text', 0, -32);
+    this.fxC.addChild(t); this.fx.push({ g: t, life: 0.9, max: 0.9, vy: -32 });
   }
-  private spawnMarker(x: number, y: number) { this.ringFx(x, y, 14, C.accent); }
+  private spawnMarker(x: number, y: number) { this.ringFx(x, y, 16, C.accent); }
 
   private updateFx(dt: number, realDt: number) {
-    const keep: Fx[] = [];
-    for (const f of this.fx) {
-      // chữ và vòng chạy theo giờ thật để còn thấy khi tạm dừng ngắn
-      const d = f.kind === 'text' || f.kind === 'ring' ? realDt : dt;
-      f.life -= d;
-      if (f.life <= 0) { f.g.destroy(); continue; }
-      const k = f.life / f.max;
-      f.g.x += f.vx * d; f.g.y += f.vy * d;
-      if (f.kind === 'spark') { f.vy += 260 * d; f.g.alpha = k; }
-      else if (f.kind === 'ring') { f.g.scale.set(1.4 - k * 0.6); f.g.alpha = k; }
-      else if (f.kind === 'dust') { f.g.alpha = k * 0.9; f.g.scale.set(1 + (1 - k) * 1.5); f.vx *= 0.9; f.vy *= 0.9; f.vy -= 10 * d; }
-      else if (f.kind === 'pop') { f.g.scale.set(0.6 + (1 - k) * 0.8); f.g.alpha = k; }
-      else if (f.kind === 'streak') f.g.alpha = k;
-      else f.g.alpha = Math.min(1, k * 2);
-      keep.push(f);
+    // chữ chạy theo giờ thật để còn thấy khi trận khựng lại
+    this.fx = this.fx.filter(f => {
+      f.life -= realDt;
+      if (f.life <= 0) { f.g.destroy(); return false; }
+      f.g.y += f.vy * realDt; f.g.alpha = Math.min(1, f.life / f.max * 2);
+      return true;
+    });
+    for (let i = this.trails.length - 1; i >= 0; i--) {
+      const r = this.trails[i]; r.t += dt; const u = Math.min(1, r.t / art1a.states.tracer);
+      r.s.position.set(r.x1 + (r.x2 - r.x1) * u, r.y1 + (r.y2 - r.y1) * u);
+      if (u >= 1) { impact(this.bits, r.x2, r.y2, r.dir); r.s.removeFromParent(); this.trailPool.push(r.s); this.trails.splice(i, 1); }
     }
-    this.fx = keep;
+    this.scorch = this.scorch.filter(c => { c.t += dt; c.s.alpha = Math.min(1, (6 - c.t) / 2) * 0.8; if (c.t < 6) return true; c.s.destroy(); return false; });
     this.beams = this.beams.filter(b => (b.life -= dt) > 0);
-    this.deaths = this.deaths.filter(d => { if (d.update(dt)) return true; d.root.destroy({ children: true }); return false; });
+    this.bits.update(this.ended ? realDt : dt);
   }
 
   private updateHud(dt: number) {
@@ -1254,8 +1250,9 @@ export class Battle implements Scene {
       const sel = this.sel.k === 'hero' && this.sel.id === h.id;
       const dead = h.respawnAt > 0;
       p.ring.clear();
-      p.ring.circle(0, 0, 29).fill({ color: sel ? C.accent : C.ink, alpha: sel ? 1 : 0.6 });
-      if (!dead) p.ring.arc(0, 0, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (h.hp / h.maxHp)).stroke({ width: 4, color: C.hp });
+      p.ring.poly(cut(58, 58, 12)).fill({ color: sel ? C.accent : 0x1c1b1e, alpha: sel ? 1 : 0.8 });
+      const hw = 40 * (dead ? 0 : h.hp / h.maxHp);
+      p.ring.rect(-21, 26.5, 42, 5).fill(0x0f0e10); if (hw > 0) p.ring.rect(-20, 27.5, hw, 3).fill(h.hp / h.maxHp > 0.3 ? C.hp : C.red);
       p.por.alpha = dead ? 0.4 : 1;
       p.t.text = dead ? `${Math.ceil(h.respawnAt - w.time)} giây` : this.ctx.heroes[h.type].name;
     }
@@ -1265,14 +1262,15 @@ export class Battle implements Scene {
     if (unlocked) {
       const ready = dropReady(w, this.ctx);
       const g = this.dropG;
+      di0(this.dropBtn, ready);
       g.clear();
-      g.circle(0, 2, 28).fill({ color: 0x000000, alpha: 0.35 });
-      g.circle(0, 0, 27).fill(this.sel.k === 'drop' ? C.accent : C.ink).stroke({ width: 3, color: ready ? C.armor : 0x6b7280 });
+      g.poly(cut(58, 58, 12, 0, 3)).fill({ color: 0x000000, alpha: 0.4 });
+      g.poly(cut(58, 58, 12)).fill(this.sel.k === 'drop' ? 0xf09a1e : 0x262528).stroke({ width: 2, color: ready ? C.accent : C.line });
       if (!ready) {
         const frac = Math.max(0, (w.drop.readyAt - w.time) / this.ctx.rules.drop.cooldown);
-        g.moveTo(0, 0).arc(0, 0, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac).lineTo(0, 0).fill({ color: 0x000000, alpha: 0.55 });
-      } else if (this.tip?.point === 'drop') g.circle(0, 0, 30 + Math.sin(this.clock * 6) * 3).stroke({ width: 3, color: C.accent });
-      this.dropT.text = ready ? 'Thả Dù' : `${Math.ceil(w.drop.readyAt - w.time)}`;
+        g.rect(-27, 27 - 54 * frac, 54, 54 * frac).fill({ color: 0x000000, alpha: 0.5 });
+      } else if (this.tip?.point === 'drop') g.poly(cut(66 + Math.sin(this.clock * 6) * 5, 66 + Math.sin(this.clock * 6) * 5, 14)).stroke({ width: 2.5, color: C.accent });
+      this.dropT.text = ready ? 'Thả Dù' : `${Math.max(1, Math.ceil(w.drop.readyAt - w.time))}`;
     }
     if (this.toastLife > 0) { this.toastLife -= dt; this.toastT.alpha = Math.min(1, this.toastLife * 3); }
     else this.toastT.alpha = 0;
@@ -1361,16 +1359,13 @@ export class Battle implements Scene {
     const box = new Container();
     box.scale.set(k); box.position.set(s.LW / 2, s.LH / 2);
     const w = 330, h = r.won ? 262 : 214;
-    const bg = new Graphics()
-      .roundRect(-w / 2, -h / 2 + 5, w, h, 20).fill({ color: 0x000000, alpha: 0.35 })
-      .roundRect(-w / 2, -h / 2, w, h, 20).fill(C.ink).stroke({ width: 3, color: r.won ? C.gold : 0x6b7280 });
-    box.addChild(bg);
-    const title = txt(r.won ? 'Giữ được trạm!' : 'Mất trạm', 28, r.won ? C.armor : 0xd1d5db);
+    box.addChild(panel(w, h, 0x1c1b1e, r.won ? C.accent : C.red));
+    const title = txt(r.won ? 'Giữ được trạm!' : 'Mất trạm', 28, r.won ? C.gold : C.armor);
     title.position.set(0, -h / 2 + 36);
     box.addChild(title);
     if (r.won) {
       for (let i = 0; i < 3; i++) {
-        const slot = new Graphics().poly(starPoly(0, 0, 26, 11.5)).fill(0x2b3442).stroke({ width: 3, color: C.ink });
+        const slot = Art.icon('star.empty', 62);
         slot.position.set((i - 1) * 66, -h / 2 + 96 - (i === 1 ? 10 : 0));
         box.addChild(slot);
         const st = Art.icon('star', 62);
@@ -1379,15 +1374,15 @@ export class Battle implements Scene {
         box.addChild(st);
         r.starViews.push(st);
       }
-      const info = txt(`Còn ${this.world.lives}/${this.ctx.level.lives} mạng · hạ ${this.world.stats.kills} địch${this.world.stats.reactions ? ` · Vỡ Vụn ${this.world.stats.reactions}` : ''}`, 13, 0xd1d5db);
+      const info = txt(`Còn ${this.world.lives}/${this.ctx.level.lives} mạng · hạ ${this.world.stats.kills} địch${this.world.stats.reactions ? ` · Vỡ Vụn ${this.world.stats.reactions}` : ''}`, 13, C.armor);
       info.position.set(0, -h / 2 + 150);
       box.addChild(info);
-      if (r.reclaim > 0) { const rc = txt(`+${r.reclaim}% tái chiếm`, 15, 0x7fd9cf); rc.position.set(0, -h / 2 + 174); box.addChild(rc); }
+      if (r.reclaim > 0) { const rc = txt(`+${r.reclaim}% tái chiếm`, 15, C.ice); rc.position.set(0, -h / 2 + 174); box.addChild(rc); }
     } else {
-      const info = txt(`Thua ở đợt ${this.world.wave.started}/${this.ctx.level.waves.length} · hạ ${this.world.stats.kills} địch`, 14, 0xd1d5db);
+      const info = txt(`Thua ở đợt ${this.world.wave.started}/${this.ctx.level.waves.length} · hạ ${this.world.stats.kills} địch`, 14, C.armor);
       info.position.set(0, -h / 2 + 76);
       box.addChild(info);
-      const hint = txt(this.loseHint(), 12, 0x9fb0c3, { wordWrap: true, wordWrapWidth: 290, align: 'center', stroke: { width: 0, color: C.ink } });
+      const hint = plain(this.loseHint(), 13, C.muted, { wordWrap: true, wordWrapWidth: 290, align: 'center' });
       hint.position.set(0, -h / 2 + 108);
       box.addChild(hint);
     }
@@ -1417,13 +1412,14 @@ export class Battle implements Scene {
     if (r.won && r.shown < r.stars && r.t > 0.5 + r.shown * 0.5) {
       r.shown++;
       audio.play('star');
-      this.shake = Math.max(this.shake, 5);
+      this.bump(3);
       try { navigator.vibrate?.(25); } catch { /* */ }
       this.layoutResult();
       const st = r.starViews[r.shown - 1];
-      st.scale.set(3); st.alpha = 0;
+      st.scale.set(4.4); st.alpha = 0;
     }
-    for (const st of r.starViews) if (st.visible && st.scale.x > 1) { st.scale.set(Math.max(1, st.scale.x - dt * 10)); st.alpha = Math.min(1, st.alpha + dt * 6); }
+    const full = 62 / 40;
+    for (const st of r.starViews) if (st.visible && st.scale.x > full) { st.scale.set(Math.max(full, st.scale.x - dt * 12)); st.alpha = Math.min(1, st.alpha + dt * 6); }
   }
 
   private tapResult(x: number, y: number) {
@@ -1478,44 +1474,31 @@ export class Battle implements Scene {
     next();
   }
 
-  /** Tháp bắn thử vào một hình nộm trên thẻ. */
+  /** Tháp bắn thử vào một con Bọ Gỉ trên thẻ. */
   private towerDemo(type: string) {
-    const view = new Container();
-    const tw = Art.tower(type, 1);
-    tw.root.position.set(-70, 6);
-    tw.root.scale.set(1.5);
-    const dummy = Art.actor('enemy.bogi');
-    dummy.root.position.set(90, 6);
-    dummy.root.scale.set(1.5);
-    dummy.facing = -1;
-    const fx = new Graphics();
-    view.addChild(tw.root, dummy.root, fx);
-    let t = 0, cd = 0.6, pt: { t: number; x: number; y: number } | null = null;
+    const view = new Container(), bits = new Bits();
+    const tw = Art.tower(type, 1), foe = Art.actor('enemy.bogi');
+    tw.root.position.set(-86, 8); tw.air?.position.set(-86, 8);
+    foe.root.position.set(84, 8); foe.root.scale.set(1.3); foe.facing = -1;
+    view.addChild(tw.root, foe.root, bits.normal);
+    if (tw.air) view.addChild(tw.air);
+    view.addChild(bits.add);
+    const shard = Art.sheet('fx2').sprite('manhbang', false, view); shard.scale.set(shard.scale.x * 0.62); shard.visible = false;
+    const every = type === 'drone' ? 1.9 : 1.3, flight = type === 'drone' ? 0.9 : 0.35;
+    let t = every - 0.5, m = { x: 0, y: 0 }, coldT = 0;
     return {
       view, update: (dt: number) => {
-        t += dt; cd -= dt;
-        tw.aim = 0;
-        if (cd <= 0) {
-          cd = type === 'cannon' ? 1.6 : 1;
-          const m = tw.fire();
-          pt = { t: 0, x: -70 + m.x * 1.5, y: 6 + m.y * 1.5 };
+        const was = t; t += dt; coldT -= dt;
+        tw.aim = 0.2;
+        if (t >= every) { t -= every; m = tw.fire({ x: 170, y: 0 }, flight); }
+        if (was < flight && t >= flight) {
+          foe.hit();
+          if (type === 'drone') bombBlast(bits, 84, 8, 30); else { frostHit(bits, 84, -8); coldT = 0.8; }
         }
-        tw.update(dt); dummy.update(dt);
-        fx.clear();
-        if (pt) {
-          pt.t += dt;
-          const flight = 0.45, k = Math.min(1, pt.t / flight);
-          const x = pt.x + (90 - pt.x) * k, y = pt.y + (-16 - pt.y) * k - Math.sin(k * Math.PI) * (type === 'cannon' ? 40 : 0);
-          if (type === 'cannon') fx.circle(x, y, 7).fill(0x30363f).stroke({ width: 2, color: C.ink });
-          else fx.poly([x + 9, y, x, y - 4, x - 7, y, x, y + 4]).fill(0xdff7ff).stroke({ width: 1.6, color: 0x3a8fb8 });
-          if (k >= 1) {
-            dummy.hit();
-            if (type === 'frozen') dummy.setCold(true);
-            if (type === 'cannon') fx.circle(90, -10, 26).fill({ color: 0xffd27a, alpha: 0.8 }).stroke({ width: 3, color: C.accent });
-            pt = null;
-          }
-        }
-        if (type === 'frozen' && t % 3 < dt) dummy.setCold(false);
+        foe.setCold(coldT > 0);
+        shard.visible = type === 'frozen' && t < flight;
+        if (shard.visible) { const u = t / flight, y0 = 8 + m.y; shard.position.set(-86 + m.x + (170 - m.x) * u, y0 + (-8 - y0) * u); shard.rotation = Math.atan2(-8 - y0, 170 - m.x); }
+        tw.update(dt); foe.update(dt); bits.update(dt);
       },
     };
   }

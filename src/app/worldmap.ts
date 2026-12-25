@@ -1,42 +1,39 @@
-// Bản đồ vùng (1:00–1:20 và 14:00–15:00): đất nước hình chữ S phủ sương độc, máy quay lướt dọc
-// từ bắc xuống rồi dừng ở đồng bằng phía nam. Thanh Tái chiếm. Thắng màn thì sương tan một phần.
+// Bản đồ vùng (1:00–1:20 và 14:00–15:00): dải đất tưởng tượng (ảnh bandovung) phủ sương độc, máy quay lướt dọc
+// từ núi tuyết xuống rồi dừng ở đồng bằng muối. Thanh Tái chiếm. Thắng màn thì sương tan một phần.
 // Sau màn 2: bóng boss vùng và thử thách khó hơn ở màn 1. Nút Nâng cấp mở bảng 4 nâng cấp đầu.
 
-import { Container, Graphics } from 'pixi.js';
-import { P, rng } from '../art/palette';
+import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { cut, IconId } from '../art/icons';
 import { Art } from '../art/registry';
 import { audio } from '../audio/audio';
 import { DATA } from '../core/data';
 import { loadBattle, loadMeta, Meta, saveMeta, starsTotal } from '../save/save';
 import type { BattleResult } from './battle';
-import { C, makeButton, panel, txt, hitRect } from './draw';
+import { C, makeButton, panel, plain, txt, hitRect } from './draw';
 import type { Screen } from './screen';
 import { UiScene } from './ui-scene';
 import story from '../data/story.json';
 
-const MW = 640, MH = 1120;
-// Đường viền tự vẽ, cách điệu (không theo bản đồ đo đạc): bắc rộng, giữa hẹp, nam phình ra đồng bằng.
-const COUNTRY: [number, number][] = [
-  [205, 70], [262, 38], [320, 52], [372, 44], [420, 88], [410, 140], [362, 172], [336, 214], [352, 270], [392, 340],
-  [438, 420], [474, 500], [500, 580], [512, 660], [500, 740], [520, 800], [508, 870], [462, 930], [404, 975],
-  [348, 1012], [292, 1044], [258, 1020], [272, 980], [236, 958], [218, 912], [262, 880], [324, 862], [382, 838],
-  [420, 790], [436, 720], [430, 640], [404, 560], [366, 480], [322, 400], [290, 330], [274, 262], [252, 214],
-  [196, 186], [160, 140], [172, 100],
-];
-const DELTA = { x: 330, y: 945 };
-const NODES: Record<string, { x: number; y: number }> = { level1: { x: 372, y: 905 }, level2: { x: 292, y: 975 } };
-const BOSS = { x: 452, y: 852 };
+const MW = 1024, MH = 1536;
+const DELTA = { x: 512, y: 1200 };
+/** Chỗ máy quay dừng: thấy cả hai màn và nhà máy muối. */
+const REST = 1158;
+const NODES: Record<string, { x: number; y: number }> = { level1: { x: 250, y: 1250 }, level2: { x: 522, y: 1072 } };
+const BOSS = { x: 842, y: 1000 };
+/** Bán kính vùng quang sương theo % tái chiếm. */
+const clearR = (r: number) => 380 + r * 16;
 
 export class WorldMap extends UiScene {
   private world = new Container();
-  private land = new Graphics();
-  private fog = new Graphics();
+  private land = Art.picture('bandovung');
+  private fog = new Sprite();
+  private fogBase = document.createElement('canvas'); private fogCv = document.createElement('canvas'); private fogAt = -1;
   private marks = new Container();
   private hud = new Container();
   private reclaimBar = new Graphics();
   private reclaimT = txt('', 14);
   private starsT = txt('', 16);
-  private camY = 120;
+  private camY = 200;
   private panT = -1;
   private reveal = 0;
   private revealTo = 0;
@@ -53,23 +50,24 @@ export class WorldMap extends UiScene {
     this.mountOverlay();
     audio.music('menu');
     const r = reclaimOf(this.meta);
-    this.revealTo = 70 + r * 9;
+    this.revealTo = clearR(r);
     if (result?.won && result.stars > result.prevStars) {
       // sương tan từ mức cũ tới mức mới
       const before = r - reclaimGain(result.levelId, result.prevStars) + 0;
-      this.reveal = 70 + Math.max(0, before) * 9;
+      this.reveal = clearR(Math.max(0, before));
       this.reclaimShown = Math.max(0, before);
-      this.camY = DELTA.y - 80;
+      this.camY = REST;
     } else {
       this.reveal = this.revealTo;
       this.reclaimShown = r;
     }
     if (!this.meta.seen.includes('map.pan')) {
       // lần đầu: máy quay lướt từ bắc xuống nam
-      this.camY = 120; this.panT = 0;
+      this.camY = 200; this.panT = 0;
       this.meta.seen.push('map.pan'); saveMeta(this.meta);
-    } else if (!result) this.camY = DELTA.y - 60;
+    } else if (!result) this.camY = REST;
     this.drawLand();
+    this.makeFog();
   }
 
   layout() {
@@ -82,9 +80,9 @@ export class WorldMap extends UiScene {
     const top = new Container();
     top.scale.set(k);
     top.position.set(s.safe.l + 10, s.safe.t + 10);
-    const bg = new Graphics().roundRect(0, 3, 236, 54, 12).fill({ color: 0x000000, alpha: 0.3 }).roundRect(0, 0, 236, 54, 12).fill({ color: C.ink, alpha: 0.9 }).stroke({ width: 2, color: 0x3b4656 });
-    const name = txt(story.map.region, 15); name.anchor.set(0, 0.5); name.position.set(12, 15);
-    this.reclaimT = txt('', 12, 0x7fd9cf); this.reclaimT.anchor.set(1, 0.5); this.reclaimT.position.set(224, 15);
+    const bg = panel(280, 54); bg.position.set(140, 27);
+    const name = txt(story.map.region, 17); name.anchor.set(0, 0.5); name.position.set(12, 15);
+    this.reclaimT = txt('', 12, C.ice); this.reclaimT.anchor.set(1, 0.5); this.reclaimT.position.set(266, 15);
     this.reclaimBar = new Graphics(); this.reclaimBar.position.set(12, 32);
     top.addChild(bg, name, this.reclaimT, this.reclaimBar);
     this.hud.addChild(top);
@@ -92,9 +90,9 @@ export class WorldMap extends UiScene {
     const right = new Container();
     right.scale.set(k);
     right.position.set(s.LW - s.safe.r - 10, s.safe.t + 10);
-    const sb = new Graphics().roundRect(-110, 0, 110, 40, 12).fill({ color: C.ink, alpha: 0.9 }).stroke({ width: 2, color: 0x3b4656 });
-    const si = Art.icon('star', 26); si.position.set(-88, 20);
-    this.starsT = txt('', 16); this.starsT.anchor.set(0, 0.5); this.starsT.position.set(-70, 20);
+    const sb = panel(96, 40); sb.position.set(-48, 20);
+    const si = Art.icon('star', 26); si.position.set(-72, 20);
+    this.starsT = txt('', 18); this.starsT.anchor.set(0, 0.5); this.starsT.position.set(-50, 20);
     right.addChild(sb, si, this.starsT);
     this.hud.addChild(right);
     const bottom = new Container();
@@ -103,7 +101,7 @@ export class WorldMap extends UiScene {
     this.hud.addChild(bottom);
     const free = this.freeStars();
     const up = this.button(bottom, 'Nâng cấp', -74, -28, 140, 46, C.accent, 17, () => this.openUpgrades());
-    if (free >= 2) { const dot = new Graphics().circle(62, -18, 9).fill(0xe23b3b).stroke({ width: 2, color: C.ink }); up.view.addChild(dot); }
+    if (free >= 2) { const dot = new Graphics().circle(62, -18, 9).fill(C.red).stroke({ width: 2, color: C.ink }); up.view.addChild(dot); }
     const left = new Container();
     left.scale.set(k);
     left.position.set(s.safe.l + 10, s.LH - s.safe.b - 10);
@@ -116,7 +114,7 @@ export class WorldMap extends UiScene {
 
   private mapScale() {
     const s = this.screen;
-    return Math.max(s.LW / MW, s.LH / 520) * 1;
+    return Math.max(s.LW / MW, s.LH / 640);
   }
 
   private applyCam() {
@@ -143,45 +141,23 @@ export class WorldMap extends UiScene {
     this.reclaimT.text = `${story.map.reclaim} ${Math.round(r)}%`;
     const g = this.reclaimBar;
     g.clear();
-    g.roundRect(0, 0, 212, 12, 6).fill(0x2b3442).stroke({ width: 2, color: C.ink });
-    if (r > 0) g.roundRect(1, 1, Math.max(8, 210 * Math.min(1, r / 100)), 10, 5).fill(P.brine);
+    g.poly(cut(256, 10, 3, 128, 5)).fill(0x0f0e10).stroke({ width: 1.5, color: C.line });
+    if (r > 0) g.poly(cut(Math.max(8, 252 * Math.min(1, r / 100)), 6, 2, 2 + Math.max(8, 252 * Math.min(1, r / 100)) / 2, 5)).fill(C.ice);
     this.starsT.text = `${starsTotal(this.meta)}`;
   }
 
   // ---------------- vẽ bản đồ ----------------
 
   private drawLand() {
-    const g = this.land;
-    g.clear();
-    // biển
-    g.rect(0, 0, MW, MH).fill(0x16454f);
-    const r = rng(84);
-    for (let i = 0; i < 160; i++) { const x = r() * MW, y = r() * MH; g.moveTo(x, y).lineTo(x + 10, y).stroke({ width: 1.5, color: 0x2a6a72, alpha: 0.6 }); }
-    // nước nông quanh bờ
-    const pts = COUNTRY.flat();
-    g.poly(pts).stroke({ width: 26, color: 0x2a7a80, alpha: 0.5, join: 'round' });
-    g.poly(pts).fill(P.sand).stroke({ width: 5, color: C.ink, join: 'round' });
-    // núi (dãy dọc phía tây), sông, ruộng muối ở đồng bằng
-    for (let i = 0; i < 26; i++) {
-      const t = i / 26, idx = Math.floor(t * 18);
-      const a = COUNTRY[COUNTRY.length - 1 - idx] ?? COUNTRY[0];
-      const x = a[0] + 26 + r() * 20, y = a[1] + r() * 10;
-      if (y > 840) continue;
-      g.poly([x - 12, y + 8, x, y - 10, x + 12, y + 8]).fill(0xc79b62).stroke({ width: 2, color: C.ink, join: 'round' });
-      g.poly([x - 4, y - 4, x, y - 10, x + 4, y - 4]).fill(0xf3f6f4);
-    }
-    g.moveTo(250, 90).quadraticCurveTo(300, 110, 340, 150).stroke({ width: 4, color: 0x4aa7b8 });
-    g.moveTo(280, 1000).quadraticCurveTo(340, 940, 430, 900).stroke({ width: 5, color: 0x4aa7b8 });
-    g.moveTo(262, 960).quadraticCurveTo(330, 920, 400, 870).stroke({ width: 3, color: 0x4aa7b8 });
-    for (let i = 0; i < 14; i++) { const x = 270 + r() * 150, y = 880 + r() * 110; g.rect(x, y, 14, 8).fill(0xf6efe0).stroke({ width: 1.5, color: 0xd3a466 }); }
     // nút màn chơi
     this.marks.removeChildren().forEach(c => c.destroy({ children: true }));
     for (const id of DATA.levelOrder) this.marks.addChild(this.levelNode(id));
     if (this.meta.levels.level2?.wins) this.marks.addChild(this.bossNode());
-    // đường nối
+    // đường nối: chuỗi chấm
     const link = new Graphics();
-    link.moveTo(NODES.level1.x, NODES.level1.y).quadraticCurveTo(320, 930, NODES.level2.x, NODES.level2.y).stroke({ width: 4, color: C.ink, alpha: 0.5 });
-    if (this.meta.levels.level2?.wins) link.moveTo(NODES.level1.x, NODES.level1.y).quadraticCurveTo(430, 880, BOSS.x, BOSS.y).stroke({ width: 4, color: 0xe23b3b, alpha: 0.5 });
+    const dots = (p: { x: number; y: number }, q: { x: number; y: number }, color: number) => { const n = 9; for (let i = 2; i < n - 1; i++) { const u = i / n; link.ellipse(p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u + Math.sin(u * Math.PI) * 22, 6, 3.6).fill({ color, alpha: 0.85 }); } };
+    dots(NODES.level1, NODES.level2, C.accent);
+    if (this.meta.levels.level2?.wins) dots(NODES.level2, BOSS, C.red);
     this.marks.addChildAt(link, 0);
   }
 
@@ -196,25 +172,21 @@ export class WorldMap extends UiScene {
     c.position.set(p.x, p.y);
     const open = this.unlocked(id);
     const prog = this.meta.levels[id];
-    const g = new Graphics();
-    g.ellipse(0, 10, 22, 8).fill({ color: C.ink, alpha: 0.3 });
-    // trạm phát tín hiệu: sáng màu cam khi đã giữ được
-    g.roundRect(-14, -18, 28, 28, 8).fill(open ? C.armor : 0x8a94a3).stroke({ width: 3, color: C.ink });
-    g.rect(-2, -34, 4, 18).fill(C.ink);
-    g.circle(0, -36, 6).fill(prog?.wins ? C.accent : open ? 0xffe3a3 : 0x5b6472).stroke({ width: 2.5, color: C.ink });
-    c.addChild(g);
-    if (!open) { const lk = Art.icon('lock', 20); lk.y = -4; c.addChild(lk); }
-    else { const n = txt(String(DATA.levelOrder.indexOf(id) + 1), 15, C.ink, { stroke: { width: 0, color: C.ink } }); n.y = -4; c.addChild(n); }
-    const nm = txt(DATA.levels[id].name, 12); nm.y = 22; c.addChild(nm);
-    if (open) for (let i = 0; i < 3; i++) {
-      const st = Art.icon(i < (prog?.stars ?? 0) ? 'star' : 'star.empty', 16);
-      st.position.set((i - 1) * 16, 40);
-      c.addChild(st);
-    }
+    // trạm 84 trên bãi đáp; đèn hiệu sáng khi đã giữ được
+    const st = Art.sheet('tram').sprite('tram', false, c); st.scale.set(st.scale.x * 1.35); st.y = -14;
+    if (!open) st.tint = 0x55524f;
+    if (prog?.wins) { const gl = Art.sheet('fx').sprite('quang', false, c); gl.blendMode = 'add'; gl.tint = 0xffb347; gl.scale.set(1.1); gl.y = -44; gl.alpha = 0.7; }
+    const nm = DATA.levels[id].name, tag = new Container(); tag.y = 58;
+    const nt = txt(`${DATA.levelOrder.indexOf(id) + 1} · ${nm}`, 19, open ? C.armor : C.muted);
+    const tw = nt.width + 34;
+    tag.addChild(new Graphics().poly(cut(tw, 34, 8)).fill({ color: 0x1c1b1e, alpha: 0.92 }).stroke({ width: 2, color: open ? C.accent : C.line }), nt);
+    c.addChild(tag);
+    if (!open) { const lk = Art.icon('lock', 40); lk.y = -16; c.addChild(lk); }
+    else for (let i = 0; i < 3; i++) { const sr = Art.icon(i < (prog?.stars ?? 0) ? 'star' : 'star.empty', 26); sr.position.set((i - 1) * 30, 90); c.addChild(sr); }
     // thử thách khó hơn ở màn 1, khoá tới bản sau
     if (id === 'level1' && this.meta.levels.level2?.wins) {
-      const b = new Graphics().roundRect(18, -40, 22, 22, 6).fill(0xe23b3b).stroke({ width: 2.5, color: C.ink });
-      b.poly([29, -36, 36, -23, 22, -23]).fill(C.armor);
+      const b = new Graphics().poly(cut(38, 38, 8, 66, -52)).fill(0x3a1512).stroke({ width: 2.5, color: C.red });
+      b.poly([66, -66, 80, -41, 52, -41]).fill(C.red).rect(64.5, -58, 3, 9).fill(0x1d0a08).rect(64.5, -47, 3, 3).fill(0x1d0a08);
       c.addChild(b);
     }
     (c as any).__level = id;
@@ -224,40 +196,45 @@ export class WorldMap extends UiScene {
   private bossNode() {
     const c = new Container();
     c.position.set(BOSS.x, BOSS.y);
-    // bóng boss: nhà máy muối biến thành cỗ máy khổng lồ, chỉ thấy hình đen trong sương
-    const g = new Graphics();
-    g.ellipse(0, 16, 46, 12).fill({ color: 0x000000, alpha: 0.35 });
-    g.poly([-40, 14, -36, -20, -20, -34, -8, -60, 8, -60, 20, -34, 36, -20, 40, 14]).fill(0x14171d).stroke({ width: 3, color: 0x4a1f3a });
-    g.rect(-26, -50, 7, 22).fill(0x14171d); g.rect(19, -56, 7, 26).fill(0x14171d);
-    g.circle(-10, -30, 4).fill(0xe23b3b); g.circle(10, -30, 4).fill(0xe23b3b);
-    c.addChild(g);
-    const q = txt('?', 18, 0xe23b3b); q.y = -6; c.addChild(q);
+    // boss vùng nằm trong nhà máy muối: quầng đỏ và hai mắt trong khói
+    for (const [x, y, r, al] of [[0, 0, 2.2, 0.55], [-14, -26, 0.35, 1], [14, -26, 0.35, 1]]) { const q = Art.sheet('fx').sprite('quang', false, c); q.blendMode = 'add'; q.tint = 0xff3420; q.scale.set(r); q.position.set(x, y); q.alpha = al; }
+    const q = txt('???', 24, C.red); q.y = 34; c.addChild(q);
     (c as any).__boss = true;
     return c;
   }
 
+  /** Sương độc: một tấm cỡ nhỏ phóng to. Chỉ đục lại vùng quang khi bán kính đổi, nên máy yếu vẫn mượt. */
+  private makeFog() {
+    const w = 384, h = 576;
+    this.fogBase.width = this.fogCv.width = w; this.fogBase.height = this.fogCv.height = h;
+    const g = this.fogBase.getContext('2d')!;
+    g.fillStyle = 'rgba(58,54,62,.66)'; g.fillRect(0, 0, w, h);
+    let seed = 1984;
+    const r = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < 420; i++) {
+      const x = r() * w, y = r() * h, q = 24 + r() * 60, col = ['120,114,126', '96,108,88', '40,37,46'][i % 3], gr = g.createRadialGradient(x, y, 0, x, y, q);
+      gr.addColorStop(0, `rgba(${col},${0.1 + r() * 0.14})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.fillRect(x - q, y - q, q * 2, q * 2);
+    }
+    // trình duyệt rắc hạt 8×8 khi tô chuyển màu, chồng nhiều lớp thành vân ô vuông: thu nhỏ 8 lần rồi phóng lại cho tan
+    const sm = document.createElement('canvas'); sm.width = w / 8; sm.height = h / 8;
+    const q = sm.getContext('2d')!; q.imageSmoothingQuality = 'high'; q.drawImage(this.fogBase, 0, 0, sm.width, sm.height);
+    g.globalCompositeOperation = 'copy'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, w, h);
+    this.fog.texture = Texture.from(this.fogCv);
+    this.fog.anchor.set(0.5); this.fog.width = MW * 1.06; this.fog.height = MH * 1.06;
+  }
   private drawFog() {
-    const g = this.fog;
-    g.clear();
-    const r = rng(1984);
-    const t = this.time;
-    for (let i = 0; i < 220; i++) {
-      const x = r() * (MW + 80) - 40, y = r() * (MH + 40) - 20;
-      const rad = 26 + r() * 34;
-      const d = Math.hypot(x - DELTA.x, (y - DELTA.y) * 1.2);
-      if (d < this.reveal) continue;
-      const edge = Math.min(1, (d - this.reveal) / 70);
-      const dx = Math.sin(t * 0.3 + i) * 6;
-      // chỉ phủ đất liền đậm; ngoài biển sương mỏng
-      const onLand = Math.abs(x - 330) < 170;
-      g.circle(x + dx, y, rad).fill({ color: i % 3 ? 0x4a3f55 : 0x5a5266, alpha: (onLand ? 0.42 : 0.16) * edge + 0.05 });
-    }
-    // chấm độc xanh lơ lửng trong sương
-    for (let i = 0; i < 40; i++) {
-      const x = r() * MW, y = (r() * MH + t * 8 * (0.5 + r())) % MH;
-      if (Math.hypot(x - DELTA.x, (y - DELTA.y) * 1.2) < this.reveal + 30) continue;
-      g.circle(x, y, 2).fill({ color: P.bio, alpha: 0.5 });
-    }
+    this.fog.position.set(MW / 2 + Math.sin(this.time * 0.25) * 16, MH / 2 + Math.cos(this.time * 0.19) * 10);
+    if (Math.abs(this.reveal - this.fogAt) < 1) return;
+    this.fogAt = this.reveal;
+    const c = this.fogCv, g = c.getContext('2d')!, k = c.width / MW, R = (this.reveal + 220) * k;
+    g.globalCompositeOperation = 'copy'; g.drawImage(this.fogBase, 0, 0);
+    g.globalCompositeOperation = 'destination-out';
+    g.save(); g.translate(DELTA.x * k, DELTA.y * k); g.scale(1, 1 / 1.15);
+    const gr = g.createRadialGradient(0, 0, Math.max(0, this.reveal * k), 0, 0, R);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.restore();
+    this.fog.texture.source.update();
   }
 
   // ---------------- chạm ----------------
@@ -268,9 +245,9 @@ export class WorldMap extends UiScene {
     const wx = (x - this.world.x) / sc, wy = (y - this.world.y) / sc;
     for (const id of DATA.levelOrder) {
       const p = NODES[id];
-      if (Math.hypot(wx - p.x, wy - (p.y - 10)) < 34) { audio.play('tap'); this.openLevel(id); return true; }
+      if (Math.abs(wx - p.x) < 95 && wy > p.y - 85 && wy < p.y + 105) { audio.play('tap'); this.openLevel(id); return true; }
     }
-    if (this.meta.levels.level2?.wins && Math.hypot(wx - BOSS.x, wy - (BOSS.y - 20)) < 44) {
+    if (this.meta.levels.level2?.wins && Math.hypot(wx - BOSS.x, wy - BOSS.y) < 80) {
       audio.play('tap');
       this.overlay.card({ kicker: 'BOSS VÙNG', title: '???', text: story.map.bossHint + '\nMở ở bản sau.', buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true });
       return true;
@@ -318,7 +295,7 @@ export class WorldMap extends UiScene {
     const t = txt('Nâng cấp', 22); t.position.set(0, -h / 2 + 24); box.addChild(t);
     const free = this.freeStars();
     const fs = txt(`Sao rảnh: ${free}`, 14, C.gold); fs.position.set(w / 2 - 70, -h / 2 + 24); box.addChild(fs);
-    const sub = txt('Mỗi nâng cấp 2 sao. Chia lại miễn phí bất cứ lúc nào.', 11, 0x9fb0c3, { stroke: { width: 0, color: C.ink } });
+    const sub = plain('Mỗi nâng cấp 2 sao. Chia lại miễn phí bất cứ lúc nào.', 12, C.muted);
     sub.position.set(0, -h / 2 + 48); box.addChild(sub);
     DATA.upgrades.forEach((u, i) => {
       const x = -w / 2 + 70 + i * ((w - 140) / 3);
@@ -327,19 +304,19 @@ export class WorldMap extends UiScene {
       const node = new Container();
       node.position.set(x, -10);
       const ng = new Graphics();
-      ng.roundRect(-58, -62, 116, 150, 12).fill(owned ? 0x203a3a : 0x2b3646).stroke({ width: 3, color: owned ? P.brine : can ? C.accent : 0x4b5563 });
-      ng.circle(0, -30, 24).fill(owned ? P.brine : 0x1b2430).stroke({ width: 3, color: C.ink });
+      ng.poly(cut(118, 170, 12, 0, 10)).fill(0x262528).stroke({ width: 2, color: owned ? C.ice : can ? C.accent : C.line });
+      ng.poly(cut(48, 48, 10, 0, -30)).fill(0x151417).stroke({ width: 1.5, color: owned ? C.ice : C.line });
       node.addChild(ng);
-      node.addChild(this.upgradeGlyph(u.id, owned));
-      const br = txt(u.branch.toUpperCase(), 9, 0x9fb0c3, { stroke: { width: 0, color: C.ink } }); br.y = -54; node.addChild(br);
+      const gl = Art.icon(({ ongngam: 'ngam', giapday: 'khien', themghe: 'nhom' } as Record<string, IconId>)[u.id] ?? 'no', 34, owned ? C.ice : C.gold); gl.y = -30; node.addChild(gl);
+      const br = plain(u.branch.toUpperCase(), 9.5, C.muted); br.y = -64; node.addChild(br);
       const nm = txt(u.name, 14); nm.y = 6; node.addChild(nm);
-      const ds = txt(u.desc, 10, 0xdbe3ec, { wordWrap: true, wordWrapWidth: 104, align: 'center', stroke: { width: 0, color: C.ink } }); ds.anchor.set(0.5, 0); ds.y = 18; node.addChild(ds);
+      const ds = plain(u.desc, 10.5, C.armor, { wordWrap: true, wordWrapWidth: 106, align: 'center' }); ds.anchor.set(0.5, 0); ds.y = 18; node.addChild(ds);
       box.addChild(node);
-      const label = owned ? 'Đã có' : `${u.cost} ★`;
-      const b = makeButton(label, 92, 30, owned ? C.panelHi : can ? C.accent : 0x4b5563, 13);
-      b.view.position.set(x, 62);
+      const label = owned ? 'Đã có' : `${u.cost} sao`;
+      const b = makeButton(label, 94, 34, owned ? C.panelHi : can ? C.accent : 0x232225, 13);
+      b.view.position.set(x, 68);
       box.addChild(b.view);
-      const btn = { view: b.view, hit: () => hitRect(s, b.view, 92, 30), onTap: () => {
+      const btn = { view: b.view, hit: () => hitRect(s, b.view, 100, 40), onTap: () => {
         if (owned || !can) { if (!owned) this.toast('Chưa đủ sao: thắng thêm màn hoặc lấy thêm sao'); return; }
         this.meta.upgrades.push(u.id); saveMeta(this.meta); audio.play('upgrade'); this.openUpgrades(); this.layoutKeepUp();
       } };
@@ -366,33 +343,22 @@ export class WorldMap extends UiScene {
     this.overlay.card({ title: 'Nâng cấp', text: msg, buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true });
   }
 
-  private upgradeGlyph(id: string, owned: boolean) {
-    const g = new Graphics();
-    g.y = -30;
-    const col = owned ? C.ink : C.armor;
-    if (id === 'ongngam') { g.circle(0, 0, 11).stroke({ width: 3, color: col }); g.moveTo(-16, 0).lineTo(16, 0).moveTo(0, -16).lineTo(0, 16).stroke({ width: 2, color: col }); g.circle(0, 0, 2.5).fill(C.accent); }
-    else if (id === 'giapday') { g.poly([0, -14, 12, -8, 10, 6, 0, 14, -10, 6, -12, -8]).fill(owned ? C.armor : 0x3b4656).stroke({ width: 3, color: col }); g.rect(-2, -8, 4, 14).fill(C.accent); }
-    else if (id === 'themghe') { g.moveTo(-14, -2).quadraticCurveTo(0, -20, 14, -2).lineTo(-14, -2).fill(C.accent).stroke({ width: 2.5, color: C.ink }); g.moveTo(-12, -2).lineTo(-2, 10).moveTo(12, -2).lineTo(2, 10).stroke({ width: 1.5, color: col }); g.circle(0, 11, 4).fill(C.armor).stroke({ width: 2, color: C.ink }); }
-    else { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.poly([Math.cos(a) * 4, Math.sin(a) * 4, Math.cos(a + 0.25) * 14, Math.sin(a + 0.25) * 14, Math.cos(a - 0.25) * 14, Math.sin(a - 0.25) * 14]).fill(0xdff7ff).stroke({ width: 1.5, color: 0x3a8fb8 }); } g.circle(0, 0, 5).fill(C.accent).stroke({ width: 2, color: C.ink }); }
-    return g;
-  }
-
   // ---------------- vòng lặp ----------------
 
   update(dtMs: number) {
     const dt = Math.min(0.1, dtMs / 1000);
     this.time += dt;
     if (this.panT >= 0) {
-      // lướt dọc đất nước trong ~3 giây, chậm dần ở đồng bằng
+      // lướt dọc dải đất trong ~3 giây, chậm dần ở đồng bằng
       this.panT += dt;
       const k = Math.min(1, this.panT / 3.2);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      this.camY = 120 + (DELTA.y - 60 - 120) * e;
+      this.camY = 200 + (REST - 200) * e;
       this.applyCam();
       if (k >= 1) this.panT = -1;
     }
     if (this.reveal < this.revealTo && this.panT < 0) {
-      this.reveal = Math.min(this.revealTo, this.reveal + dt * 60);
+      this.reveal = Math.min(this.revealTo, this.reveal + dt * 110);
       if (Math.random() < 0.1) audio.play('coin', 0.5);
     }
     const target = reclaimOf(this.meta);
@@ -401,8 +367,8 @@ export class WorldMap extends UiScene {
     // nút màn chưa thắng nhấp nháy để gọi người chơi
     for (const m of this.marks.children) {
       const id = (m as any).__level as string | undefined;
-      if (id && this.unlocked(id) && !this.meta.levels[id]?.wins) m.scale.set(1 + Math.sin(this.time * 4) * 0.06);
-      if ((m as any).__boss) m.alpha = 0.7 + Math.sin(this.time * 2) * 0.2;
+      if (id && this.unlocked(id) && !this.meta.levels[id]?.wins) m.scale.set(1 + Math.sin(this.time * 4) * 0.035);
+      if ((m as any).__boss) m.alpha = 0.75 + Math.sin(this.time * 2) * 0.25;
     }
     this.overlay.update(dt);
   }

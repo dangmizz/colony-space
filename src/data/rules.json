@@ -26,5 +26,5 @@
     "shatter": { "bonus": 0.3, "shrapnelRadius": 40, "shrapnelFraction": 0.4 }
   },
   "reclaim": { "normal": [2, 3, 4], "boss": [4, 6, 8] },
-  "_note": "Phase 1. Số tháp, địch, An theo Phụ lục A. Thả Dù, Vỡ Vụn, sao, tái chiếm theo phần Gameplay. Máu và sát thương lính dù là giá trị tạm."
+  "_note": "Phase 1B. Số tháp, địch, An theo Phụ lục A. Thả Dù, Vỡ Vụn, sao, tái chiếm theo phần Gameplay. Máu và sát thương lính dù là giá trị tạm."
 }

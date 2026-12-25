@@ -26,7 +26,7 @@ export class Bits {
   get count() { return this.live.length; }
 
   /** Thêm một hạt. Quá trần thì bỏ hạt cũ nhất. from/to: hệ số phóng so với cỡ thật của khung. */
-  put(sheet: 'fx' | 'bogi' | 'white', frame: string, x: number, y: number, add: boolean, o: BitOpts) {
+  put(sheet: string, frame: string, x: number, y: number, add: boolean, o: BitOpts) {
     if (this.live.length >= quality.particles) this.drop(0);
     const s = this.free.pop() ?? new Sprite();
     let base = 1;
@@ -101,19 +101,47 @@ export function dust(b: Bits, x: number, y: number) {
   ring(b, x, y, 48, 0.35, 0xffd9a0, 0.5);
 }
 
-/** Địch máy nổ: loé, vòng sáng, tia lửa, khói, mảnh vỏ thật rơi và nảy. Vết cháy do cảnh tự vẽ. */
-export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces = true) {
-  const cy = y - 13;
-  glowAt(b, x, cy, 42, 0.22, FIRE, 0.95); glowAt(b, x, cy, 17, 0.18, 0xffffff, 1);
-  ring(b, x, y, 36, 0.45);
-  sparks(b, x, cy, 22, 230);
+/** Địch máy nổ (sheet = bảng ảnh có mảnh vỏ, size = cỡ so với Bọ Gỉ): loé, vòng sáng, tia lửa, khói, mảnh vỏ thật rơi và nảy. Vết cháy do cảnh tự vẽ. */
+export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces = true, sheet = 'bogi', size = 1) {
+  const cy = y - 13 * size;
+  glowAt(b, x, cy, 42 * size, 0.22, FIRE, 0.95); glowAt(b, x, cy, 17 * size, 0.18, 0xffffff, 1);
+  ring(b, x, y, 36 * size, 0.45);
+  sparks(b, x, cy, 22 * size, 230);
   smoke(b, x, cy, { n: 6, size: 13, spread: 8, up: 18 });
   if (!pieces) return;
-  const at = atlas('bogi').meta.manh as [number, number][];
+  const at = atlas(sheet).meta.manh as [number, number][];
   const n = Math.max(3, Math.round(at.length * Math.min(1, quality.amount + 0.2)));
   for (let i = 0; i < n; i++) {
     const [ox, oy] = at[i], a = Math.atan2(oy + 13, ox) + R(-0.4, 0.4), v = R(45, 120);
-    b.put('bogi', `manh${i}`, x + ox * flip, y + oy, false, { life: R(1.5, 2.3), vx: Math.cos(a) * v * flip, vy: Math.sin(a) * v * 0.6 - R(40, 110), grav: 420, spin: R(-9, 9), ground: y + R(-6, 7), pow: 0.35 });
+    b.put(sheet, `manh${i}`, x + ox * flip, y + oy, false, { life: R(1.5, 2.3), vx: Math.cos(a) * v * flip, vy: Math.sin(a) * v * 0.6 - R(40, 110), grav: 420, spin: R(-9, 9), ground: y + R(-6, 7), pow: 0.35 });
+  }
+}
+
+/** Bom drone nổ, bán kính r điểm. */
+export function bombBlast(b: Bits, x: number, y: number, r: number) {
+  const k = r / 27;
+  b.put('fx2', 'vongno', x, y, true, { life: 0.4, from: k * 0.35, to: k * 1.05, alpha: 0.9 });
+  glowAt(b, x, y - 6, r * 1.3, 0.2, FIRE, 0.9);
+  b.put('fx2', 'no0', x, y - 2, true, { life: 0.12, from: k * 0.8, to: k * 1.3 });
+  b.put('fx2', 'no1', x, y - 2, false, { life: 0.42, from: k * 0.55, to: k * 0.95, pow: 0.7 });
+  b.put('fx2', 'no2', x, y - 4, false, { life: 0.85, from: k * 0.5, to: k * 1.05, vy: -14, fadeIn: 0.12, alpha: 0.75 });
+  sparks(b, x, y - 6, 12, 190);
+}
+/** Đạn băng trúng: chùm mảnh nhỏ và hơi lạnh. */
+export function frostHit(b: Bits, x: number, y: number) {
+  b.put('fx2', 'trungbang', x, y, false, { life: 0.28, from: 0.28, to: 0.5, rot: R(-0.4, 0.4) });
+  glowAt(b, x, y, 14, 0.14, 0x7fe4ff, 0.7);
+  b.put('fx2', 'may', x, y + 6, false, { life: 0.7, from: 0.25, to: 0.5, alpha: 0.4, vy: -5 });
+}
+/** Phản Ứng Vỡ Vụn: địch đông cứng nổ thành mảnh băng. */
+export function shatter(b: Bits, x: number, y: number, r: number) {
+  const k = r / 26;
+  b.put('fx2', 'vongsuong', x, y, true, { life: 0.5, from: k * 0.3, to: k * 1.15 });
+  b.put('fx2', 'vo', x, y - 12, false, { life: 0.4, from: k * 0.45, to: k * 1.05, pow: 0.7 });
+  glowAt(b, x, y - 12, r * 1.2, 0.25, 0x9fecff, 0.95);
+  for (let i = many(12); i > 0; i--) {
+    const a = R(0, 6.28), v = R(80, 190);
+    b.put('fx2', `bang${i % 2}`, x, y - 14, false, { life: R(0.5, 0.9), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 60, grav: 380, spin: R(-8, 8), from: R(0.2, 0.42), to: 0.15, ground: y + R(-4, 8) });
   }
 }
 
@@ -121,6 +149,6 @@ export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces =
 export class RobotBreakFx implements FxArt {
   readonly root = new Container();
   private bits = new Bits();
-  constructor() { this.root.addChild(this.bits.normal, this.bits.add); robotBreak(this.bits, 0, 0, 1); }
+  constructor(sheet = 'bogi', size = 1) { this.root.addChild(this.bits.normal, this.bits.add); robotBreak(this.bits, 0, 0, 1, true, sheet, size); }
   update(dt: number) { this.bits.update(dt); return this.bits.count > 0; }
 }

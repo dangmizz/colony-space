@@ -3,11 +3,11 @@
 export function showCodeModal(title: string, hint: string, value: string, onSubmit: ((s: string) => string | null) | null) {
   const wrap = document.createElement('div');
   wrap.className = 'modal';
-  wrap.innerHTML = `<div class="card">
+  wrap.innerHTML = `<div class="card"><div class="in">
     <h2></h2><p class="hint"></p>
     <textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
     <p class="err"></p>
-    <div class="row"><button class="primary"></button><button class="close">Đóng</button></div></div>`;
+    <div class="row"><button class="primary"></button><button class="close">Đóng</button></div></div></div>`;
   (wrap.querySelector('h2') as HTMLElement).textContent = title;
   (wrap.querySelector('.hint') as HTMLElement).textContent = hint;
   const ta = wrap.querySelector('textarea') as HTMLTextAreaElement;

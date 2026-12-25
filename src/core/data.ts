@@ -16,6 +16,8 @@ export interface TowerDef {
   name: string; group: DamageGroup; cost: number; blurb?: string;
   damage?: number; interval?: number; range?: number; air?: boolean;
   projectile?: 'hitscan' | 'shell' | 'shard';
+  /** Số drone theo cấp; `interval` là nhịp của một con, thêm drone thì bom rơi dày hơn chứ không nặng hơn. */
+  drones?: number[];
   splashRadius?: number; flightSeconds?: number; slowPct?: number; slowSeconds?: number;
   soldiers?: number; soldierHp?: number; soldierDps?: number; respawnSeconds?: number; rallyRange?: number;
 }

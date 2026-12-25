@@ -1,87 +1,83 @@
-// Danh mục hình: mỗi tên hình trỏ tới cách vẽ của nó.
+// Danh mục hình: mỗi tên hình trỏ tới cách vẽ của nó. Từ Phase 1B mọi hình là ảnh trong public/art.
 // Thay một món: viết lớp mới theo src/art/types.ts rồi sửa đúng một dòng ở đây. Các món khác giữ nguyên.
 // Tên nào chưa có hình thì trả về hình tạm (khối màu có chữ), game vẫn chạy.
 
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import spec from '../data/art.json';
 import type { ActorArt, FxArt, MapArt, TowerArt } from './types';
-import { MachineGunArt } from './machinegun';
-import { CannonArt } from './cannon';
-import { BarrackArt } from './barrack';
-import { FrozenArt } from './frozen';
-import { makeAn, makePara, makeSoldier, makeVy } from './trooper';
-import { BoGiArt, ChuotMayArt, RobotDebris, XeUiArt } from './enemies';
-import { CanalMap, MapInput, SaltFlatMap } from './map';
 import { drawIcon, IconId, portraitFrame } from './icons';
 import { P } from './palette';
-import { Atlas, atlas, loadAtlas } from './sprite/atlas';
-import { SpriteMachineGun } from './sprite/tower';
+import { Atlas, atlas, loadAtlas, loadTexture } from './sprite/atlas';
+import { SpriteFrozen, SpriteMachineGun } from './sprite/tower';
+import { SpriteBarrack, SpriteDroneTower } from './sprite/pads';
 import { SpriteBoGi } from './sprite/bogi';
+import { SpriteChuotMay, SpriteXeUi } from './sprite/robots';
+import { SpriteTrooper } from './sprite/trooper';
+import { MapInput, PLANS, SpriteMap } from './sprite/maps';
 import { RobotBreakFx } from './sprite/fx';
 
 const TOWERS: Record<string, (level: number) => TowerArt> = {
-  machinegun: l => new MachineGunArt(l),
-  cannon: l => new CannonArt(l),
-  barrack: l => new BarrackArt(l),
-  frozen: l => new FrozenArt(l),
+  machinegun: l => new SpriteMachineGun(l),
+  drone: l => new SpriteDroneTower(l),
+  barrack: l => new SpriteBarrack(l),
+  frozen: l => new SpriteFrozen(l),
 };
 
 const ACTORS: Record<string, () => ActorArt> = {
-  'hero.an': makeAn,
-  'hero.vy': makeVy,
-  soldier: makeSoldier,
-  para: makePara,
-  'enemy.bogi': () => new BoGiArt(),
-  'enemy.chuotmay': () => new ChuotMayArt(),
-  'enemy.xeui': () => new XeUiArt(),
+  'hero.an': () => new SpriteTrooper('an'),
+  'hero.vy': () => new SpriteTrooper('vy'),
+  soldier: () => new SpriteTrooper('linh'),
+  para: () => new SpriteTrooper('linh'),
+  'enemy.bogi': () => new SpriteBoGi(),
+  'enemy.chuotmay': () => new SpriteChuotMay(),
+  'enemy.xeui': () => new SpriteXeUi(),
 };
 
-const DEATHS: Record<string, () => FxArt> = {
-  'enemy.bogi': () => new RobotDebris(1),
-  'enemy.chuotmay': () => new RobotDebris(0.8),
-  'enemy.xeui': () => new RobotDebris(1.5),
+/** Mảnh vỏ khi nổ: bảng ảnh và cỡ. */
+export const BREAK: Record<string, { sheet: string; size: number }> = {
+  'enemy.bogi': { sheet: 'bogi', size: 1 },
+  'enemy.chuotmay': { sheet: 'chuotmay', size: 0.85 },
+  'enemy.xeui': { sheet: 'xeui', size: 1.5 },
 };
 
-const MAPS: Record<string, (o: MapInput) => MapArt> = {
-  saltflat: o => new SaltFlatMap(o),
-  canal: o => new CanalMap(o),
-};
+const ATLASES = ['sungmay', 'frozen', 'drone', 'barrack', 'bogi', 'chuotmay', 'xeui', 'nguoi', 'chandung', 'tram', 'fx', 'fx2', 'ui'];
+const PICTURES = ['man_1.webp', 'man_2.webp', 'momay.webp', 'bandovung.webp', 'truyen0.webp', 'truyen1.webp', 'truyen2.webp', 'truyen3.webp'];
+const pictures = new Map<string, Texture>();
 
-export type UnitSpec = { height: number; hpBarY: number; hitRadius?: number; center?: number; attack?: { duration: number; impact: number }; muzzle?: number[]; fallSeconds?: number };
+export type UnitSpec = { height: number; hpBarY: number; hitRadius?: number; center?: number; attack?: { duration: number; impact: number }; fallSeconds?: number };
 export type TowerSpec = { height: number; aimY: number; aimSquash: number };
 
 export const Art = {
-  /** Phase 1A: nạp ảnh rồi thay Súng Máy và Bọ Gỉ bằng hình mới. Chưa gọi thì game vẫn dùng hình vẽ bằng mã. */
-  async useSprites(): Promise<void> {
-    await Promise.all(['sungmay', 'bogi', 'fx'].map(loadAtlas));
-    TOWERS.machinegun = l => new SpriteMachineGun(l);
-    ACTORS['enemy.bogi'] = () => new SpriteBoGi();
-    DEATHS['enemy.bogi'] = () => new RobotBreakFx();
+  /** Nạp mọi ảnh. Gọi một lần trước khi vào game; onStep nhận phần đã xong (0..1). */
+  async load(onStep?: (done: number) => void): Promise<void> {
+    let n = 0; const all = ATLASES.length + PICTURES.length;
+    const step = <T>(p: Promise<T>) => p.then(v => { onStep?.(++n / all); return v; });
+    await Promise.all([...ATLASES.map(a => step(loadAtlas(a))), ...PICTURES.map(f => step(loadTexture(f)).then(t => pictures.set(f, t)))]);
   },
   sheet(name: string): Atlas { return atlas(name); },
+  /** Ảnh trọn khổ (màn mở máy, truyện tranh, bản đồ vùng). */
+  picture(name: string): Sprite { return new Sprite(pictures.get(`${name}.webp`) ?? Texture.WHITE); },
   tower(type: string, level: number): TowerArt { return TOWERS[type]?.(level) ?? placeholderTower(type); },
   actor(id: string): ActorArt { return ACTORS[id]?.() ?? placeholderActor(id); },
-  death(id: string): FxArt { return (DEATHS[id] ?? (() => new RobotDebris(1)))(); },
-  map(name: string, o: MapInput): MapArt { return (MAPS[name] ?? MAPS.saltflat)(o); },
-  icon(id: IconId, size = spec.icons.base): Container { const c = drawIcon(id); c.scale.set(size / spec.icons.base); return c; },
-  /** Hình tháp đứng yên, làm biểu tượng nút xây. */
+  death(id: string): FxArt { const b = BREAK[id] ?? BREAK['enemy.bogi']; return new RobotBreakFx(b.sheet, b.size); },
+  map(name: string, o: MapInput): MapArt { const p = PLANS[name] ?? PLANS.saltflat; return new SpriteMap(o, p, pictures.get(p.image) ?? Texture.WHITE); },
+  icon(id: IconId, size = spec.icons.base, tint?: number): Container { const c = drawIcon(id, tint); c.scale.set(size / spec.icons.base); return c; },
+  /** Hình tháp đứng yên cao đúng `size`, gốc ở giữa, làm biểu tượng nút xây. */
   towerIcon(type: string, size: number): Container {
     const t = Art.tower(type, 1);
-    t.update(0);
-    const s = Art.towerSpec(type);
-    const c = new Container();
-    t.root.scale.set(size / (s.height + 14));
-    t.root.y = size * 0.3;
-    c.addChild(t.root);
+    t.aim = 0.47; t.update(0);
+    const h = Art.towerSpec(type).height;
+    const c = new Container(), inner = new Container();
+    inner.addChild(t.root); if (t.air) inner.addChild(t.air);
+    inner.scale.set(size / h); inner.y = size * (h / 2 - 10) / h;
+    c.addChild(inner);
     return c;
   },
-  /** Chân dung tròn của hero hoặc địch, cỡ size điểm. */
-  portrait(id: string, size = 40, ring: number = P.armor): Container {
-    const a = Art.actor(id);
-    a.update(0);
-    const s = Art.unit(id);
-    const isHero = id.startsWith('hero.');
-    const c = portraitFrame(a.root, { bg: isHero ? 0x3b4656 : 0x2a2230, ring, scale: isHero ? 1.5 : 30 / s.height, offsetY: isHero ? 30 : s.height * 0.42 * (30 / s.height) });
+  /** Chân dung vát góc của hero, cỡ size điểm. */
+  portrait(id: string, size = 40, line: number = P.amber): Container {
+    const inner = new Container(), s = atlas('chandung').sprite(id.replace('hero.', ''), false, inner);
+    s.anchor.set(0.5); s.scale.set(38 / s.texture.width);
+    const c = portraitFrame(inner, line);
     c.scale.set(size / 40);
     return c;
   },

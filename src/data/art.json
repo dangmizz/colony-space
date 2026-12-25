@@ -1,20 +1,20 @@
 {
   "_note": "Quy ước hình. Mọi bộ hình (vẽ bằng mã hôm nay, ảnh hoạ sĩ sau này) phải theo các số này. Đơn vị: điểm trên bản đồ (bản đồ 800×450). Gốc toạ độ của nhân vật và tháp là điểm chạm đất ở giữa chân. impact: giây tính từ lúc bắt đầu đòn tới khoảnh khắc trúng; phần hình chờ đúng chừng đó mới nháy địch trúng đòn.",
   "units": {
-    "hero.an":        { "height": 38, "hpBarY": -44, "hitRadius": 22, "attack": { "duration": 0.35, "impact": 0.13 } },
-    "hero.vy":        { "height": 36, "hpBarY": -42, "hitRadius": 22, "attack": { "duration": 0.3, "impact": 0.05 }, "muzzle": [22, -17] },
-    "soldier":        { "height": 26, "hpBarY": -30, "attack": { "duration": 0.3, "impact": 0.1 } },
-    "para":           { "height": 26, "hpBarY": -30, "attack": { "duration": 0.3, "impact": 0.1 }, "fallSeconds": 0.6 },
+    "hero.an":        { "height": 41, "hpBarY": -47, "hitRadius": 22, "attack": { "duration": 0.35, "impact": 0.13 } },
+    "hero.vy":        { "height": 38, "hpBarY": -44, "hitRadius": 22, "attack": { "duration": 0.3, "impact": 0.05 }, "muzzle": [22, -17] },
+    "soldier":        { "height": 31, "hpBarY": -35, "attack": { "duration": 0.3, "impact": 0.1 } },
+    "para":           { "height": 31, "hpBarY": -35, "attack": { "duration": 0.3, "impact": 0.1 }, "fallSeconds": 0.6 },
     "enemy.bogi":     { "height": 26, "hpBarY": -32, "center": -12 },
-    "enemy.chuotmay": { "height": 20, "hpBarY": -26, "center": -9 },
-    "enemy.xeui":     { "height": 36, "hpBarY": -42, "center": -16 }
+    "enemy.chuotmay": { "height": 24, "hpBarY": -27, "center": -9 },
+    "enemy.xeui":     { "height": 40, "hpBarY": -40, "center": -16 }
   },
   "towers": {
-    "machinegun": { "height": 50, "aimY": -27, "aimSquash": 0.8 },
-    "cannon":     { "height": 50, "aimY": -26, "aimSquash": 0.8 },
-    "barrack":    { "height": 48, "aimY": -20, "aimSquash": 1 },
-    "frozen":     { "height": 62, "aimY": -46, "aimSquash": 1 }
+    "machinegun": { "height": 72, "aimY": -40, "aimSquash": 0.8 },
+    "drone":      { "height": 74, "aimY": -30, "aimSquash": 1 },
+    "barrack":    { "height": 60, "aimY": -20, "aimSquash": 1 },
+    "frozen":     { "height": 74, "aimY": -40, "aimSquash": 0.8 }
   },
-  "slot": { "radiusX": 25, "radiusY": 11, "tapRadius": 28 },
+  "slot": { "radiusX": 28, "radiusY": 19, "tapRadius": 28 },
   "icons": { "base": 40 }
 }

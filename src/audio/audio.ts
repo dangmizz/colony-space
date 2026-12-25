@@ -4,7 +4,7 @@
 // iPhone chỉ cho phát tiếng sau lần chạm đầu: gọi unlock() trong nút Đổ bộ.
 
 type SfxName =
-  | 'mg' | 'cannon' | 'boom' | 'frost' | 'laser' | 'bash' | 'robotDie' | 'build' | 'land' | 'tap' | 'wave'
+  | 'mg' | 'drone' | 'boom' | 'frost' | 'laser' | 'bash' | 'robotDie' | 'build' | 'land' | 'tap' | 'wave'
   | 'leak' | 'star' | 'shatter' | 'drop' | 'win' | 'lose' | 'upgrade' | 'sell' | 'barge' | 'coin' | 'card' | 'stamp';
 
 // Ngũ cung (Đô Rê Fa Sol La), dùng cho giai điệu.
@@ -80,7 +80,7 @@ export class GameAudio {
     const t = now + 0.005;
     switch (name) {
       case 'mg': this.noiseHit(t, 0.05, 2400, 'bandpass', 0.35 * vol, 1.5); this.tone(t, 'square', 160, 90, 0.04, 0.08 * vol); break;
-      case 'cannon': this.tone(t, 'sine', 140, 40, 0.35, 0.7 * vol); this.noiseHit(t, 0.2, 700, 'lowpass', 0.45 * vol); break;
+      case 'drone': this.tone(t, 'sawtooth', 210, 330, 0.3, 0.12 * vol); this.noiseHit(t, 0.25, 1400, 'bandpass', 0.12 * vol); break;
       case 'boom': this.tone(t, 'sine', 90, 30, 0.5, 0.8 * vol); this.noiseHit(t, 0.45, 900, 'lowpass', 0.6 * vol); break;
       case 'frost': this.tone(t, 'triangle', 1800, 2700, 0.12, 0.12 * vol); this.tone(t + 0.03, 'sine', 3200, 3000, 0.15, 0.06 * vol); break;
       case 'laser': this.tone(t, 'sawtooth', 1400, 260, 0.14, 0.12 * vol, 3000); break;

@@ -1,7 +1,7 @@
 // Lõi mô phỏng: 30 nhịp/giây, cùng đầu vào thì ra cùng kết quả.
 // Trạng thái World là JSON thuần để lưu/đọc lại giữa trận.
 
-import { Ctx, DamageGroup, Mods, nearestOnPaths, NO_MODS } from './data';
+import { Ctx, DamageGroup, makeCtx, Mods, nearestOnPaths, NO_MODS } from './data';
 
 export interface Enemy {
   id: number; type: string; hp: number; maxHp: number; shield: number;
@@ -49,7 +49,7 @@ export type GameEvent =
   | { k: 'end'; result: 'win' | 'lose' };
 
 export interface World {
-  v: 2;
+  v: 3;
   levelId: string;
   mods: Mods;
   tick: number; time: number; rng: number; nextId: number;
@@ -77,7 +77,7 @@ export type CmdResult = { ok: true } | { ok: false; reason: string };
 
 export function createWorld(ctx: Ctx, seed = 84): World {
   const w: World = {
-    v: 2, levelId: ctx.level.id, mods: { ...ctx.mods }, tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
+    v: 3, levelId: ctx.level.id, mods: { ...ctx.mods }, tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
     gold: ctx.level.gold, lives: ctx.level.lives,
     wave: { started: 0, phase: 'idle', countdown: 0, spawns: [] },
     enemies: [], towers: [], heroes: [], projectiles: [], paras: [], drop: { readyAt: 0 }, barge: 0, result: null,
@@ -95,16 +95,32 @@ export function createWorld(ctx: Ctx, seed = 84): World {
   return w;
 }
 
-/** Đọc bản lưu trận cũ (Phase 0, v1): thêm các trường mới với giá trị mặc định. */
+/** Đọc bản lưu trận cũ. v1 (Phase 0): thêm trường mới. v2 (Phase 1): Tháp Pháo thành Tháp Drone, đường và ô đã dời nên người đứng lại về chỗ mới. */
 export function migrateWorld(raw: any): World {
   const w = raw as World;
   if ((w as any).v === 1) {
-    w.v = 2;
+    (w as any).v = 2;
     w.mods = { ...NO_MODS };
     w.paras = []; w.drop = { readyAt: 0 }; w.barge = 0;
     w.stats = { ...{ reactions: 0, drops: 0 }, ...w.stats };
     for (const e of w.enemies) { e.path = e.path ?? 0; e.reactAt = e.reactAt ?? -99; }
     for (const s of w.wave.spawns) s.path = s.path ?? 0;
+  }
+  if ((w as any).v === 2) {
+    w.v = 3;
+    const ctx = makeCtx(w.levelId, w.mods);
+    w.projectiles = []; w.paras = [];
+    for (const e of w.enemies) {
+      e.blockedBy = 0; e.dist = Math.min(e.dist, ctx.paths[e.path].length - 1);
+      const p = ctx.paths[e.path].at(e.dist);
+      e.x = e.px = p.x + p.nx * e.lane; e.y = e.py = p.y + p.ny * e.lane;
+    }
+    for (const t of w.towers) {
+      if (t.type === 'cannon') t.type = 'drone';
+      t.rally = defaultRally(w, ctx, t.slot);
+      for (const s of t.soldiers) { s.target = 0; s.x = s.px = t.rally.x; s.y = s.py = t.rally.y; }
+    }
+    w.heroes.forEach((h, i) => { const s = ctx.heroStarts[i]; h.x = h.px = h.ax = s.x; h.y = h.py = h.ay = s.y; h.moving = false; h.target = 0; });
   }
   return w;
 }
@@ -134,6 +150,8 @@ export function slotPos(w: World, ctx: Ctx, slot: number) {
 export function dropUnlocked(w: World, ctx: Ctx) { return w.wave.started >= ctx.level.dropFromWave - 1; }
 export function dropReady(w: World, ctx: Ctx) { return dropUnlocked(w, ctx) && w.time >= w.drop.readyAt && !w.result; }
 export function dropSoldierCount(ctx: Ctx) { return ctx.rules.drop.soldiers + ctx.mods.dropSoldiers; }
+/** Nhịp bắn của tháp ở một cấp: tháp nhiều drone thì chia đều nhịp cho các con. */
+export function towerInterval(def: Ctx['towers'][string], level: number) { return def.interval! / (def.drones?.[level - 1] ?? 1); }
 function dmgMult(ctx: Ctx, level: number) { return ctx.rules.levelDamageMult[level - 1] ?? 1; }
 function soldierHp(ctx: Ctx, t: Tower) {
   return (ctx.towers[t.type].soldierHp ?? 0) * (ctx.rules.levelSoldierHpMult[t.level - 1] ?? 1);
@@ -538,9 +556,9 @@ function updateTowers(w: World, ctx: Ctx, dt: number) {
     let tgt: Enemy | undefined, best = Infinity;
     for (const e of w.enemies) if (inRange(ctx, e, s.x, s.y, range, !!def.air) && remaining(ctx, e) < best) { best = remaining(ctx, e); tgt = e; }
     if (!tgt) { t.cooldown = 0; continue; }
-    t.cooldown += def.interval!;
+    t.cooldown += towerInterval(def, t.level);
     t.aim = Math.atan2(tgt.y - s.y, tgt.x - s.x);
-    const dmg = def.damage! * dmgMult(ctx, t.level);
+    const dmg = def.damage! * (def.drones ? 1 : dmgMult(ctx, t.level));
     if (def.projectile === 'hitscan') {
       w.events.push({ k: 'shot', tower: t.id, x: s.x, y: s.y, tx: tgt.x, ty: tgt.y, target: tgt.id });
       hurtEnemy(w, ctx, tgt, dmg, def.group, false, false);
@@ -573,7 +591,7 @@ function updateProjectiles(w: World, ctx: Ctx, dt: number) {
     if (p.t < p.flight - 1e-9) { keep.push(p); continue; }
     if (p.kind === 'shell') {
       w.events.push({ k: 'explode', x: p.tx, y: p.ty, r: p.splash });
-      for (const e of w.enemies) if (inRange(ctx, e, p.tx, p.ty, p.splash, false)) hurtEnemy(w, ctx, e, p.damage, p.group, true, true);
+      for (const e of w.enemies) if (inRange(ctx, e, p.tx, p.ty, p.splash, true)) hurtEnemy(w, ctx, e, p.damage, p.group, true, true);
     } else {
       const e = w.enemies.find(x => x.id === p.target && x.hp > 0);
       if (e) {

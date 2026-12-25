@@ -4,7 +4,8 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { Art } from '../art/registry';
 import { audio } from '../audio/audio';
-import { Btn, C, hitRect, inRect, makeButton, panel, txt } from './draw';
+import { cut } from '../art/icons';
+import { Btn, C, hitRect, inRect, makeButton, panel, plain, txt } from './draw';
 import type { Screen } from './screen';
 import heroes from '../data/heroes.json';
 
@@ -58,22 +59,23 @@ export class Overlay {
       this.root.addChild(dim);
       const w = cd.width ?? 340;
       const art = cd.art?.();
-      const artH = art ? 110 : 0;
-      const body = txt(cd.text, 14, 0xdbe3ec, { wordWrap: true, wordWrapWidth: w - 40, align: 'center', stroke: { width: 0, color: C.ink } });
+      const artH = art ? 124 : 0;
+      const body = plain(cd.text, 14, C.armor, { wordWrap: true, wordWrapWidth: w - 40, align: 'center', lineHeight: 19 });
       const h = 80 + artH + cd.buttons.length * 54 + body.height + (cd.kicker ? 16 : 0);
       const box = new Container();
       box.scale.set(k);
       box.position.set(s.LW / 2, s.LH / 2);
       box.addChild(panel(w, h));
       let y = -h / 2 + 18;
-      if (cd.kicker) { const kk = txt(cd.kicker, 12, C.gold); kk.position.set(0, y); box.addChild(kk); y += 16; }
+      if (cd.kicker) { const kk = plain(cd.kicker, 12, C.accent, { letterSpacing: 1.5, fontWeight: '700' }); kk.position.set(0, y); box.addChild(kk); y += 16; }
       const t = txt(cd.title, 22); t.position.set(0, y + 6); box.addChild(t);
       y += 30;
       if (art) {
         const holder = new Container();
-        const bg = new Graphics().roundRect(-w / 2 + 16, 0, w - 32, artH - 8, 12).fill(0x2f3b4c);
-        const mask = new Graphics().roundRect(-w / 2 + 16, 0, w - 32, artH - 8, 12).fill(0xffffff);
-        art.view.position.set(0, artH - 20);
+        const shape = cut(w - 32, artH - 10, 10, 0, (artH - 10) / 2);
+        const bg = new Graphics().poly(shape).fill(0x3a3734).ellipse(0, artH - 26, w * 0.4, 24).fill(0x8f8985).poly(shape).stroke({ width: 1.5, color: C.line });
+        const mask = new Graphics().poly(shape).fill(0xffffff);
+        art.view.position.set(0, artH - 28);
         holder.addChild(bg, art.view, mask);
         art.view.mask = mask;
         holder.y = y;
@@ -102,27 +104,27 @@ export class Overlay {
       box.scale.set(k);
       const w = Math.min(560, (s.LW - s.safe.l - s.safe.r) / k - 20);
       box.position.set(s.LW / 2, s.LH - s.safe.b - 70 * k);
-      box.addChild(panel(w, 104, 0x1b2430, 0x2fa7a0));
+      box.addChild(panel(w, 104));
       const left = line.who === 'an';
       const px = left ? -w / 2 + 52 : w / 2 - 52;
-      const por = Art.portrait('hero.' + line.who, 70, line.who === 'vy' ? 0xff6b6b : C.accent);
+      const por = Art.portrait('hero.' + line.who, 74, line.who === 'vy' ? C.laser : C.accent);
       por.position.set(px, -4);
       box.addChild(por);
       const name = (heroes as any)[line.who]?.name ?? line.who;
-      const nt = txt(name.toUpperCase(), 13, line.who === 'vy' ? 0xff8a8a : C.gold);
-      nt.position.set(px, 40);
+      const nt = txt(name.toUpperCase(), 13, line.who === 'vy' ? C.laser : C.gold);
+      nt.position.set(px, 41);
       box.addChild(nt);
       const tx = left ? -w / 2 + 100 : -w / 2 + 22;
-      const tt = txt('', 16, C.armor, { wordWrap: true, wordWrapWidth: w - 130, stroke: { width: 0, color: C.ink }, fontWeight: '600', lineHeight: 21 });
+      const tt = plain('', 16, C.armor, { wordWrap: true, wordWrapWidth: w - 130, lineHeight: 22 });
       tt.anchor.set(0, 0.5);
       tt.position.set(tx, -6);
       box.addChild(tt);
       this.typeText = tt; this.fullText = line.text; this.typeT = 0;
-      const hint = txt('chạm để tiếp ▸', 11, 0x7fd9cf, { stroke: { width: 0, color: C.ink } });
+      const hint = plain('chạm để tiếp »', 11, C.gold);
       hint.position.set(left ? w / 2 - 60 : -w / 2 + 160, 38);
       box.addChild(hint);
       // nút bỏ qua
-      const skip = makeButton('Bỏ qua', 84, 34, C.panelHi, 13);
+      const skip = makeButton('Bỏ qua', 84, 36, C.panelHi, 13);
       skip.view.scale.set(k);
       skip.view.position.set(s.LW - s.safe.r - 52 * k, s.safe.t + 28 * k);
       this.root.addChild(box, skip.view);

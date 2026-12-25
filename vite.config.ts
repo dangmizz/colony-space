@@ -17,7 +17,7 @@ function offlineServiceWorker(): Plugin {
         for (const f of readdirSync(d)) {
           const p = join(d, f);
           if (statSync(p).isDirectory()) walk(p);
-          else if (f !== 'sw.js') files.push(relative(outDir, p).split('\\').join('/'));
+          else if (f !== 'sw.js' && !/^(thu-1a|nen[_.])/.test(f)) files.push(relative(outDir, p).split('\\').join('/'));
         }
       };
       walk(outDir);

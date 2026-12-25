@@ -1,3 +1,4 @@
+import './phong.css';
 import { Application } from 'pixi.js';
 import { Screen } from './app/screen';
 import { Title } from './app/title';
@@ -17,8 +18,14 @@ async function boot() {
     width: window.innerWidth, height: window.innerHeight,
   });
   document.getElementById('app')!.appendChild(app.canvas);
-  // Xem thử hình Phase 1A ngay trong trận thật: thêm ?hinh=moi vào địa chỉ.
-  if (new URLSearchParams(location.search).get('hinh') === 'moi') { try { await Art.useSprites(); } catch (e) { console.error(e); } }
+  // Nạp hết ảnh và phông rồi mới vào game: trong trận không có món nào hiện ra muộn.
+  const load = document.getElementById('nap')!, barEl = load.querySelector('i') as HTMLElement;
+  const DAU = 'ĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ aZ09';
+  await Promise.all([
+    Art.load(k => { barEl.style.width = `${Math.round(k * 100)}%`; }),
+    ...['700 20px "Chakra Petch"', '600 14px "Be Vietnam Pro"', '700 14px "Be Vietnam Pro"'].map(f => document.fonts.load(f, DAU).catch(() => [])),
+  ]);
+  load.remove();
   const screen = new Screen(app);
   const meta = loadMeta();
   audio.setMusic(meta.settings.music);
@@ -62,7 +69,11 @@ async function boot() {
   (window as any).__db84 = { screen, app, startBattle, toMap, toTitle };
 }
 
-boot();
+boot().catch(e => {
+  console.error(e);
+  const n = document.getElementById('nap');
+  if (n) { n.innerHTML = '<p>Chưa tải được hình. Kiểm tra mạng rồi thử lại.</p><button>Thử lại</button>'; n.querySelector('button')!.onclick = () => location.reload(); }
+});
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW', e)));

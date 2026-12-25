@@ -13,7 +13,7 @@
       "before": [
         { "who": "vy", "text": "An, nghe rõ không? Tàu tôi đáp lệch, cách anh mười cây." },
         { "who": "an", "text": "Rõ. Tôi dựng trạm trước." },
-        { "who": "vy", "text": "Có thứ đang bò dọc quốc lộ. Màu tím. Nhiều chân." },
+        { "who": "vy", "text": "Có thứ đang bò dọc quốc lộ. Mắt đỏ. Nhiều chân." },
         { "who": "an", "text": "Vậy là có khách." }
       ],
       "after": [
@@ -35,7 +35,7 @@
     }
   },
   "unlocks": {
-    "level1": { "towers": ["cannon", "frozen"], "heroes": ["vy"], "title": "Tiếp tế từ quỹ đạo" },
+    "level1": { "towers": ["drone", "frozen"], "heroes": ["vy"], "title": "Tiếp tế từ quỹ đạo" },
     "level2": { "towers": [], "heroes": [], "title": "" }
   }
 }
