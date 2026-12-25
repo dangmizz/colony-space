@@ -176,6 +176,9 @@ def nen():
     ve_nen(san('maps/goc_muoi.png'), [T['duong']], T['boGoc'], T['rongDuong'], [T['thap']], T['be'], T['tram'], T['matDuong'], 'nen')
 
 
+LE = (100, 50)  # mép thêm quanh bản đồ 800×450, khớp BLEED trong src/art/sprite/maps.ts
+
+
 def nen_man(chi=None):
     """Nền các màn: đường và bãi đáp vẽ khớp src/data/levels/*.json. Đổi đường hoặc ô thì chạy lại: npm run anh -- nen_man3 (mỗi màn một phần, chạy song song)"""
     for i, tep in ((1, 'maps/goc_muoi.png'), (2, 'maps/kenh_can.png'), (3, 'maps/tuabin_nen.png'), (4, 'maps/nhamay_nen.png')):
@@ -185,12 +188,14 @@ def nen_man(chi=None):
         if i == 2:  # nới lòng kênh thêm 14 điểm cho vừa xà lan
             yy, xx = np.mgrid[0:1350, 0:2400].astype(np.float32); v = yy - (322 - .52 * (xx / 3 - 617)) * 3
             goc = np.where(v < -30, yy, np.where(v < 72, yy - (v + 30) * 42 / 102, yy - 42)); s = np.dstack([ndimage.map_coordinates(s[..., c], [goc, xx], order=1, mode='nearest') for c in range(3)])
-        ve_nen(s, [p['points'] for p in L['paths']], L['cornerRadius'], L['roadWidth'], [(q['x'], q['y']) for q in L['slots'] if 'barge' not in q], 56, None, {str(i): '#A9A3A2'}, 'man')
+        s = np.pad(s, ((LE[1] * 3,) * 2, (LE[0] * 3,) * 2, (0, 0)), mode='reflect')  # nối thêm mép: màn hình điện thoại dài hơn bản đồ
+        ve_nen(s, [p['points'] for p in L['paths']], L['cornerRadius'], L['roadWidth'], [(q['x'], q['y']) for q in L['slots'] if 'barge' not in q], 56, None, {str(i): '#A9A3A2'}, 'man', LE)
 
 
-def ve_nen(san, cac_duong, R, rong_duong, cac_be, be, tram, mat_duong, ten_ra):
+def ve_nen(san, cac_duong, R, rong_duong, cac_be, be, tram, mat_duong, ten_ra, le=(0, 0)):
     """Đường vẽ khớp dữ liệu đường đi; bệ tháp và bãi đáp cắt từ hình đã chốt."""
-    S = 3; W, H = 800 * S, 450 * S
+    S = 3; W, H = (800 + 2 * le[0]) * S, (450 + 2 * le[1]) * S
+    cac_duong = [[(x + le[0], y + le[1]) for x, y in P] for P in cac_duong]; cac_be = [(x + le[0], y + le[1]) for x, y in cac_be]
     cu = Image.open(SRC / 'concept/nen_01_dong_bang_muoi.png'); f = S * 800 / cu.width
     # đường bo góc giống src/core/path.ts
     cac = []

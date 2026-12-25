@@ -15,7 +15,7 @@ Bản chơi thử: https://dangmizz.github.io/do-bo-84/
 | `npm run offline-check` | Mở game trong Edge chạy ngầm, ngắt mạng, tải lại, vào trận (cần `preview` đang chạy) |
 | `npm run anh` | Dựng lại mọi ảnh game từ `art-src/` (tách nền, cắt lớp, lớp đèn, đóng atlas) vào `public/art/`, khoảng 15 giây. Làm riêng một phần: `npm run anh -- nen` (hoặc `sungmay`, `drone`, `nguoi`, `bieu_tuong`…). Đổi đường hay ô tháp thì chạy `npm run anh -- nen_man1` (tới `nen_man4`). Cần Python với Pillow, numpy, scipy |
 | `node tools/do-khung-hinh.mjs <thư mục ảnh>` | Đo số khung hình và chụp các trạng thái của màn thử 1A (cần `preview` đang chạy) |
-| `node tools/chup-luong.mjs <thư mục ảnh> <phần>` | Chụp cả luồng trong Edge chạy ngầm. Phần: `luong`, `man1`, `ketqua`, `man2`, `man3`, `man4`, `cap4` (cấp 4, tuyệt chiêu, vật phẩm), `bang` (nâng cấp, chuẩn bị, sổ tay), `banluu` (mở trận lưu Phase 1), `do` (đo khung hình trong trận đông địch). Mỗi phần dưới 100 giây, cần `preview` đang chạy |
+| `node tools/chup-luong.mjs <thư mục ảnh> <phần>` | Chụp cả luồng trong Edge chạy ngầm. Phần: `luong`, `man1`, `ketqua`, `man2`, `man3`, `man4`, `cap4` (cấp 4, tuyệt chiêu, vật phẩm), `bang` (nâng cấp, chuẩn bị, sổ tay), `banluu` (mở trận lưu Phase 1), `drone` (từng khung lúc cả đội drone bay), `do` (đo khung hình trong trận đông địch, chạy một mình). Mỗi phần dưới 100 giây, cần `preview` đang chạy |
 
 **Trình sửa màn:** mở `/trinh-sua-man.html`. Kéo điểm đường và bãi đáp, xếp đợt địch, bấm "Máy chơi thử" hoặc "Chơi thử". Bản đang sửa nằm trong trình duyệt, không ghi vào tiến trình chơi.
 

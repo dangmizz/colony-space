@@ -11,7 +11,7 @@ export interface TowerStats {
   /** Gatling: bắn liền tay thì nhanh thêm tới chừng này. */
   spin: number; pierceArmor: number; airMult: number; preferAir: boolean; shrapnel: number;
   focus: number; fireDps: number; second: number; execute: number; pierceLine: number; burnDps: number;
-  freeze: number; brittle: number; droneCount: number;
+  freeze: number; brittle: number; droneCount: number; bombCount: number;
 }
 const cache = new WeakMap<Ctx, Map<string, TowerStats>>();
 
@@ -25,13 +25,14 @@ export function towerStats(ctx: Ctx, t: { type: string; level: number; form?: st
   const q: Record<string, any> = { ...form?.set };
   form?.skills.forEach((s, i) => { const g = t.skills?.[i] ?? 0; if (g > 0) for (const [k, v] of Object.entries(s.add)) q[k] = (typeof q[k] === 'number' ? q[k] : k === 'slowPct' ? def.slowPct ?? 0 : 0) + v[g - 1]; });
   const n = (k: string) => (q[k] as number) ?? 0;
-  const mult = q.damageMult ?? (def.drones ? 1 : R.levelDamageMult[Math.min(t.level, 3) - 1] ?? 1);
+  const mult = q.damageMult ?? ((def.droneMult ?? R.levelDamageMult)[Math.min(t.level, 3) - 1] ?? 1);
   const drones = q.droneCount ?? def.drones?.[Math.min(t.level, def.drones.length) - 1] ?? 1;
+  const bombs = q.bombCount ?? def.bombs?.[Math.min(t.level, 3) - 1] ?? 1;
   const bounces = q.bounceCount ?? def.bounces?.[Math.min(t.level, 3) - 1] ?? 0;
   const st: TowerStats = {
     group: def.group, shot: q.shot ?? def.projectile,
     damage: (q.damage ?? def.damage ?? 0) * mult * (1 + M.towerDamage),
-    interval: (q.interval ?? def.interval ?? 1) / drones / (1 + n('hastePct')) * (1 - M.towerHaste),
+    interval: (q.interval ?? def.interval ?? 1) / (1 + n('hastePct')) * (1 - M.towerHaste),
     range: (def.range ?? 0) * (1 + n('rangePct') + M.towerRange), air: !!def.air,
     splash: q.splashRadius ?? def.splashRadius ?? 0, flight: def.flightSeconds ?? 0.5,
     slowPct: q.slowPct ?? def.slowPct ?? 0, slowSeconds: (def.slowSeconds ?? 0) + n('slowMore'),
@@ -41,7 +42,7 @@ export function towerStats(ctx: Ctx, t: { type: string; level: number; form?: st
     respawn: (def.respawnSeconds ?? 10) - n('respawnCut'), engage: 1 + n('taunt'), blockAir: !!q.blockAir, stun: n('stun'),
     spin: n('spin'), pierceArmor: n('pierceArmor'), airMult: q.airMult ?? 1, preferAir: !!q.preferAir, shrapnel: n('shrapnel'),
     focus: n('focus'), fireDps: n('fireDps'), second: n('second'), execute: n('execute'), pierceLine: n('pierceLine'), burnDps: n('burnDps'),
-    freeze: n('freeze'), brittle: n('brittle'), droneCount: drones,
+    freeze: n('freeze'), brittle: n('brittle'), droneCount: drones, bombCount: bombs,
   };
   m.set(key, st);
   return st;

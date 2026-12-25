@@ -39,6 +39,10 @@ export interface TowerArt {
   fire(at?: { x: number; y: number }, flight?: number): { x: number; y: number };
   /** Dạng cấp 4 của Tháp Drone: số drone (kỹ năng có thể thêm). */
   setForm?(drones: number): void;
+  /** Tháp Drone: con thứ `i` thả một quả vào `at`, trúng sau `flight` giây; quả cuối thì về. */
+  bomb?(i: number, at: { x: number; y: number }, flight: number, last: boolean): void;
+  /** Cả đội drone về sớm. */
+  home?(): void;
   /** Có địch trong tầm. */
   tracking?: boolean;
   /** Phần bay phía trên mọi thứ (drone); cảnh trận đặt vào lớp trên, cùng gốc với root. */

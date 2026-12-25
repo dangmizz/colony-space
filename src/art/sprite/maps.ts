@@ -21,6 +21,9 @@ export const PLANS: Record<string, MapPlan> = {
   factory: { image: 'man_4.webp', station: { x: 757, y: 160 }, mast: { x: 706, y: 118 }, sprout: { x: 700, y: 405 } },
 };
 
+/** Ảnh nền vẽ rộng hơn bản đồ chừng này điểm ở mỗi mép trái phải và trên dưới (khớp LE trong tools/anh/dung_anh.py). */
+export const BLEED = { x: 100, y: 50 };
+
 export class SpriteMap implements MapArt {
   readonly root = new Container();
   readonly over = new Container();
@@ -34,11 +37,12 @@ export class SpriteMap implements MapArt {
   private t = 0; private wink = 0; private rippleT = 0;
 
   constructor(private o: MapInput, private plan: MapPlan, image: Texture) {
-    const bg = new Sprite(image); bg.width = o.width; bg.height = o.height;
+    const W = o.width + BLEED.x * 2, H = o.height + BLEED.y * 2, X = -BLEED.x, Y = -BLEED.y;
+    const bg = new Sprite(image); bg.width = W; bg.height = H; bg.position.set(X, Y);
     this.root.addChild(bg);
     // màn hình dài hoặc vuông hơn bản đồ: nối thêm mép soi gương bốn phía cho khỏi hở
-    const mirror = (sx: number, sy: number, x: number, y: number) => { const e = new Sprite(image); e.width = o.width; e.height = o.height; e.scale.set(e.scale.x * sx, e.scale.y * sy); e.position.set(x, y); this.root.addChildAt(e, 0); };
-    mirror(-1, 1, 0, 0); mirror(-1, 1, o.width * 2, 0); mirror(1, -1, 0, 0); mirror(1, -1, 0, o.height * 2);
+    const mirror = (sx: number, sy: number, x: number, y: number) => { const e = new Sprite(image); e.width = W; e.height = H; e.scale.set(e.scale.x * sx, e.scale.y * sy); e.position.set(x, y); this.root.addChildAt(e, 0); };
+    mirror(-1, 1, X, Y); mirror(-1, 1, X + W * 2, Y); mirror(1, -1, X, Y); mirror(1, -1, X, Y + H * 2);
     const a = atlas('tram'), fx = atlas('fx');
     this.slot = o.slotAlt.findIndex(s => s);
     if (this.slot >= 0) {

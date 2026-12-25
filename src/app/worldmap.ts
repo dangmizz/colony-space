@@ -18,7 +18,7 @@ import story from '../data/story.json';
 const MW = 1024, MH = 1536;
 const DELTA = { x: 512, y: 1200 };
 /** Chỗ máy quay dừng: thấy cả hai màn và nhà máy muối. */
-const REST = 1158;
+const REST = 1200;
 const NODES: Record<string, { x: number; y: number }> = { level1: { x: 250, y: 1212 }, level2: { x: 522, y: 1072 }, level3: { x: 690, y: 1228 }, level4: { x: 815, y: 1030 } };
 /** Bán kính vùng quang sương theo % tái chiếm. */
 const clearR = (r: number) => 380 + r * 16;

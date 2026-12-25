@@ -1,0 +1,34 @@
+// Hàng nút dưới màn trận và khung nhìn: số đo gom một chỗ để máy mô phỏng kiểm được "không ô tháp nào nằm dưới nút".
+// Không đụng DOM hay PixiJS.
+
+export interface View { LW: number; LH: number; safe: { l: number; t: number; r: number; b: number }; ui: number }
+
+/** Phần bản đồ cao 450 điểm hiện trên màn hình: 429 điểm, tức lùi máy quay 8% so với bản đầu. */
+export const VIEW_H = 429;
+/** Hero, lính và địch thu nhỏ so với ảnh gốc; tháp giữ nguyên. */
+export const UNIT_Z = 0.8;
+
+const GAP = 8, BOX = 52, STEP = 58;
+/** Chiều cao hàng nút, kể cả thanh máu và mép dưới (đơn vị thiết kế, nhân `ui`). */
+export const ROW_H = GAP + 60;
+/** Tâm nút thứ i từ mép trái; `group` là số khe cách đã qua (hero | tuyệt chiêu | Thả Dù). */
+export const slotX = (i: number, group = 0) => BOX / 2 + 2 + i * STEP + group * 6;
+export const ROW_Y = -34;
+export const itemX = (i: number) => -BOX / 2 - i * STEP;
+
+/** Vạch Home của iPhone cầm ngang chỉ mảnh và nằm giữa: hàng nút nhích lên một phần, không chừa cả lề. */
+export const rowLift = (b: number) => b * 0.25;
+
+export function baseScale(v: { LW: number; LH: number }, world: { width: number }) {
+  return Math.min(v.LW / world.width, v.LH / VIEW_H);
+}
+
+/** Hai vùng nút đáy màn hình, tính bằng điểm màn hình: trái (hero, tuyệt chiêu, Thả Dù) và phải (vật phẩm). */
+export function strips(v: View, heroes: number, ults: boolean, items: number) {
+  const n = heroes * (ults ? 2 : 1) + 1, groups = ults ? 2 : 1, top = v.LH - rowLift(v.safe.b) - ROW_H * v.ui;
+  return {
+    top,
+    left: v.safe.l + GAP + (slotX(n - 1, groups) + BOX / 2) * v.ui,
+    right: items ? v.LW - v.safe.r - GAP + (itemX(items - 1) - BOX / 2) * v.ui : v.LW,
+  };
+}

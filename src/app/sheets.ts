@@ -6,7 +6,7 @@ import { Art } from '../art/registry';
 import { cut, IconId } from '../art/icons';
 import { audio } from '../audio/audio';
 import { DATA, UpgradeDef, upgradeOpen } from '../core/data';
-import { Meta, saveMeta, starsTotal } from '../save/save';
+import { heroesOwned, Meta, saveMeta, starsTotal, teamFor } from '../save/save';
 import { C, makeButton, plain, txt } from './draw';
 
 export const SHEET = { w: 604, h: 336 };
@@ -85,8 +85,13 @@ export function drawPrep(h: SheetHost, levelId: string, resumeWave: number | nul
   const m = h.meta, lv = DATA.levels[levelId], prog = m.levels[levelId], n = DATA.levelOrder.indexOf(levelId) + 1;
   const k = plain(`MÀN ${n}${lv.boss ? ' · BOSS VÙNG' : ''}`, 12, C.accent, { letterSpacing: 1.5, fontWeight: '700' }); k.position.set(0, T + 17); h.box.addChild(k);
   const title = txt(lv.name, 22); title.position.set(0, T + 37); h.box.addChild(title);
-  const heroes = lv.heroes.map(x => DATA.heroes[x.id].name + (x.joinWave ? ` (đợt ${x.joinWave})` : '')).join(', ');
-  const info = plain(`${lv.waves.length} đợt · ${lv.paths.length > 1 ? 'hai lối vào' : 'một lối vào'} · ${heroes}${prog ? ` · kỷ lục ${prog.stars} sao, còn ${prog.bestLives} mạng` : ''}`, 12, C.muted); info.position.set(0, T + 60); h.box.addChild(info);
+  const team = teamFor(m, levelId), heroes = team ? '' : ' · ' + lv.heroes.map(x => DATA.heroes[x.id].name + (x.joinWave ? ` (đợt ${x.joinWave})` : '')).join(', ');
+  const info = plain(`${lv.waves.length} đợt · ${lv.paths.length > 1 ? 'hai lối vào' : 'một lối vào'}${heroes}${prog ? ` · kỷ lục ${prog.stars} sao, còn ${prog.bestLives} mạng` : ''}`, 12, C.muted); info.position.set(0, T + 60); h.box.addChild(info);
+  if (team) for (const c of [k, title, info]) c.x = -70;
+  if (team) heroesOwned(m).forEach((id, i) => {
+    const on = team.includes(id), c = tile(h, -L - 154 + i * 52, T + 38, 48, 48, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { if (on) return; m.team = [team[1], id]; saveMeta(m); h.redraw(); });
+    const p = Art.portrait('hero.' + id, 40, on ? C.accent : C.line); p.alpha = on ? 1 : 0.45; c.addChild(p);
+  });
   left(h, 'Độ khó', L + 22, T + 84, 13, C.gold, 0, true);
   DATA.rules.difficulty.forEach((d, i) => {
     const on = m.difficulty === i, c = tile(h, L + 90 + i * 141, T + 114, 134, 40, on ? 0xffdc9a : C.line, on ? 0xf09a1e : 0x262528, () => { m.difficulty = i; saveMeta(m); h.redraw(); });
@@ -171,7 +176,7 @@ export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Co
     const cols = [1, 2, 3], cost = [t.cost, ...DATA.rules.upgradeCostMult.map((u: number) => Math.round(t.cost * u))];
     const rows: [string, string[]][] = [['Giá', cols.map(c => `${cost[c - 1]}`)]];
     if (t.soldiers) rows.push(['Máu lính', cols.map(c => r(t.soldierHp! * DATA.rules.levelSoldierHpMult[c - 1]))], ['Sát thương/giây', cols.map(c => r(t.soldiers! * t.soldierDps! * dm[c - 1]))]);
-    else rows.push(['Sát thương/giây', cols.map(c => r(t.damage! * (t.drones ? t.drones[c - 1] : dm[c - 1]) / t.interval!))], ['Tầm', cols.map(() => `${t.range}`)]);
+    else rows.push(['Sát thương/giây', cols.map(c => r(t.damage! * (t.drones ? t.drones[c - 1] * t.bombs![c - 1] * t.droneMult![c - 1] : dm[c - 1]) / t.interval!))], ['Tầm', cols.map(() => `${t.range}`)]);
     left(h, `Nhóm ${GROUP[t.group]}`, x + 8, T + 156, 12, C.muted);
     cols.forEach(c => left(h, `Cấp ${c}`, x + 130 + (c - 1) * 72, T + 156, 12, C.muted));
     rows.forEach(([a, v], i) => { left(h, a, x + 8, T + 180 + i * 23, 13); v.forEach((s, j) => left(h, s, x + 130 + j * 72, T + 180 + i * 23, 13, C.armor, 0, true)); });

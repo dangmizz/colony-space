@@ -126,7 +126,7 @@ for (const levelId of ['level1', 'level2']) {
   w.v = 1; delete w.mods; delete w.paras; delete w.drop; delete w.barge;
   const m = migrateWorld(w);
   for (let i = 0; i < 300; i++) { if (m.wave.phase === 'idle') applyCommand(m, ctx, { c: 'callWave' }); step(m, ctx); }
-  check('Trận lưu từ Phase 0 vẫn chạy tiếp', m.v === 5 && m.enemies.length > 0);
+  check('Trận lưu từ Phase 0 vẫn chạy tiếp', m.v === 6 && m.enemies.length > 0);
 }
 
 // Bản lưu trận Phase 1 (v2) có Tháp Pháo và đường cũ: mở được, thành Tháp Drone, chạy tiếp tới hết.
@@ -139,7 +139,7 @@ for (const levelId of ['level1', 'level2']) {
   old.v = 2; old.towers[0].type = 'cannon'; old.towers[0].rally = { x: 372, y: 225 }; old.heroes[0].x = 300; old.heroes[0].y = 160;
   const m = migrateWorld(old);
   for (let i = 0; i < 600; i++) step(m, ctx);
-  check('Trận lưu từ Phase 1 có Tháp Pháo vẫn chạy tiếp', m.v === 5 && m.towers[0].type === 'drone' && m.stats.kills > 0);
+  check('Trận lưu từ Phase 1 có Tháp Pháo vẫn chạy tiếp', m.v === 6 && m.towers[0].type === 'drone' && m.stats.kills > 0);
 }
 
 // Nâng cấp ngoài trận có tác dụng.
@@ -212,6 +212,26 @@ for (const levelId of ['level1', 'level2']) {
   const { DATA, upgradeOpen } = await import('../src/core/data');
   const U = DATA.upgrades, by = (id: string) => U.find(u => u.id === id)!, first = U.filter(u => u.branch === 'Vũ Khí');
   check('Cây nâng cấp', U.length === 24 && !upgradeOpen([], first[1]) && upgradeOpen(first.slice(0, 4).map(u => u.id), first[4]) && !upgradeOpen(first.slice(0, 5).map(u => u.id), first[5]) && by('ongngam').cost === 2 && Object.values(modsFrom(U.map(u => u.id))).every(v => v > 0));
+}
+
+// Không ô tháp, lối ra nào nằm dưới hàng nút, trên mọi cỡ màn hình.
+{
+  const { baseScale, ROW_H, strips } = await import('../src/app/hud');
+  const { DATA } = await import('../src/core/data');
+  const bad: string[] = [];
+  for (const [ten, LW, LH, l, r, b] of [['667x375', 667, 375, 0, 0, 0], ['800x360', 800, 360, 0, 0, 0], ['844x390', 844, 390, 47, 34, 0], ['852x393 ngang', 852, 393, 59, 59, 21], ['915x412', 915, 412, 0, 0, 0], ['956x440', 956, 440, 62, 62, 0], ['1024x768', 1024, 768, 0, 0, 20]] as const) {
+    const safe = { l, t: 0, r, b }, ui = Math.max(0.75, Math.min((LW - l - r) / 640, (LH - b) / 360));
+    for (const id of DATA.levelOrder) {
+      const L = DATA.levels[id], sc = baseScale({ LW, LH }, L.world), st = strips({ LW, LH, safe, ui }, Math.min(2, L.heroes.length), !!L.ults, 3);
+      if (ROW_H * ui > LH * 0.2) bad.push(`${ten}: hàng nút cao quá 20%`);
+      const spots = [...makeCtx(id).slots.map((s, i) => ({ ...s, n: `ô ${i}` })), ...L.slots.filter(s => s.barge).map(s => ({ ...s.barge!, n: 'ô xà lan' })), ...L.paths.map(p => ({ x: p.points.at(-1)![0], y: p.points.at(-1)![1], n: 'lối ra' }))];
+      for (const s of spots) {
+        const x = LW / 2 + (s.x - 400) * sc, y = LH / 2 + (s.y - 225) * sc;
+        if (y + 17 * sc > st.top && (x - 26 * sc < st.left || x + 26 * sc > st.right)) bad.push(`${ten} ${id} ${s.n}`);
+      }
+    }
+  }
+  check(`Không ô tháp hay lối ra nào nằm dưới nút${bad.length ? ': ' + bad.join(', ') : ''}`, !bad.length);
 }
 
 // Bốn độ khó: đội hình đầu của mỗi màn.

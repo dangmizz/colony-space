@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 const out = process.argv[2], mode = process.argv[3] || 'luong', url = process.argv[4] || 'http://localhost:4173/';
 mkdirSync(out, { recursive: true });
-const prof = mkdtempSync(join(tmpdir(), 'db84-')), port = { luong: 9341, man1: 9342, ketqua: 9345, banluu: 9346, man2: 9343, do: 9344, man3: 9347, man4: 9348, bang: 9349, cap4: 9350 }[mode];
+const prof = mkdtempSync(join(tmpdir(), 'db84-')), port = { luong: 9341, man1: 9342, ketqua: 9345, banluu: 9346, man2: 9343, do: 9344, man3: 9347, man4: 9348, bang: 9349, cap4: 9350, drone: 9351 }[mode];
 const br = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', '--enable-gpu', ...(mode !== 'do' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11']), 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ws; const errs = [];
@@ -40,7 +40,7 @@ try {
   const world = async (x, y) => { const p = await ev(`(()=>{const c=${S}.worldC;return {x:c.x+${x}*c.scale.x,y:c.y+${y}*c.scale.x}})()`); await tap(p.x, p.y); };
   const nhanh = process.env.TU === 'bando';
   await send('Runtime.enable'); await send('Page.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: mode === 'do' ? 3 : 1.5, // vẽ bằng CPU cho chắc ảnh; riêng phép đo dùng card đồ hoạ thật
+  await send('Emulation.setDeviceMetricsOverride', { width: +(process.env.RONG ?? 844), height: +(process.env.CAO ?? 390), deviceScaleFactor: mode === 'do' ? 3 : 1.5, // vẽ bằng CPU cho chắc ảnh; riêng phép đo dùng card đồ hoạ thật
     mobile: true });
   await send('Page.navigate', { url });
   for (let i = 0; i < 80 && !(await ev('!!window.__db84')); i++) await sleep(150);
@@ -85,14 +85,20 @@ try {
     await ev(`__db84.startBattle('level2', true)`); await sleep(1500); await shot('tran_cu');
     console.log('Trận Phase 1 mở lại:', await ev(`JSON.stringify({v:${S}.world.v,thap:${S}.world.towers.map(t=>t.type),dot:${S}.world.wave.started,sao:${S}.meta.levels.level1.stars,nangcap:${S}.meta.upgrades})`));
     await tap(810, 32); await sleep(500); await shot('tam_dung');
-    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1.5, mobile: true }); await sleep(900); await shot('cam_doc');
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1.5, mobile: true }); await sleep(900); await shot('cam_doc'); await ev(`__db84.startBattle('level2', false)`); await skipTalk(); await sleep(400); await shot('cam_doc_tran');
     await send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: true }); await sleep(900); await shot('may_bang');
   } else {
     const L = mode === 'man1' || mode === 'ketqua' ? 'level1' : { man3: 'level3', man4: 'level4', cap4: 'level4', do: 'level4' }[mode] ?? 'level2';
     if (mode === 'do') await ev(`(()=>{const s=${S};})()`);
     await ev(`__db84.startBattle('${L}', false)`);
     await sleep(1600); if (mode !== 'do') await shot('thoai'); await skipTalk(); await sleep(300); if (mode !== 'do') await shot('dau_tran');
-    if (mode === 'man1') {
+    if (mode === 'drone') {
+      // dừng đồng hồ của game rồi tự bước từng khung, để bắt đúng lúc cả đội drone đang bay
+      await ev(`(()=>{const b=${S};b.meta.seen.push('enemy.bogi');b.tip=null;b.world.gold=9000;b.cmd({c:'build',slot:1,type:'drone'});b.cmd({c:'build',slot:5,type:'drone'})})()`); await sleep(900);
+      await ev(`(()=>{const b=${S},w=b.world;for(let i=0;i<2;i++)b.cmd({c:'upgrade',slot:1});b.cmd({c:'callWave'});for(let i=0;i<7;i++)w.wave.spawns.push({at:0,type:'bogi',path:i%2});__db84.screen.app.ticker.stop();for(let i=0;i<8;i++)b.update(33);w.enemies.forEach((e,i)=>{e.hp=e.maxHp=400;e.dist=300+i*28})})()`);
+      for (let i = 0; i < 8; i++) { await ev(`(()=>{const b=${S};for(let i=0;i<9;i++)b.update(33);__db84.screen.app.render()})()`); await shot(`bay${i}`); }
+      await ev(`(()=>{const b=${S};b.zoom=1.6;b.camX=0;b.camY=999;b.applyCamera();b.update(33);__db84.screen.app.render()})()`); await shot('phong_to_goc');
+    } else if (mode === 'man1') {
       await world(439, 214); await sleep(200); await shot('vong_xay'); await ev(`${S}.tapRing('machinegun')`); await sleep(200); await shot('vong_xac_nhan');
       await ev(`${S}.tapRing('machinegun')`); await sleep(170); await shot('dang_roi');
       await ev(`${S}.world.gold=2000`); await build(4, 'barrack'); await build(1, 'machinegun'); await sleep(900);
@@ -116,7 +122,7 @@ try {
         await ev(`${S}.sel={k:'tower',slot:2,armed:null}`); await sleep(200); await shot('vong_dang'); await ev(`${S}.tapRing('form.a')`); await sleep(200); await shot('chon_dang'); await ev(`${S}.tapRing('form.a')`); await sleep(250); await shot('len_dang');
         for (let s = 0; s < 9; s++) await ev(`${S}.cmd({c:'upgrade',slot:${s},form:'${'abaaababb'[s]}'})`); await ev(`${S}.sel={k:'none'}`); await sleep(900);
         await ev(`${S}.sel={k:'tower',slot:4,armed:null}`); await sleep(200); await shot('vong_ky_nang'); await ev(`${S}.tapRing('skill.0')`); await sleep(200); await shot('chon_ky_nang'); await ev(`${S}.tapRing('skill.0')`); await sleep(200); await ev(`${S}.sel={k:'none'}`);
-        await ev(`(()=>{const w=${S}.world;w.wave.started=5;${S}.cmd({c:'callWave'});for(let i=0;i<24;i++)w.wave.spawns.push({at:0,type:['bogi','xeui','ruoiquet'][i%3],path:i%2});setTimeout(()=>{for(const e of w.enemies){e.hp=e.maxHp=3000;e.dist=80+Math.random()*600}},250)})()`); await sleep(900); await cards(); await sleep(700); await cards(); await sleep(600); await shot('danh'); await cards();
+        await ev(`(()=>{const w=${S}.world;w.wave.started=5;${S}.cmd({c:'callWave'});for(let i=0;i<24;i++)w.wave.spawns.push({at:0,type:['bogi','xeui','ruoiquet'][i%3],path:i%2});setTimeout(()=>{for(const e of w.enemies){e.hp=e.maxHp=3000;e.dist=180+Math.random()*600}},250)})()`); await sleep(900); await cards(); await sleep(700); await cards(); await sleep(600); await shot('danh'); await cards();
         await ev(`${S}.world.heroes.forEach(h=>h.ultAt=0);${S}.sel={k:'ult',id:${S}.world.heroes[0].id}`); await sleep(200); await shot('ngam_tuong_lua');
         await ev(`${S}.sel={k:'none'};${S}.cmd({c:'ult',hero:${S}.world.heroes[0].id,x:420,y:316})`); await sleep(500); await shot('tuong_lua');
         await ev(`${S}.cmd({c:'ult',hero:${S}.world.heroes[1].id,x:490,y:209})`); await sleep(500); await shot('ve_tinh'); await sleep(900);
@@ -134,7 +140,7 @@ try {
         if (mode === 'man3') { await ev(`(()=>{const w=${S}.world;for(const e of w.enemies)e.dist=430})()`); await sleep(100); await ev(`${S}.cmd({c:'turbine'})`); await sleep(250); await shot('tuabin1'); await sleep(200); await shot('tuabin2'); await ev(`${S}.reactionCard('crack')`); await sleep(1700); await shot('the_nut_giap'); await ev(`${S}.overlay.close()`); }
         else {
           await ev(`(()=>{const w=${S}.world;w.enemies.length=0;w.wave.spawns.length=0;w.wave.started=9})()`); await sleep(600); await goi(); await sleep(500);
-          await ev(`(()=>{const e=${S}.world.enemies.find(e=>e.boss);e.dist=300;e.boss.nextReap=${S}.world.time+0.5})()`); await sleep(1500); await shot('boss_lay_da'); await sleep(1100); await shot('boss_lay_da2');
+          await ev(`(()=>{const e=${S}.world.enemies.find(e=>e.boss);e.dist=401;e.boss.nextReap=${S}.world.time+0.5})()`); await sleep(1500); await shot('boss_lay_da'); await sleep(1100); await shot('boss_lay_da2');
           await ev(`${S}.tapLive(${S}.world.enemies.find(e=>e.boss).x,${S}.world.enemies.find(e=>e.boss).y-20)`); await sleep(250); await shot('ket_luoi'); await ev(`${S}.world.enemies.find(e=>e.boss).boss.nextSalt=0`); await sleep(5200); await shot('phun_muoi');
           await ev(`${S}.world.enemies.find(e=>e.boss).hp=1`); await sleep(500); await shot('boss_no');
         }
@@ -144,18 +150,20 @@ try {
       if (mode === 'man2') {
         await ev(`${S}.cmd({c:'callWave'})`); await sleep(300); await cards();
         for (let i = 0; i < 5; i++) { await sleep(1100); await shot(`danh_${i}`); await cards(); }
-        await world(330, 165); await sleep(200); await shot('vong_drone'); await ev(`${S}.sel={k:'slot',slot:0,armed:null}`); 
+        await world(330, 165); await sleep(200); await shot('vong_drone'); await ev(`${S}.sel={k:'none'}`); await ev(`${S}.sel={k:'tower',slot:1,armed:null}`); await sleep(100); await ev(`${S}.tapRing('upgrade')`); await sleep(200); await shot('sap_nang_cap'); await ev(`${S}.sel={k:'none'}`); 
         for (const s of [1, 3, 5, 6]) await ev(`${S}.cmd({c:'upgrade',slot:${s}})`); await ev(`${S}.sel={k:'none'}`); await sleep(1200); await shot('cap2');
         for (let w = 0; w < 4; w++) { await until(`${S}.world.wave.phase!=='running'||${S}.overlay.active`, 25); await cards(); await ev(`${S}.cmd({c:'callWave'})`); await sleep(500); await cards(); await sleep(2500); await shot(`dot${w + 2}`); }
         await ev(`${S}.reactionCard()`); await sleep(1300); await shot('the_phan_ung'); await ev(`${S}.overlay.close()`);
       } else {
         // nhồi 80 địch máu trâu quanh hai đường rồi đo
         await ev(`(()=>{const b=${S};b.cmd({c:'callWave'});b.meta.seen.push('enemy.bogi','enemy.chuotmay','enemy.xeui','reaction.shatter','barge');})()`); await sleep(400); await cards();
-        await ev(`(()=>{const w=${S}.world,T=['bogi','chuotmay','xeui'];w.lives=1e6;for(let i=0;i<80;i++)w.wave.spawns.unshift({at:0,type:T[i%3],path:i%2});setTimeout(()=>{for(const e of w.enemies){e.hp=e.maxHp=9000;e.dist=20+Math.random()*700}},300)})()`);
+        await ev(`(()=>{const w=${S}.world,T=['bogi','chuotmay','xeui'];w.lives=1e6;for(let i=0;i<80;i++)w.wave.spawns.unshift({at:0,type:T[i%3],path:i%2});setTimeout(()=>{for(const e of w.enemies){e.hp=e.maxHp=9000;e.dist=120+Math.random()*700}},300)})()`);
         const gl = await ev(`(()=>{const c=document.createElement('canvas').getContext('webgl2');const e=c&&c.getExtension('WEBGL_debug_renderer_info');return e?c.getParameter(e.UNMASKED_RENDERER_WEBGL):'không rõ'})()`);
         console.log('Card đồ hoạ:', gl, '· canvas', await ev("document.querySelector('canvas').width+'x'+document.querySelector('canvas').height"));
         const fps = async t => { const r = await ev(`new Promise(r=>{const f=[];let l=performance.now();const g=n=>{f.push(n-l);l=n;if(f.length<300&&f.reduce((a,b)=>a+b,0)<6000)requestAnimationFrame(g);else{f.sort((a,b)=>a-b);const s=f.reduce((a,b)=>a+b,0);r({tb:1000*f.length/s,cham:1000/f[Math.floor(f.length*.95)],dich:${S}.world.enemies.length,hat:${S}.bits.count})}};requestAnimationFrame(g)})`); console.log(`${t.padEnd(28)} (cấp ${await ev(`${S}.world.towers.map(t=>t.level).join('')`)}) ${r.tb.toFixed(0)} khung/giây, chậm nhất 5%: ${r.cham.toFixed(0)}, ${r.dich} địch, ${r.hat} hạt`); };
         await sleep(1500); await fps('9 tháp cấp 4, đông địch');
+        // thời gian CPU mỗi khung, ít bị nhiễu hơn đếm khung hình
+        console.log('CPU mỗi khung (ms): tính, vẽ =', await ev(`(()=>{const b=${S},A=__db84.screen.app,U=[],V=[];A.ticker.stop();for(let i=0;i<240;i++){const t=performance.now();b.update(16.7);const m=performance.now();A.render();U.push(m-t);V.push(performance.now()-m)}A.ticker.start();const q=a=>a.sort((x,y)=>x-y)[120].toFixed(2);return q(U)+', '+q(V)+' ('+b.world.enemies.length+' địch)'})()`));
         await send('Emulation.setCPUThrottlingRate', { rate: 4 }); await sleep(500); await fps('CPU chậm 4 lần');
       }
       }

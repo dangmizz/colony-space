@@ -52,18 +52,25 @@ export class Screen {
   }
 
   measure() {
-    const W = window.innerWidth, H = window.innerHeight;
+    const cs = getComputedStyle(this.probe);
+    const t = parseFloat(cs.paddingTop) || 0, r = parseFloat(cs.paddingRight) || 0;
+    const b = parseFloat(cs.paddingBottom) || 0, l = parseFloat(cs.paddingLeft) || 0;
+    const W = window.innerWidth;
+    // iPhone, game đã cài ra màn hình chính, cầm dọc: innerHeight thiếu đúng phần thanh trạng thái nên cạnh dưới hở một dải đen.
+    const lack = (navigator as any).standalone === true && window.innerHeight > W ? Math.max(0, Math.min(t, window.screen.height - window.innerHeight)) : 0;
+    const H = window.innerHeight + lack;
+    document.documentElement.style.height = lack ? `${H}px` : '';
+    this.app.canvas.style.position = lack ? 'absolute' : '';
+    (this.app.canvas.parentElement as HTMLElement).style.cssText = lack ? `position:absolute;inset:0 0 auto 0;height:${H}px` : '';
     this.app.renderer.resize(W, H);
     this.rotated = H > W;
     this.root.rotation = this.rotated ? Math.PI / 2 : 0;
     this.root.position.set(this.rotated ? W : 0, 0);
     this.LW = this.rotated ? H : W;
     this.LH = this.rotated ? W : H;
-    const cs = getComputedStyle(this.probe);
-    const t = parseFloat(cs.paddingTop) || 0, r = parseFloat(cs.paddingRight) || 0;
-    const b = parseFloat(cs.paddingBottom) || 0, l = parseFloat(cs.paddingLeft) || 0;
+    // Nút không đặt vào phần vừa bù thêm, phòng khi máy cắt mất phần đó.
     // Xoay 90° theo chiều kim đồng hồ: trái(ngang) = trên(dọc), trên(ngang) = phải(dọc)...
-    this.safe = this.rotated ? { l: t, t: r, r: b, b: l } : { l, t, r, b };
+    this.safe = this.rotated ? { l: t, t: r, r: Math.max(b, lack), b: l } : { l, t, r, b };
     document.documentElement.classList.toggle('rotated', this.rotated);
   }
 

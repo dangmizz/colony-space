@@ -73,7 +73,7 @@ export class GameAudio {
     const ctx = this.ctx;
     if (!ctx || !this.sfxOn) return;
     // giới hạn số lần mỗi giây cho tiếng lặp dày (súng máy nhiều tháp cùng bắn)
-    const minGap: Partial<Record<SfxName, number>> = { mg: 0.06, frost: 0.08, robotDie: 0.05, coin: 0.05, laser: 0.05, bash: 0.06 };
+    const minGap: Partial<Record<SfxName, number>> = { mg: 0.06, frost: 0.08, robotDie: 0.05, coin: 0.05, laser: 0.05, bash: 0.06, boom: 0.07 };
     const now = ctx.currentTime;
     const gap = minGap[name] ?? 0.02;
     if (now - (this.last.get(name) ?? -1) < gap) return;

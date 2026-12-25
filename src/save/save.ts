@@ -1,6 +1,7 @@
 // Bản lưu có số phiên bản, ghi hai bản (A/B xen kẽ) để một bản hỏng vẫn còn bản kia.
 // Có mã xuất để dán lại khi hệ thống dọn dữ liệu web.
 
+import { DATA } from '../core/data';
 import { migrateWorld, World } from '../core/sim';
 
 export const SAVE_VERSION = 3;
@@ -24,6 +25,8 @@ export interface Meta {
   items: Record<string, number>;
   loadout: string[];
   difficulty: number;
+  /** Hai hero mang vào trận, chọn được khi đã có người thứ ba. */
+  team: string[];
 }
 export interface BattleSave { v: number; savedAt: number; world: World }
 
@@ -95,12 +98,27 @@ export function migrateMeta(m: any): Meta {
     seenIntro: cur.seenIntro === true,
     levels, upgrades: strs(cur.upgrades), seen: strs(cur.seen),
     cores: Math.max(0, Math.floor(num(cur.cores, 0))), items, loadout: strs(cur.loadout).slice(0, 3), difficulty: Math.max(0, Math.min(3, Math.round(num(cur.difficulty, 1)))),
+    team: strs(cur.team).filter(id => DATA.heroes[id]).slice(0, 2),
   };
 }
 function num(x: unknown, d: number) { return typeof x === 'number' && isFinite(x) ? x : d; }
 
 export function loadMeta(): Meta { return migrateMeta(readPair<Meta>(KEY + '.meta')); }
 export function saveMeta(m: Meta) { writePair(KEY + '.meta', m); }
+
+/** Hero đã gia nhập: người có mặt ở mọi màn đã thắng. */
+export function heroesOwned(m: Meta) {
+  const own = new Set<string>();
+  for (const id of DATA.levelOrder) if (m.levels[id]?.wins) for (const h of DATA.levels[id].heroes) own.add(h.id);
+  return Object.keys(DATA.heroes).filter(id => own.has(id));
+}
+/** Đội hai hero người chơi chọn cho màn này; null khi chưa có ai để chọn, hoặc màn chưa thắng còn có người sắp nhập đội. */
+export function teamFor(m: Meta, levelId: string): string[] | null {
+  const L = DATA.levels[levelId], own = heroesOwned(m);
+  if (!L || L.test || own.length < 3 || L.heroes.length < 2 || (!m.levels[levelId]?.wins && L.heroes.some(h => h.joinWave))) return null;
+  const t = m.team.filter(id => own.includes(id));
+  return [...t, ...own.filter(id => !t.includes(id))].slice(0, 2);
+}
 
 /** Tổng sao đã đạt và số sao còn rảnh để mua nâng cấp. */
 export function starsTotal(m: Meta) { return Object.values(m.levels).reduce((a, p) => a + p.stars, 0); }

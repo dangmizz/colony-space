@@ -1,6 +1,7 @@
 {
   "title": "Đổ Bộ 84",
   "tickRate": 30,
+  "groundSquash": 0.7,
   "sellRefund": 0.7,
   "upgradeCostMult": [1.4, 2, 2.8],
   "levelDamageMult": [1, 2.1, 4.2, 8],

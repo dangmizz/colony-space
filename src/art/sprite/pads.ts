@@ -8,7 +8,7 @@ import { SpriteTower } from './tower';
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
-interface Drone { c: Container; body: Sprite; bomb: Sprite; shadow: Sprite; pad: [number, number]; from: { x: number; y: number }; to: { x: number; y: number }; t: number; flight: number; ph: number }
+interface Drone { c: Container; body: Sprite; bomb: Sprite; shadow: Sprite; pad: [number, number]; from: { x: number; y: number }; to: { x: number; y: number }; t: number; flight: number; ph: number; last: boolean }
 
 /** Đèn thân nhịp nhẹ, dùng chung cho hai tháp không có đầu xoay. */
 abstract class PadTower extends SpriteTower {
@@ -23,7 +23,6 @@ export class SpriteDroneTower extends PadTower {
   readonly air = new Container();
   private drones: Drone[] = [];
   private bombs: { s: Sprite; x: number; y0: number; y1: number; t: number; T: number }[] = [];
-  private turn = 0;
   /** Dạng cấp 4 đổi số drone: nhiều thì nhỏ lại, ít thì to ra. */
   private count = 0;
   private key = '1';
@@ -48,20 +47,26 @@ export class SpriteDroneTower extends PadTower {
       const c = new Container(); this.air.addChild(c);
       const bomb = a.sprite(`${n}.bom`, false, c), body = a.sprite(`${n}.drone`, false, c);
       bomb.position.set(0, a.meta.cap[n].bomY ?? 5.6); c.scale.set(size);
-      return { c, body, bomb, shadow, pad, from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, t: -1, flight: 0.9, ph: i * 2.1 };
+      return { c, body, bomb, shadow, pad, from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, t: -1, flight: 0.9, ph: i * 2.1, last: true };
     });
     this.place(0);
   }
 
   setForm(drones: number) { if (drones !== this.count) { this.count = drones; this.setLevel(this.level); } }
 
+  /** Cả đội bay cùng lúc, mỗi con một quả rồi về: dùng ở màn mở khoá tháp. */
   fire(at = { x: 90, y: 0 }, flight = 0.9) {
-    const free = this.drones.filter(d => d.t < 0);
-    const d = free[this.turn++ % Math.max(1, free.length)] ?? this.drones[this.turn % this.drones.length];
-    d.from = { x: d.c.x, y: d.c.y }; d.to = { x: at.x, y: at.y - 52 }; d.t = 0; d.flight = flight;
-    glowAt(this.bits, d.pad[0], d.pad[1], 14, 0.2, 0xffb347, 0.6);
-    return { x: d.pad[0], y: d.pad[1] };
+    this.drones.forEach((_, i) => this.bomb(i, { x: at.x + (i - (this.drones.length - 1) / 2) * 16, y: at.y + (i % 2) * 6 }, flight + (i % 4) * 0.05, true));
+    return { x: 0, y: -30 };
   }
+  /** Drone thứ i bay tới thả một quả, `flight` giây sau thì trúng. Quả cuối thì bay về, chưa phải thì lơ lửng chờ lệnh kế. */
+  bomb(i: number, at: { x: number; y: number }, flight: number, last: boolean) {
+    const d = this.drones[i];
+    if (!d) return;
+    if (d.t < 0) glowAt(this.bits, d.pad[0], d.pad[1], 14, 0.2, 0xffb347, 0.6);
+    d.from = { x: d.c.x, y: d.c.y }; d.to = { x: at.x, y: at.y - 52 }; d.t = 0; d.flight = flight; d.last = last; d.bomb.visible = true;
+  }
+  home() { for (const d of this.drones) d.last = true; }
 
   private place(dt: number) {
     for (const d of this.drones) {
@@ -74,7 +79,8 @@ export class SpriteDroneTower extends PadTower {
       const was = d.t, out = d.flight * 0.68;
       d.t += dt;
       let x: number, y: number, lean: number;
-      if (d.t < out) { const u = smooth(clamp(d.t / out)); x = d.from.x + (d.to.x - d.from.x) * u; y = d.from.y + (d.to.y - d.from.y) * u - Math.sin(u * Math.PI) * 12; lean = Math.sin(u * Math.PI) * Math.sign(d.to.x - d.from.x) * 0.28; }
+      if (d.t < out) { const u = smooth(clamp(d.t / out)); x = d.from.x + (d.to.x - d.from.x) * u; y = d.from.y + (d.to.y - d.from.y) * u - Math.sin(u * Math.PI) * Math.min(12, Math.hypot(d.to.x - d.from.x, d.to.y - d.from.y) * 0.15); lean = Math.sin(u * Math.PI) * Math.sign(d.to.x - d.from.x) * 0.28; }
+      else if (!d.last) { x = d.to.x; y = d.to.y; lean = 0; if (d.t > d.flight + 1.5) d.last = true; }
       else {
         const u = smooth(clamp((d.t - out - 0.08) / 0.8)); x = d.to.x + (d.pad[0] - d.to.x) * u; y = d.to.y + (d.pad[1] - d.to.y) * u - Math.sin(u * Math.PI) * 14; lean = Math.sin(u * Math.PI) * Math.sign(d.pad[0] - d.to.x) * 0.22;
         if (u >= 1) { d.t = -1; d.bomb.visible = true; }

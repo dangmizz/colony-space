@@ -25,8 +25,8 @@ export interface TowerDef {
   target?: 'strong';
   /** Laser Gun: số lần tia dội ở mép bản đồ theo cấp, và phần sát thương còn lại ở từng chặng. */
   bounces?: number[]; bounceFactor?: number[];
-  /** Số drone theo cấp; `interval` là nhịp của một con, thêm drone thì bom rơi dày hơn chứ không nặng hơn. */
-  drones?: number[];
+  /** Số drone, số bom mỗi con và hệ số sát thương theo cấp. Cả đội bay ra cùng lúc; `interval` là cả chuyến kể cả nạp bom. */
+  drones?: number[]; bombs?: number[]; droneMult?: number[];
   splashRadius?: number; flightSeconds?: number; slowPct?: number; slowSeconds?: number;
   /** Hai dạng cấp 4: `set` thay số, mỗi kỹ năng cộng thêm theo bậc 1–3. */
   forms?: Record<string, FormDef>;
@@ -152,6 +152,9 @@ export function makeCtx(levelId: string, mods: Mods = NO_MODS): Ctx {
     level, mods, paths, path: paths[0], slots, slotAlt, heroStarts, dt: 1 / DATA.rules.tickRate,
   };
 }
+
+/** Khoảng cách trên mặt đất nhìn nghiêng: tầm bắn là hình elip, dọc chỉ bằng 0,7 ngang. */
+export function groundDist(ctx: Ctx, dx: number, dy: number) { return Math.hypot(dx, dy / ctx.rules.groundSquash); }
 
 /** Điểm gần nhất trên mọi đường. */
 export function nearestOnPaths(ctx: Ctx, x: number, y: number): { dist: number; along: number; path: number; x: number; y: number } {
