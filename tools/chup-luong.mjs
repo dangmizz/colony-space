@@ -42,6 +42,8 @@ try {
   await send('Runtime.enable'); await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: +(process.env.RONG ?? 844), height: +(process.env.CAO ?? 390), deviceScaleFactor: mode === 'do' ? 3 : 1.5, // vẽ bằng CPU cho chắc ảnh; riêng phép đo dùng card đồ hoạ thật
     mobile: true });
+  // giả lập tai thỏ: TAITHO=59 là iPhone đời mới
+  const tai = +(process.env.TAITHO ?? 0); if (tai) await send('Emulation.setSafeAreaInsetsOverride', { insets: { left: tai, right: tai, leftMax: tai, rightMax: tai } });
   await send('Page.navigate', { url });
   for (let i = 0; i < 80 && !(await ev('!!window.__db84')); i++) await sleep(150);
   const skipTalk = async () => { await sleep(1300); for (let i = 0; i < 12 && await ev(`${S}.intro`); i++) await tap(400, 340); };
@@ -121,7 +123,7 @@ try {
         for (let i = 0; i < 2; i++) for (let s = 0; s < 9; s++) await ev(`${S}.cmd({c:'upgrade',slot:${s}})`); await sleep(900); await shot('cap3');
         await ev(`${S}.sel={k:'tower',slot:2,armed:null}`); await sleep(200); await shot('vong_dang'); await ev(`${S}.tapRing('form.a')`); await sleep(200); await shot('chon_dang'); await ev(`${S}.tapRing('form.a')`); await sleep(250); await shot('len_dang');
         for (let s = 0; s < 9; s++) await ev(`${S}.cmd({c:'upgrade',slot:${s},form:'${'abaaababb'[s]}'})`); await ev(`${S}.sel={k:'none'}`); await sleep(900);
-        await ev(`${S}.sel={k:'tower',slot:4,armed:null}`); await sleep(200); await shot('vong_ky_nang'); await ev(`${S}.tapRing('skill.0')`); await sleep(200); await shot('chon_ky_nang'); await ev(`${S}.tapRing('skill.0')`); await sleep(200); await ev(`${S}.sel={k:'none'}`);
+        for (const q of [1, 7]) { await ev(`${S}.sel={k:'tower',slot:${q},armed:null}`); await sleep(200); await shot('vong_sat_mep' + q); } await ev(`${S}.sel={k:'tower',slot:4,armed:null}`); await sleep(200); await shot('vong_ky_nang'); await ev(`${S}.tapRing('skill.0')`); await sleep(200); await shot('chon_ky_nang'); await ev(`${S}.tapRing('skill.0')`); await sleep(200); await ev(`${S}.sel={k:'none'}`);
         await ev(`(()=>{const w=${S}.world;w.wave.started=5;${S}.cmd({c:'callWave'});for(let i=0;i<24;i++)w.wave.spawns.push({at:0,type:['bogi','xeui','ruoiquet'][i%3],path:i%2});setTimeout(()=>{for(const e of w.enemies){e.hp=e.maxHp=3000;e.dist=180+Math.random()*600}},250)})()`); await sleep(900); await cards(); await sleep(700); await cards(); await sleep(600); await shot('danh'); await cards();
         await ev(`${S}.world.heroes.forEach(h=>h.ultAt=0);${S}.sel={k:'ult',id:${S}.world.heroes[0].id}`); await sleep(200); await shot('ngam_tuong_lua');
         await ev(`${S}.sel={k:'none'};${S}.cmd({c:'ult',hero:${S}.world.heroes[0].id,x:420,y:316})`); await sleep(500); await shot('tuong_lua');
