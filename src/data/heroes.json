@@ -202,5 +202,89 @@
     "gold": 1
    }
   }
+ },
+ "quang": {
+  "name": "Quang",
+  "title": "Lưỡi Sáng",
+  "hp": 230,
+  "speed": 125,
+  "attack": "melee",
+  "damage": 16,
+  "interval": 0.7,
+  "range": 0,
+  "group": "laser",
+  "respawnSeconds": 28,
+  "regenPerSecond": 9,
+  "blurb": "Cận chiến bằng lưỡi laser, xuyên giáp. Chém Vòng khi bị vây, Lướt Chém xuyên cả hàng, ai đánh anh cũng tự bị thương.",
+  "ult": {
+   "name": "Nhất Tuyến",
+   "blurb": "Một nhát thẳng tắp xuyên qua mọi địch trên đường chém.",
+   "cooldown": 60,
+   "kind": "line",
+   "seconds": 0.4,
+   "damage": 420,
+   "half": 420,
+   "radius": 26
+  },
+  "kit": {
+   "whirl": {
+    "every": 7,
+    "damage": 46,
+    "radius": 48
+   },
+   "dash": {
+    "every": 9,
+    "damage": 60,
+    "dist": 130
+   },
+   "riposte": 14,
+   "sear": {
+    "dps": 7,
+    "seconds": 2.5
+   }
+  }
+ },
+ "chap": {
+  "name": "Chập",
+  "title": "Robot Đào Ngũ",
+  "hp": 190,
+  "speed": 95,
+  "attack": "ranged",
+  "damage": 10,
+  "interval": 0.9,
+  "range": 135,
+  "group": "electric",
+  "respawnSeconds": 30,
+  "regenPerSecond": 8,
+  "blurb": "Dựng Trụ Mini, sửa nóng tháp bị tắt, và cứ 16 giây lại hack một robot cho nó quay sang đánh đồng bọn.",
+  "ult": {
+   "name": "Ép Xung",
+   "blurb": "Mọi tháp bắn nhanh thêm 50% trong 8 giây.",
+   "cooldown": 65,
+   "kind": "over",
+   "seconds": 8,
+   "haste": 0.5
+  },
+  "kit": {
+   "turret": {
+    "every": 13,
+    "seconds": 9,
+    "damage": 12,
+    "range": 115
+   },
+   "fix": {
+    "every": 6,
+    "radius": 190
+   },
+   "hack": {
+    "every": 16,
+    "seconds": 6,
+    "radius": 130
+   },
+   "magnet": {
+    "radius": 70,
+    "slow": 0.25
+   }
+  }
  }
 }

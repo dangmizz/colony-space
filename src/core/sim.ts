@@ -1,7 +1,7 @@
 // Lõi mô phỏng: 30 nhịp/giây, cùng đầu vào thì ra cùng kết quả.
 // Trạng thái World là JSON thuần để lưu/đọc lại giữa trận.
 
-import { Ctx, DamageGroup, DATA, groundDist, makeCtx, Mods, nearestOnPaths, NO_MODS } from './data';
+import { Ctx, DamageGroup, DATA, diffOf, groundDist, makeCtx, Mods, nearestOnPaths, NO_MODS } from './data';
 import { towerStats, TowerStats } from './stats';
 
 export interface Enemy {
@@ -14,9 +14,11 @@ export interface Enemy {
   /** Đóng băng cứng tới lúc này; `brittle` là phần sát thương chịu thêm trong lúc đó. */
   freezeUntil: number; freezeAt: number; brittle: number;
   /** Boss: giờ gặt và phun muối kế tiếp; `reapAt` > 0 là lưỡi đang quay lấy đà, gặt lúc đó. */
-  boss?: { nextReap: number; reapAt: number; nextSalt: number; jammedUntil: number; /** Cua Xác Tàu: đang chui ra khỏi vỏ tới lúc này. */ openUntil?: number; nextToss?: number };
+  boss?: { nextReap: number; reapAt: number; nextSalt: number; jammedUntil: number; /** Cua Xác Tàu: đang chui ra khỏi vỏ tới lúc này. */ openUntil?: number; nextToss?: number; /** Tổng Quản: đang ở giai đoạn mấy (từ 0). */ phase?: number };
   /** Từ bản lưu v7. seen: còn lộ diện tới lúc này; mute: bị tắt kỹ năng; drag: chậm vì đất nứt; next: giờ nhảy hoặc cấp khiên kế tiếp. */
   seenUntil?: number; muteUntil?: number; dragUntil?: number; dragPct?: number; next?: number; maxShield?: number;
+  /** Từ bản lưu v8. Bị Chập hack: đánh cho phe ta tới lúc này. */
+  hackUntil?: number;
 }
 export interface Soldier {
   id: number; hp: number; maxHp: number; x: number; y: number; px: number; py: number;
@@ -42,6 +44,8 @@ export interface Hero {
   /** Giờ dùng lại tuyệt chiêu; và nhịp riêng của Bảo. */
   ultAt: number; stillAt: number; grenadeAt: number; burstAt: number;
   dazeUntil?: number;
+  /** Chập: giờ hack kế tiếp. */
+  hackAt?: number;
 }
 export interface Projectile {
   id: number; kind: 'shell' | 'shard'; sx: number; sy: number; tx: number; ty: number;
@@ -50,7 +54,7 @@ export interface Projectile {
   fire?: number; second?: number; freeze?: number;
 }
 /** Thứ nằm trên đường một lúc: vách của An, lửa, mưa đạn của Bảo, tia vệ tinh của Vy (quét từ `a` tới `b` trên đường `path`). */
-export interface Zone { id: number; kind: 'wall' | 'fire' | 'rain' | 'strike' | 'storm' | 'dog'; x: number; y: number; r: number; dps: number; from: number; until: number; path: number; a: number; b: number; hit: number[] }
+export interface Zone { id: number; kind: 'wall' | 'fire' | 'rain' | 'strike' | 'storm' | 'dog' | 'mini' | 'over'; x: number; y: number; r: number; dps: number; from: number; until: number; path: number; a: number; b: number; hit: number[] }
 export interface Spawn { at: number; type: string; path: number }
 
 export type GameEvent =
@@ -66,7 +70,7 @@ export type GameEvent =
   | { k: 'aura'; tower: number }
   | { k: 'form'; slot: number; form: string }
   | { k: 'skill'; slot: number; i: number }
-  | { k: 'ult'; hero: number; kind: 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack'; x: number; y: number }
+  | { k: 'ult'; hero: number; kind: 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack' | 'line' | 'over'; x: number; y: number }
   | { k: 'grenade'; hero: number; x: number; y: number; r: number }
   | { k: 'stun'; x: number; y: number; r: number }
   | { k: 'item'; id: string; x: number; y: number }
@@ -97,6 +101,24 @@ export type GameEvent =
   | { k: 'gate'; path: number }
   | { k: 'lamp'; i: number }
   | { k: 'wind'; dir: number }
+  | { k: 'whirl'; hero: number; x: number; y: number; r: number }
+  | { k: 'slash'; hero: number; x: number; y: number; tx: number; ty: number; big: boolean }
+  | { k: 'mini'; x: number; y: number }
+  | { k: 'miniShot'; x: number; y: number; tx: number; ty: number }
+  | { k: 'fix'; slot: number }
+  | { k: 'hack'; id: number; x: number; y: number; seconds: number }
+  | { k: 'blackout'; id: number; slot: number; seconds: number }
+  | { k: 'gun'; id: number; x: number; y: number; tx: number; ty: number; r: number }
+  | { k: 'morph'; id: number }
+  | { k: 'phase'; id: number; phase: number }
+  | { k: 'aid'; chapter: number; x: number; y: number }
+  | { k: 'stage'; i: number }
+  | { k: 'stageWarn'; i: number }
+  | { k: 'railWarn'; seconds: number }
+  | { k: 'rail' }
+  | { k: 'rain'; on: boolean }
+  | { k: 'rainWarn'; on: boolean }
+  | { k: 'sneak'; id: number }
   | { k: 'die'; x: number; y: number; type: string; gold: number; id: number }
   | { k: 'leak'; lives: number }
   | { k: 'build'; slot: number; type: string }
@@ -112,11 +134,13 @@ export type GameEvent =
 
 export type ReactionKind = 'shatter' | 'crack' | 'conduct' | 'overload';
 /** Trạng thái cơ chế riêng của từng bản đồ (màn 5 trở đi). */
-export interface MapState { unlocked: number[]; spores: { slot: number; until: number }[]; closed: number; gateFrom: number; route: number; lamps: number[]; wind: number; craneAt: number }
-const newMap = (): MapState => ({ unlocked: [], spores: [], closed: -1, gateFrom: 0, route: 0, lamps: [], wind: 1, craneAt: 0 });
+export interface MapState { unlocked: number[]; spores: { slot: number; until: number }[]; closed: number; gateFrom: number; route: number; lamps: number[]; wind: number; craneAt: number;
+  /** Từ v8: số mặt trận đã mở thêm, giờ tàu chạy qua kế tiếp, đang mưa axit, viện binh sắp tới. */
+  stage: number; railAt: number; rain: boolean; aid: { at: number; chapter: number }[] }
+const newMap = (): MapState => ({ unlocked: [], spores: [], closed: -1, gateFrom: 0, route: 0, lamps: [], wind: 1, craneAt: 0, stage: 0, railAt: 0, rain: false, aid: [] });
 
 export interface World {
-  v: 7;
+  v: 8;
   levelId: string;
   mods: Mods;
   /** Hai hero người chơi chọn; null = đội có sẵn của màn, kể cả người tới giữa trận. */
@@ -124,6 +148,8 @@ export interface World {
   /** Năm tháp mang vào trận; null = mọi tháp màn cho phép. Độ khó 0–3. */
   kit: string[] | null; diff: number;
   map: MapState;
+  /** Các vùng đủ 9 sao, gửi viện binh trong trận cuối. */
+  aid: number[];
   tick: number; time: number; rng: number; nextId: number;
   gold: number; lives: number;
   wave: { started: number; phase: 'idle' | 'running' | 'countdown' | 'finished'; countdown: number; spawns: Spawn[] };
@@ -158,10 +184,10 @@ export type CmdResult = { ok: true } | { ok: false; reason: string };
 
 // ---------- khởi tạo ----------
 
-export function createWorld(ctx: Ctx, seed = 84, o: { items?: string[]; hpMult?: number; team?: string[] | null; kit?: string[] | null; diff?: number } = {}): World {
-  const diff = o.diff ?? 1, D = ctx.rules.difficulty[diff];
+export function createWorld(ctx: Ctx, seed = 84, o: { items?: string[]; hpMult?: number; team?: string[] | null; kit?: string[] | null; diff?: number; aid?: number[] } = {}): World {
+  const diff = o.diff ?? 1, D = diffOf(ctx.level, diff);
   const w: World = {
-    v: 7, levelId: ctx.level.id, mods: { ...ctx.mods }, team: o.team?.length ? [...o.team] : null, kit: o.kit?.length ? [...o.kit] : null, diff, map: newMap(), tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
+    v: 8, levelId: ctx.level.id, mods: { ...ctx.mods }, team: o.team?.length ? [...o.team] : null, kit: o.kit?.length ? [...o.kit] : null, diff, map: newMap(), aid: [...(o.aid ?? [])], tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
     gold: Math.round(ctx.level.gold * D.gold) + ctx.mods.startGold, lives: ctx.level.lives,
     wave: { started: 0, phase: 'idle', countdown: 0, spawns: [] },
     enemies: [], towers: [], heroes: [], projectiles: [], zones: [], items: [...(o.items ?? [])], hpMult: o.hpMult ?? D.hp, paras: [], drop: { readyAt: 0 }, barge: 0, turbine: { readyAt: 0, sweepAt: 0 }, result: null,
@@ -236,9 +262,11 @@ export function migrateWorld(raw: any): World {
   }
   // v6: cơ chế bản đồ, chọn năm tháp, độ khó đổi thành phần địch.
   if ((w as any).v === 6) {
-    w.v = 7; w.kit = null; w.map = newMap(); w.mods = { ...NO_MODS, ...w.mods };
+    (w as any).v = 7; w.kit = null; w.map = newMap(); w.mods = { ...NO_MODS, ...w.mods };
     w.diff = DATA.rules.difficulty.reduce((b, d, i) => Math.abs(d.hp - w.hpMult) < Math.abs(DATA.rules.difficulty[b].hp - w.hpMult) ? i : b, 1);
   }
+  // v7: bản đồ mở thêm mặt trận, tàu chạy qua, mưa axit, viện binh.
+  if ((w as any).v === 7) { w.v = 8; w.map = { ...newMap(), ...w.map }; w.aid = []; }
   return w;
 }
 
@@ -272,7 +300,13 @@ export function nightMult(w: World, ctx: Ctx, slot: number) {
   const s = slotPos(w, ctx, slot);
   return w.map.lamps.some(i => { const l = ctx.level.lamps![i]; return groundDist(ctx, s.x - l.x, s.y - l.y) <= l.r; }) ? 1 : N.mult;
 }
+/** Hệ số tầm bắn của một ô: đêm, và mưa axit làm laser ngắn tầm. */
+export function rangeMult(w: World, ctx: Ctx, slot: number, type: string) { return nightMult(w, ctx, slot) * (w.map.rain && ctx.towers[type].group === 'laser' ? ctx.level.rain!.laser : 1); }
 export const slotLock = (w: World, ctx: Ctx, slot: number) => (w.map.unlocked.includes(slot) ? 0 : ctx.level.slots[slot]?.lock ?? 0);
+/** Ô thuộc mặt trận chưa mở: trả về số thứ tự mặt trận (từ 1), 0 là dùng được. */
+export const slotStage = (w: World, ctx: Ctx, slot: number) => { const n = ctx.level.slots[slot]?.stage ?? 0; return n > w.map.stage ? n : 0; };
+/** Lối này đã mở chưa (màn mở thêm mặt trận giữa trận). */
+export const pathOpen = (w: World, ctx: Ctx, path: number) => !ctx.level.stages?.some((s, i) => i >= w.map.stage && s.path === path);
 export const spored = (w: World, slot: number) => w.map.spores.some(s => s.slot === slot);
 export const towerKit = (w: World, ctx: Ctx) => w.kit ?? ctx.level.towers;
 /** Đợt kế (đếm từ 0) còn đổi cổng được không. */
@@ -292,10 +326,18 @@ export function chargeOf(w: World, ctx: Ctx, t: Tower) {
     if (groundDist(ctx, p.x - s.x, p.y - s.y) <= st.range * nightMult(w, ctx, o.slot)) { haste = Math.max(haste, st.charge); dmg = Math.max(dmg, st.chargeDmg); }
   }
   for (const h of w.heroes) { const c = ctx.heroes[h.type].kit?.charge; if (c && h.respawnAt === 0 && groundDist(ctx, h.x - s.x, h.y - s.y) <= c.radius) haste += c.haste; }
+  for (const z of w.zones) if (z.kind === 'over') haste += z.dps;
   return { haste, dmg };
+}
+export const hacked = (w: World, e: Enemy) => w.time < (e.hackUntil ?? 0);
+/** Kẻ Lai còn nửa máu thì lộ lõi máy; Tổng Quản mỗi giai đoạn một kiểu phòng thủ. */
+export function defenceOf(ctx: Ctx, e: Enemy) {
+  const def = ctx.enemies[e.type], P = def.phases?.[e.boss?.phase ?? 0], M = def.morph && e.hp < e.maxHp * def.morph.below ? def.morph : undefined;
+  return { armor: P?.armor ?? M?.armor ?? def.armor, insulated: P ? !!P.insulated : M ? !!M.insulated : !!def.insulated, regen: P?.regen ?? def.regen ?? 0, shieldRegen: P?.shieldRegen ?? def.shieldRegen ?? 0 };
 }
 /** Địch đang khuất (chui cát, trong sương): tháp và súng không nhắm được, đòn vùng vẫn trúng. */
 export function hidden(w: World, ctx: Ctx, e: Enemy) {
+  if (hacked(w, e)) return true;
   if (w.time < (e.seenUntil ?? 0) || e.blockedBy) return false;
   if (ctx.enemies[e.type].burrow && w.time >= (e.muteUntil ?? 0)) return true;
   return !!ctx.level.fog?.clouds.some(c => groundDist(ctx, e.x - c.x, e.y - c.y) <= c.r);
@@ -314,7 +356,7 @@ function formation(ctx: Ctx, cx: number, cy: number, n: number, i: number) {
 }
 function defaultRally(w: World, ctx: Ctx, slot: number) {
   const s = slotPos(w, ctx, slot);
-  const n = nearestOnPaths(ctx, s.x, s.y);
+  const n = nearestOnPaths(ctx, s.x, s.y, ctx.level.stages ? i => pathOpen(w, ctx, i) : undefined);
   return { x: n.x, y: n.y };
 }
 
@@ -328,6 +370,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
       if (!def || !towerKit(w, ctx).includes(cmd.type)) return { ok: false, reason: 'Tháp chưa mở' };
       if (cmd.slot < 0 || cmd.slot >= ctx.slots.length) return { ok: false, reason: 'Ô không hợp lệ' };
       if (towerAt(w, cmd.slot)) return { ok: false, reason: 'Ô đã có tháp' };
+      if (slotStage(w, ctx, cmd.slot)) return { ok: false, reason: 'Khu này chưa mở' };
       if (slotLock(w, ctx, cmd.slot)) return { ok: false, reason: 'Ô đang khoá' };
       if (spored(w, cmd.slot)) return { ok: false, reason: 'Bào tử phủ ô này, chạm để dọn' };
       const cost = buildCost(ctx, cmd.type);
@@ -440,6 +483,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
     case 'unlock': {
       const cost = slotLock(w, ctx, cmd.slot);
       if (!cost) return { ok: false, reason: 'Ô này không khoá' };
+      if (slotStage(w, ctx, cmd.slot)) return { ok: false, reason: 'Khu này chưa mở' };
       if (w.gold < cost) return { ok: false, reason: 'Không đủ vàng' };
       w.gold -= cost; w.map.unlocked.push(cmd.slot);
       w.events.push({ k: 'unlock', slot: cmd.slot });
@@ -504,7 +548,7 @@ function setRoute(w: World, ctx: Ctx, route: number, by: 'sand' | 'crane' | 'bos
 
 function startWave(w: World, ctx: Ctx, bonus: number) {
   const idx = w.wave.started;
-  const S = ctx.level.shift, G = ctx.level.wind, D = ctx.rules.difficulty[w.diff], up = (ctx.rules.elite as Record<string, Record<string, string>>)[ctx.level.chapter ?? 1] ?? {};
+  const S = ctx.level.shift, G = ctx.level.wind, D = diffOf(ctx.level, w.diff), up = (ctx.rules.elite as Record<string, Record<string, string>>)[ctx.level.chapter ?? 1] ?? {};
   if (S) {
     const n = ctx.paths.length, r = Math.floor(idx / S.every) % n;
     if (idx > 0) setRoute(w, ctx, r, 'sand');
@@ -512,6 +556,17 @@ function startWave(w: World, ctx: Ctx, bonus: number) {
     if (nx !== r && idx + 1 < ctx.level.waves.length) w.events.push({ k: 'routeWarn', route: nx });
   }
   if (G) { const d = Math.floor(idx / G.every) % 2 ? -1 : 1; if (d !== w.map.wind || idx === 0) { w.map.wind = d; w.events.push({ k: 'wind', dir: d }); } }
+  const T = ctx.level.stages, RN = ctx.level.rain, RL = ctx.level.rail;
+  if (T) {
+    while (T[w.map.stage] && idx + 1 >= T[w.map.stage].wave) { w.map.stage++; w.events.push({ k: 'stage', i: w.map.stage - 1 }); }
+    if (T[w.map.stage] && idx + 2 >= T[w.map.stage].wave) w.events.push({ k: 'stageWarn', i: w.map.stage });
+  }
+  if (RN) {
+    const on = Math.floor(idx / RN.every) % 2 === 1, next = Math.floor((idx + 1) / RN.every) % 2 === 1;
+    if (on !== w.map.rain) { w.map.rain = on; w.events.push({ k: 'rain', on }); }
+    if (next !== on && idx + 1 < ctx.level.waves.length) w.events.push({ k: 'rainWarn', on: next });
+  }
+  if (RL && idx === 0) w.map.railAt = w.time + RL.first;
   const every = ctx.level.bargeEvery ?? 0;
   if (every > 0) {
     const bargeSlot = ctx.slotAlt.findIndex(a => a);
@@ -564,6 +619,8 @@ export function step(w: World, ctx: Ctx) {
   updateSoldiers(w, ctx, dt);
   updateParas(w, ctx, dt);
   updateTurbine(w, ctx);
+  updateRail(w, ctx);
+  updateAid(w, ctx);
   if (w.map.spores.length) w.map.spores = w.map.spores.filter(s => s.until > w.time);
   updateSight(w, ctx);
   updateEnemies(w, ctx, dt);
@@ -589,7 +646,7 @@ function updateWaves(w: World, ctx: Ctx) {
     spawn(w, ctx, s.type, path, 0, lane, hp);
   }
   if (wv.phase === 'running' && wv.spawns.length === 0) {
-    w.gold += Math.round(ctx.level.waveBonus * ctx.rules.difficulty[w.diff].gold);
+    w.gold += Math.round(ctx.level.waveBonus * diffOf(ctx.level, w.diff).gold);
     if (wv.started >= ctx.level.waves.length) wv.phase = 'finished';
     else { wv.phase = 'countdown'; wv.countdown = ctx.rules.nextWaveDelay; }
   } else if (wv.phase === 'countdown') {
@@ -599,12 +656,14 @@ function updateWaves(w: World, ctx: Ctx) {
 }
 
 function spawn(w: World, ctx: Ctx, type: string, path: number, dist: number, lane: number, hp: number) {
+  // Đoàn tàu: đầu tàu kéo theo các toa, mỗi toa là một con riêng
+  if (ctx.enemies[type].tail) { lane = 0; ctx.enemies[type].tail!.forEach((c, i) => spawn(w, ctx, c, path, dist - (i + 1) * ctx.enemies[type].gap!, 0, ctx.enemies[c].hp * w.hpMult)); }
   const def = ctx.enemies[type], p = ctx.paths[path].at(dist);
   w.enemies.push({
     id: w.nextId++, type, hp, maxHp: hp, shield: def.shield ?? 0, maxShield: def.shield ?? 0, path, dist, lane,
     x: p.x + p.nx * lane, y: p.y + p.ny * lane, px: p.x, py: p.y,
     slowUntil: 0, slowPct: 0, stunUntil: 0, blockedBy: 0, atkTimer: 0, flash: 0, reactAt: -99, crackUntil: 0, burnUntil: 0, burnDps: 0, freezeUntil: 0, freezeAt: -99, brittle: 0, next: w.time + 2,
-    ...(def.boss ? { boss: { nextReap: w.time + 8, reapAt: 0, nextSalt: w.time + 12, jammedUntil: 0, openUntil: 0, nextToss: w.time + 16 } } : {}),
+    ...(def.boss ? { boss: { nextReap: w.time + 8, reapAt: 0, nextSalt: w.time + 12, jammedUntil: 0, openUntil: 0, nextToss: w.time + 16, phase: 0 } } : {}),
   });
 }
 
@@ -623,7 +682,7 @@ function updateSight(w: World, ctx: Ctx) {
 function findMeleeTarget(w: World, ctx: Ctx, cx: number, cy: number, radius: number, selfId: number, air = false): Enemy | undefined {
   let free: Enemy | undefined, freeD = Infinity, busy: Enemy | undefined, busyD = Infinity;
   for (const e of w.enemies) {
-    if (e.hp <= 0 || (ctx.enemies[e.type].flying && !air)) continue;
+    if (e.hp <= 0 || hacked(w, e) || (ctx.enemies[e.type].flying && !air)) continue;
     const d = Math.hypot(e.x - cx, e.y - cy);
     if (d > radius) continue;
     if (e.blockedBy === 0 || e.blockedBy === selfId) { if (d < freeD) { free = e; freeD = d; } }
@@ -647,7 +706,7 @@ function meleeUnit(w: World, ctx: Ctx, s: Soldier, home: { x: number; y: number 
   if (tgt && Math.hypot(tgt.x - home.x, tgt.y - home.y) > engage * 1.6) { if (tgt.blockedBy === s.id) tgt.blockedBy = 0; tgt = undefined; }
   if (!tgt) {
     tgt = findMeleeTarget(w, ctx, home.x, home.y, engage, s.id, air);
-    if (tgt && tgt.blockedBy === 0) tgt.blockedBy = s.id;
+    if (tgt && tgt.blockedBy === 0 && !ctx.enemies[tgt.type].plough) tgt.blockedBy = s.id;
   }
   s.target = tgt ? tgt.id : 0;
   if (tgt) {
@@ -723,7 +782,7 @@ function updateHeroes(w: World, ctx: Ctx, dt: number) {
     if (tgt && Math.hypot(tgt.x - h.ax, tgt.y - h.ay) > m.engageRadius * 1.6 && def.attack === 'melee') { if (tgt.blockedBy === h.id) tgt.blockedBy = 0; tgt = undefined; }
     if (!tgt && !def.flies) {
       tgt = findMeleeTarget(w, ctx, h.ax, h.ay, m.engageRadius + 4, h.id);
-      if (tgt && tgt.blockedBy === 0) tgt.blockedBy = h.id;
+      if (tgt && tgt.blockedBy === 0 && !ctx.enemies[tgt.type].plough) tgt.blockedBy = h.id;
     }
     if (def.attack === 'ranged') {
       // Ưu tiên địch đang đánh mình, nếu không thì địch đi xa nhất trong tầm.
@@ -744,7 +803,7 @@ function updateHeroes(w: World, ctx: Ctx, dt: number) {
         h.cooldown = def.interval / (1 + (K && w.time - h.stillAt >= K.steady.after ? K.steady.haste : 0) + (burst ? K!.burst.haste : 0));
         h.facing = shoot.x >= h.x ? 1 : -1;
         w.events.push({ k: 'heroShot', hero: h.id, x: h.x, y: h.y, tx: shoot.x, ty: shoot.y, target: shoot.id });
-        if (def.chill) chill(w, shoot, def.chill.pct, def.chill.seconds);
+        if (def.chill) chill(w, ctx, shoot, def.chill.pct, def.chill.seconds);
         hurtEnemy(w, ctx, shoot, def.damage, def.group, false, false);
         if (K) {
           burn(w, shoot, K.burn.dps * (1 + ctx.mods.heroSkill), K.burn.seconds);
@@ -765,6 +824,7 @@ function updateHeroes(w: World, ctx: Ctx, dt: number) {
           h.cooldown = def.interval;
           w.events.push({ k: 'heroHit', hero: h.id, target: tgt.id });
           hurtEnemy(w, ctx, tgt, def.damage, def.group, false, false);
+          if (def.kit?.sear) burn(w, tgt, def.kit.sear.dps * (1 + ctx.mods.heroSkill), def.kit.sear.seconds);
         }
       } else moveToward(h, h.ax, h.ay, def.speed * dt);
     }
@@ -781,13 +841,13 @@ function heroKit(w: World, ctx: Ctx, h: Hero) {
     for (const e of w.enemies) if (e.hp > 0 && !hidden(w, ctx, e) && groundDist(ctx, e.x - h.x, e.y - h.y) <= r && pick(e) > best) { best = pick(e); hit = e; }
     return hit;
   };
-  if (K.frostSkin) for (const e of w.enemies) if (e.blockedBy === h.id) chill(w, e, K.frostSkin, 0.5);
+  if (K.frostSkin) for (const e of w.enemies) if (e.blockedBy === h.id) chill(w, ctx, e, K.frostSkin, 0.5);
   if (K.snow && w.time >= h.grenadeAt) {
     const t = near(def.range + 20, e => w.enemies.reduce((n, o) => n + (Math.hypot(o.x - e.x, o.y - e.y) <= K.snow!.radius ? 1 : 0), 0));
     if (t) {
       const { x, y } = t; h.grenadeAt = w.time + K.snow.every;
       w.events.push({ k: 'snow', hero: h.id, x, y, r: K.snow.radius });
-      for (const e of [...w.enemies]) if (inRange(ctx, e, x, y, K.snow.radius, true)) { chill(w, e, 0.45, K.snow.seconds); hurtEnemy(w, ctx, e, K.snow.damage * k, 'cold', true, false); }
+      for (const e of [...w.enemies]) if (inRange(ctx, e, x, y, K.snow.radius, true)) { chill(w, ctx, e, 0.45, K.snow.seconds); hurtEnemy(w, ctx, e, K.snow.damage * k, 'cold', true, false); }
     }
   }
   if (K.mend && w.time >= h.burstAt) {
@@ -815,6 +875,49 @@ function heroKit(w: World, ctx: Ctx, h: Hero) {
   if (K.bark && w.time >= h.burstAt) {
     const list = w.enemies.filter(e => e.hp > 0 && !e.boss && groundDist(ctx, e.x - h.x, e.y - h.y) <= K.bark!.radius);
     if (list.length > 1) { h.burstAt = w.time + K.bark.every; for (const e of list) e.stunUntil = Math.max(e.stunUntil, w.time + K.bark.stun); w.events.push({ k: 'bark', x: h.x, y: h.y, r: K.bark.radius }); }
+  }
+  // Quang: Chém Vòng, Lướt Chém
+  if (K.whirl && w.time >= h.grenadeAt) {
+    const list = w.enemies.filter(e => e.hp > 0 && !ctx.enemies[e.type].flying && !hacked(w, e) && Math.hypot(e.x - h.x, e.y - h.y) <= K.whirl!.radius);
+    if (list.length > 1 || list.some(e => e.boss)) { h.grenadeAt = w.time + K.whirl.every; w.events.push({ k: 'whirl', hero: h.id, x: h.x, y: h.y, r: K.whirl.radius }); for (const e of list) hurtEnemy(w, ctx, e, K.whirl.damage * k, def.group, true, false); }
+  }
+  if (K.dash && !h.moving && w.time >= h.burstAt) {
+    const t = near(K.dash.dist, e => (ctx.enemies[e.type].flying ? -1e6 : 0) + Math.hypot(e.x - h.x, e.y - h.y));
+    if (t && !ctx.enemies[t.type].flying) {
+      h.burstAt = w.time + K.dash.every;
+      const { x, y } = h, tx = t.x, ty = t.y; h.facing = tx >= x ? 1 : -1;
+      w.events.push({ k: 'slash', hero: h.id, x, y, tx, ty, big: false });
+      slashLine(w, ctx, x, y, tx, ty, 20, K.dash.damage * k);
+      h.x = tx - 10 * h.facing; h.y = ty;
+    }
+  }
+  // Chập: Trụ Mini, Sửa Nóng, Hack, Nam Châm
+  if (K.turret && w.time >= h.grenadeAt && w.enemies.some(e => e.hp > 0 && !hacked(w, e) && groundDist(ctx, e.x - h.x, e.y - h.y) <= K.turret!.range + 30)) {
+    h.grenadeAt = w.time + K.turret.every; const x = h.x + 24 * h.facing, y = h.y + 6;
+    zone(w, { kind: 'mini', x, y, r: K.turret.range, dps: K.turret.damage * k, until: w.time + K.turret.seconds, a: w.time + 0.4 });
+    w.events.push({ k: 'mini', x, y });
+  }
+  if (K.fix && w.time >= h.burstAt) {
+    const t = w.towers.find(t => (w.time < t.blindUntil || spored(w, t.slot)) && groundDist(ctx, slotPos(w, ctx, t.slot).x - h.x, slotPos(w, ctx, t.slot).y - h.y) <= K.fix!.radius);
+    if (t) { h.burstAt = w.time + K.fix.every; t.blindUntil = 0; w.map.spores = w.map.spores.filter(s => s.slot !== t.slot); w.events.push({ k: 'fix', slot: t.slot }); }
+  }
+  if (K.hack && w.time >= (h.hackAt ?? 0)) {
+    const t = near(K.hack.radius, e => (e.boss || ctx.enemies[e.type].bio || ctx.enemies[e.type].flying ? -1e6 : 0) + e.hp);
+    if (t && !t.boss && !ctx.enemies[t.type].bio && !ctx.enemies[t.type].flying) {
+      h.hackAt = w.time + K.hack.every; t.hackUntil = w.time + K.hack.seconds;
+      releaseBlockedBy(w, t); t.blockedBy = 0;
+      w.events.push({ k: 'hack', id: t.id, x: t.x, y: t.y, seconds: K.hack.seconds });
+    }
+  }
+  if (K.magnet) for (const e of w.enemies) if (e.hp > 0 && !e.boss && !ctx.enemies[e.type].bio && groundDist(ctx, e.x - h.x, e.y - h.y) <= K.magnet.radius) { e.dragPct = w.time < (e.dragUntil ?? 0) ? Math.max(e.dragPct ?? 0, K.magnet.slow) : K.magnet.slow; e.dragUntil = Math.max(e.dragUntil ?? 0, w.time + 0.2); }
+}
+/** Một nhát chém thẳng: đau mọi địch bộ và địch bay nằm sát đoạn thẳng. */
+function slashLine(w: World, ctx: Ctx, x: number, y: number, tx: number, ty: number, half: number, dmg: number) {
+  const L = Math.hypot(tx - x, ty - y) || 1, dx = (tx - x) / L, dy = (ty - y) / L;
+  for (const e of [...w.enemies]) {
+    if (e.hp <= 0 || hacked(w, e)) continue;
+    const u = (e.x - x) * dx + (e.y - y) * dy;
+    if (u > -half && u < L + half && Math.abs((e.x - x) * dy - (e.y - y) * dx) <= half) hurtEnemy(w, ctx, e, dmg, 'laser', true, false);
   }
 }
 
@@ -852,9 +955,62 @@ function updateTurbine(w: World, ctx: Ctx) {
   }
 }
 
+/** Tàu không người lái chạy ngang đường: ai đứng trên ray đều dính, ta lẫn địch. */
+function updateRail(w: World, ctx: Ctx) {
+  const R = ctx.level.rail, at = w.map.railAt;
+  if (!R || !at) return;
+  const now = (t: number) => w.time >= t - ctx.dt / 2 && w.time < t + ctx.dt / 2; // nửa nhịp hai bên: sai số cộng dồn không làm báo hai lần
+  if (now(at - R.warn)) w.events.push({ k: 'railWarn', seconds: R.warn });
+  if (now(at)) w.events.push({ k: 'rail' });
+  if (w.time < at + 0.4) return;
+  w.map.railAt = at + R.every;
+  const [x, y] = R.from, [tx, ty] = R.to, L = Math.hypot(tx - x, ty - y), dx = (tx - x) / L, dy = (ty - y) / L;
+  const on = (o: { x: number; y: number }) => Math.abs((o.x - x) * dy - (o.y - y) * dx) <= R.half;
+  for (const e of [...w.enemies]) if (e.hp > 0 && !ctx.enemies[e.type].flying && on(e)) hurtEnemy(w, ctx, e, R.damage, 'physical', true, false);
+  for (const t of w.towers) for (const s of t.soldiers) if (s.respawnAt === 0 && on(s)) hurtAlly(w, ctx, { obj: s, kind: 'soldier', owner: t }, 9999);
+  for (const p of w.paras) if (p.hp > 0 && w.time >= p.activeAt && on(p)) hurtAlly(w, ctx, { obj: p, kind: 'para' }, 9999);
+  for (const h of w.heroes) if (h.respawnAt === 0 && !ctx.heroes[h.type].flies && on(h)) hurtAlly(w, ctx, { obj: h, kind: 'hero' }, R.heroDamage);
+}
+
+/** Viện binh của các vùng đã giữ được, tới lần lượt khi Tổng Quản vào giai đoạn cuối. */
+function updateAid(w: World, ctx: Ctx) {
+  while (w.map.aid.length && w.time >= w.map.aid[0].at) {
+    const { chapter } = w.map.aid.shift()!, A = ctx.rules.aid, b = w.enemies.find(e => e.boss && e.hp > 0);
+    const x = b?.x ?? ctx.level.world.width / 2, y = b?.y ?? ctx.level.world.height / 2;
+    w.events.push({ k: 'aid', chapter, x, y });
+    if (chapter === 1 && b) for (let i = 0; i < A.soldiers; i++) {
+      const p = ctx.paths[b.path].at(b.dist + 46 + Math.floor(i / 2) * 26), side = i % 2 ? 9 : -9, hx = p.x + p.nx * side, hy = p.y + p.ny * side;
+      w.paras.push({ id: w.nextId++, hp: A.soldierHp, maxHp: A.soldierHp, x: hx, y: hy, px: hx, py: hy, target: 0, respawnAt: 0, slotIdx: i, hx, hy, activeAt: w.time + 0.6, expiresAt: w.time + A.soldierSeconds });
+    } else if (chapter === 2) {
+      w.heroes.forEach((h, i) => { if (h.respawnAt > 0) { const s = ctx.heroStarts[i]; h.respawnAt = 0; h.x = h.px = h.ax = s.x; h.y = h.py = h.ay = s.y; h.moving = false; h.target = 0; } h.hp = h.maxHp; h.ultAt = Math.min(h.ultAt, w.time); });
+      for (const t of w.towers) for (const s of t.soldiers) if (s.respawnAt === 0) s.hp = s.maxHp;
+    } else if (chapter === 3) blast(w, ctx, x, y, A.shellRadius, A.shellDamage);
+    else if (chapter === 4) for (const e of w.enemies) { if (e.boss) chill(w, ctx, e, 0.5, A.freeze + 1); else freeze(w, ctx, e, A.freeze, 0); }
+  }
+}
+
+/** Tổng Quản: tụt mốc máu thì đổi giai đoạn, mỗi giai đoạn gọi một kiểu quân. */
+function updatePhases(w: World, ctx: Ctx, e: Enemy) {
+  const P = ctx.enemies[e.type].phases!, b = e.boss!, cur = b.phase ?? 0, nx = P[cur + 1];
+  if (nx && e.hp <= e.maxHp * nx.at) {
+    b.phase = cur + 1; b.nextToss = w.time + 3; e.stunUntil = Math.max(e.stunUntil, w.time + 2.5);
+    e.shield = e.maxShield = nx.shield ?? 0;
+    w.events.push({ k: 'phase', id: e.id, phase: b.phase });
+    if (!P[cur + 2]) w.map.aid = [...w.aid].sort((a, b) => a - b).map((chapter, i) => ({ at: w.time + 3 + i * ctx.rules.aid.gap, chapter }));
+    return;
+  }
+  const C = P[cur].call;
+  if (C && w.time >= (b.nextToss ?? 0)) {
+    b.nextToss = w.time + C.every;
+    for (const g of C.groups) for (let i = 0; i < g.count; i++) w.wave.spawns.push({ at: w.time + i * (g.interval ?? ctx.enemies[g.enemy].spacing), type: g.enemy, path: g.path });
+    w.wave.spawns.sort((a, b) => a.at - b.at);
+  }
+}
+
 /** Máy Gặt Muối: lấy đà rồi gặt sạch lính quanh mình (chạm kịp thì kẹt lưỡi), thỉnh thoảng phun muối che mắt tháp. */
 function updateBoss(w: World, ctx: Ctx, e: Enemy) {
   const def = ctx.enemies[e.type], b = e.boss!;
+  if (def.phases) updatePhases(w, ctx, e);
   if (def.reap) return updateReaper(w, ctx, e);
   if (def.spore && w.time >= b.nextSalt) {
     // Mẹ Nấm: càng yếu càng phủ nhiều ô
@@ -931,8 +1087,11 @@ function updateEnemies(w: World, ctx: Ctx, dt: number) {
   for (const e of w.enemies) {
     if (e.hp <= 0) continue;
     const def = ctx.enemies[e.type];
-    if (def.regen && w.time >= e.slowUntil) e.hp = Math.min(e.maxHp, e.hp + def.regen * (e.blockedBy ? 0.5 : 1) * dt);
+    const D = defenceOf(ctx, e);
+    if (D.regen && w.time >= e.slowUntil) e.hp = Math.min(e.maxHp, e.hp + D.regen * (e.blockedBy ? 0.5 : 1) * dt);
     const mute = w.time < (e.muteUntil ?? 0);
+    if (D.shieldRegen && e.shield > 0 && !mute) e.shield = Math.min(e.maxShield ?? 0, e.shield + D.shieldRegen * dt);
+    if (hacked(w, e)) { hackedMove(w, ctx, e, dt); continue; }
     if (def.ward && !mute && w.time >= (e.next ?? 0)) {
       e.next = w.time + def.ward.every;
       w.events.push({ k: 'ward', x: e.x, y: e.y, r: def.ward.radius });
@@ -944,7 +1103,23 @@ function updateEnemies(w: World, ctx: Ctx, dt: number) {
       e.dist = Math.min(ctx.paths[e.path].length - 1, e.dist + def.leap.dist);
       w.events.push({ k: 'leap', id: e.id });
     }
-    if (def.heal && !mute) for (const o of w.enemies) if (o !== e && o.hp > 0 && o.hp < o.maxHp && !ctx.enemies[o.type].boss && Math.hypot(o.x - e.x, o.y - e.y) <= def.heal.radius) o.hp = Math.min(o.maxHp, o.hp + def.heal.perSecond * dt);
+    if (def.heal && !mute) for (const o of w.enemies) if (o !== e && o.hp > 0 && o.hp < o.maxHp && (def.heal.boss || !ctx.enemies[o.type].boss) && Math.hypot(o.x - e.x, o.y - e.y) <= def.heal.radius) o.hp = Math.min(o.maxHp, o.hp + def.heal.perSecond * dt);
+    if (def.blackout && !mute && w.time >= (e.next ?? 0) && w.time >= e.stunUntil) {
+      const B = def.blackout; let hit: Tower | undefined, best = Infinity;
+      for (const t of w.towers) if (w.time >= t.blindUntil && w.time >= t.activeAt) { const s = slotPos(w, ctx, t.slot), d = groundDist(ctx, s.x - e.x, s.y - e.y); if (d <= B.radius && d < best) { best = d; hit = t; } }
+      if (hit) { e.next = w.time + B.every; hit.blindUntil = w.time + B.seconds; w.events.push({ k: 'blackout', id: e.id, slot: hit.slot, seconds: B.seconds }); }
+    }
+    if (def.gun && !mute && w.time >= e.atkTimer && w.time >= e.stunUntil) {
+      // pháo của xe tăng và toa pháo: bắn vào người phe ta gần nhất
+      const G = def.gun; let hit: { x: number; y: number } | undefined, best = G.range;
+      const see = (o: { x: number; y: number }) => { const d = groundDist(ctx, o.x - e.x, o.y - e.y); if (d <= best) { best = d; hit = o; } };
+      for (const t of w.towers) for (const s of t.soldiers) if (s.respawnAt === 0) see(s);
+      for (const p of w.paras) if (p.hp > 0 && w.time >= p.activeAt) see(p);
+      for (const h of w.heroes) if (h.respawnAt === 0 && !ctx.heroes[h.type].flies) see(h);
+      if (hit) { e.atkTimer = w.time + G.every; const { x, y } = hit as { x: number; y: number }; w.events.push({ k: 'gun', id: e.id, x: e.x, y: e.y, tx: x, ty: y, r: G.radius }); dazeAllies(w, ctx, x, y, G.radius, G.damage, G.daze); }
+    }
+    if (def.plough) for (const t of w.towers) for (const s of t.soldiers) if (s.respawnAt === 0 && Math.hypot(s.x - e.x, s.y - e.y) < 26) hurtAlly(w, ctx, { obj: s, kind: 'soldier', owner: t }, def.dps * dt);
+    if (def.plough) { for (const p of w.paras) if (p.hp > 0 && Math.hypot(p.x - e.x, p.y - e.y) < 26) hurtAlly(w, ctx, { obj: p, kind: 'para' }, def.dps * dt); for (const h of w.heroes) if (h.respawnAt === 0 && !ctx.heroes[h.type].flies && Math.hypot(h.x - e.x, h.y - e.y) < 26) hurtAlly(w, ctx, { obj: h, kind: 'hero' }, def.dps * dt); }
     if (e.boss) updateBoss(w, ctx, e);
     if (w.time < e.burnUntil) { hurtEnemy(w, ctx, e, e.burnDps * dt, 'control', false, false); if (e.hp <= 0) continue; }
     const path = ctx.paths[e.path];
@@ -954,17 +1129,27 @@ function updateEnemies(w: World, ctx: Ctx, dt: number) {
       else {
         // Đứng lại và đánh khi kẻ chặn đã tới sát.
         if (Math.hypot(b.obj.x - e.x, b.obj.y - e.y) <= ctx.rules.melee.reach + 6) {
-          if (w.time >= e.stunUntil) hurtAlly(w, ctx, b, def.dps * dt);
+          if (w.time >= e.stunUntil) {
+            hurtAlly(w, ctx, b, def.dps * dt);
+            const back = b.kind === 'hero' ? ctx.heroes[(b.obj as Hero).type].kit?.riposte : 0;
+            if (back) { hurtEnemy(w, ctx, e, back * dt * (1 + ctx.mods.heroSkill), 'laser', false, false); if (e.hp <= 0) continue; }
+          }
         }
         continue;
       }
     }
     if (w.time < e.stunUntil || w.time < (e.boss?.openUntil ?? 0)) continue;
-    const slow = paceOf(w, ctx, e);
+    // toa tàu bám theo toa sống ngay trước nó
+    const ahead = def.car ? w.enemies.reduce<Enemy | undefined>((a, o) => { const c = ctx.enemies[o.type].car; return o.hp > 0 && c && c < def.car! && (!a || c > ctx.enemies[a.type].car!) ? o : a; }, undefined) : undefined;
+    const slow = ahead ? Math.min(3, Math.max(0, ahead.dist - def.gap! - e.dist) / (def.speed * dt)) : paceOf(w, ctx, e);
     // vách năng lượng của An: địch bộ đứng khựng trước vách, boss thì ì ạch đẩy qua
     const wall = !def.flying && w.zones.find(z => z.kind === 'wall' && z.path === e.path && e.dist < z.a && e.dist > z.a - 20 - def.size * 0.6);
     if (wall && !e.boss) continue;
+    const was = e.dist;
     e.dist += def.speed * slow * (wall ? 0.3 : 1) * dt;
+    // hẻm tắt: không ai đứng ở miệng hẻm thì địch bộ chui vào
+    const A = ctx.level.alley;
+    if (A && e.path === 0 && !def.flying && !e.boss && was < A.fork && e.dist >= A.fork && !alleyHeld(w, ctx)) { e.path = 1; w.events.push({ k: 'sneak', id: e.id }); }
     if (e.dist >= path.length) {
       w.lives -= def.lives;
       w.stats.leaked++;
@@ -978,11 +1163,30 @@ function updateEnemies(w: World, ctx: Ctx, dt: number) {
   }
 }
 
-/** Hệ số tốc độ lúc này: lạnh, đất nứt, dốc, gió. */
+/** Có người của mình đứng bịt miệng hẻm không. */
+export function alleyHeld(w: World, ctx: Ctx) {
+  const A = ctx.level.alley; if (!A) return false;
+  const near = (o: { x: number; y: number }) => groundDist(ctx, o.x - A.x, o.y - A.y) <= A.r;
+  return w.towers.some(t => t.soldiers.some(s => s.respawnAt === 0 && near(s))) || w.paras.some(p => p.hp > 0 && w.time >= p.activeAt && near(p)) || w.heroes.some(h => h.respawnAt === 0 && !ctx.heroes[h.type].flies && near(h));
+}
+/** Robot bị Chập hack: quay ngược đường, gặp đồng bọn thì đánh. */
+function hackedMove(w: World, ctx: Ctx, e: Enemy, dt: number) {
+  const def = ctx.enemies[e.type]; let foe: Enemy | undefined, best = 34;
+  for (const o of w.enemies) if (o !== e && o.hp > 0 && !hacked(w, o) && !ctx.enemies[o.type].flying) { const d = Math.hypot(o.x - e.x, o.y - e.y); if (d < best) { best = d; foe = o; } }
+  if (foe) { hurtEnemy(w, ctx, foe, (def.dps * 1.5 + e.maxHp * 0.06) * dt, 'physical', false, false); if (!foe.boss) { foe.dragUntil = w.time + 0.3; foe.dragPct = Math.max(foe.dragPct ?? 0, 0.6); } return; }
+  e.dist = Math.max(70, e.dist - Math.max(26, def.speed * 0.8) * dt);
+  const p = ctx.paths[e.path].at(e.dist); e.x = p.x + p.nx * e.lane; e.y = p.y + p.ny * e.lane;
+}
+
+/** Hệ số tốc độ lúc này: lạnh, đất nứt, dốc, gió, dáng đi riêng của loài. */
 function paceOf(w: World, ctx: Ctx, e: Enemy) {
   let k = w.time < e.slowUntil ? 1 - e.slowPct : 1;
   if (w.time < (e.dragUntil ?? 0)) k *= 1 - (e.dragPct ?? 0);
-  if (ctx.enemies[e.type].flying) { if (ctx.level.wind) k *= 1 + ctx.level.wind.speed * w.map.wind; }
+  const def = ctx.enemies[e.type];
+  if (def.gait) { const G = def.gait; if ((w.time + e.id * 0.61) % (G.on + G.off) >= G.on) k *= G.k; }
+  if (def.rage && e.hp < e.maxHp * def.rage.below) k *= def.rage.k;
+  if (def.surface && !hidden(w, ctx, e)) k *= def.surface;
+  if (def.flying) { if (ctx.level.wind) k *= 1 + ctx.level.wind.speed * w.map.wind; }
   else for (const s of ctx.level.slopes ?? []) if (s.path === e.path && e.dist >= s.from && e.dist < s.to) k *= s.mult;
   return k;
 }
@@ -1007,7 +1211,7 @@ function updateTowers(w: World, ctx: Ctx, dt: number) {
   for (const t of w.towers) {
     const def = ctx.towers[t.type];
     if (!def.projectile || w.time < t.activeAt || w.time < t.blindUntil || spored(w, t.slot)) continue;
-    const base = towerStats(ctx, t), night = nightMult(w, ctx, t.slot), ch = chargeOf(w, ctx, t);
+    const base = towerStats(ctx, t), night = rangeMult(w, ctx, t.slot, t.type), ch = chargeOf(w, ctx, t);
     const st = night === 1 && !ch.dmg ? base : { ...base, range: base.range * night, damage: base.damage * (1 + ch.dmg), netDps: base.netDps * (1 + ch.dmg) };
     t.cooldown -= dt * (1 + ch.haste);
     if (st.shot === 'net') {
@@ -1041,15 +1245,15 @@ function updateTowers(w: World, ctx: Ctx, dt: number) {
     else if (st.shot === 'chain') fireChain(w, ctx, st, t, s, tgt, dmg);
     else if (st.shot === 'aura') {
       w.events.push({ k: 'aura', tower: t.id });
-      for (const e of w.enemies) if (inTowerRange(ctx, e, s.x, s.y, st.range, true)) { chill(w, e, st.slowPct, st.interval + 0.25); hurtEnemy(w, ctx, e, dmg, st.group, false, false); }
+      for (const e of w.enemies) if (inTowerRange(ctx, e, s.x, s.y, st.range, true)) { chill(w, ctx, e, st.slowPct, st.interval + 0.25); hurtEnemy(w, ctx, e, dmg, st.group, false, false); }
     } else if (st.shot === 'cone') {
       w.events.push({ k: 'cone', tower: t.id, tx: tgt.x, ty: tgt.y, target: tgt.id });
       for (const e of w.enemies) {
         if (!inTowerRange(ctx, e, s.x, s.y, st.range, true)) continue;
         const d = Math.atan2(e.y - s.y, e.x - s.x) - t.aim;
         if (e !== tgt && Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.42) continue;
-        chill(w, e, st.slowPct, st.slowSeconds);
-        if (!e.boss && w.time - e.freezeAt >= 8) freeze(w, e, st.freeze, st.brittle);
+        chill(w, ctx, e, st.slowPct, st.slowSeconds);
+        if (!e.boss && w.time - e.freezeAt >= 8) freeze(w, ctx, e, st.freeze, st.brittle);
         hurtEnemy(w, ctx, e, dmg, st.group, true, false);
       }
     } else if (st.shot === 'hitscan') {
@@ -1086,9 +1290,9 @@ function fireWave(w: World, ctx: Ctx, st: TowerStats, t: Tower, s: { x: number; 
 /** Tesla: sét nhảy từ con này sang con gần nhất chưa bị đánh. */
 function fireChain(w: World, ctx: Ctx, st: TowerStats, t: Tower, s: { x: number; y: number }, tgt: Enemy, dmg: number) {
   const list = [tgt], K = [1, 0.7, 0.5];
-  while (list.length < st.jumps) {
+  while (list.length < st.jumps + (w.map.rain ? ctx.level.rain!.jumps : 0)) {
     const a = list[list.length - 1]; let next: Enemy | undefined, nd = 90;
-    for (const e of w.enemies) { if (e.hp <= 0 || list.includes(e)) continue; const d = Math.hypot(e.x - a.x, e.y - a.y); if (d < nd) { nd = d; next = e; } }
+    for (const e of w.enemies) { if (e.hp <= 0 || list.includes(e) || hacked(w, e)) continue; const d = Math.hypot(e.x - a.x, e.y - a.y); if (d < nd) { nd = d; next = e; } }
     if (!next) break;
     list.push(next);
   }
@@ -1145,12 +1349,14 @@ function bombRound(w: World, ctx: Ctx, st: TowerStats, t: Tower) {
   t.run = last ? null : { round: run.round + 1, at: w.time + (run.round ? BOMB_GAP : st.flight * 0.75) };
 }
 
-function chill(w: World, e: Enemy, pct: number, seconds: number) {
+function chill(w: World, ctx: Ctx, e: Enemy, pct: number, seconds: number) {
+  if (ctx.enemies[e.type].coldproof || hacked(w, e)) return;
   e.slowPct = Math.max(w.time < e.slowUntil ? e.slowPct : 0, pct); e.slowUntil = Math.max(e.slowUntil, w.time + seconds);
 }
-function freeze(w: World, e: Enemy, seconds: number, brittle: number) {
+function freeze(w: World, ctx: Ctx, e: Enemy, seconds: number, brittle: number) {
+  if (ctx.enemies[e.type].coldproof || hacked(w, e)) return;
   e.freezeAt = w.time; e.freezeUntil = w.time + seconds; e.brittle = brittle;
-  e.stunUntil = Math.max(e.stunUntil, w.time + seconds); chill(w, e, 0.35, seconds);
+  e.stunUntil = Math.max(e.stunUntil, w.time + seconds); chill(w, ctx, e, 0.35, seconds);
 }
 function burn(w: World, e: Enemy, dps: number, seconds: number) {
   e.burnDps = Math.max(w.time < e.burnUntil ? e.burnDps : 0, dps); e.burnUntil = w.time + seconds;
@@ -1170,9 +1376,19 @@ function castUlt(w: World, ctx: Ctx, id: number, x: number, y: number): CmdResul
   const h = w.heroes.find(h => h.id === id), U = h && ctx.heroes[h.type].ult;
   if (!h || !U || !ctx.level.ults) return { ok: false, reason: 'Hero này chưa có tuyệt chiêu' };
   if (w.time < h.ultAt) return { ok: false, reason: `${U.name} còn ${Math.ceil(h.ultAt - w.time)} giây` };
-  const n = nearestOnPaths(ctx, x, y), k = 1 + ctx.mods.heroSkill, free = U.kind === 'zero' || U.kind === 'storm' || U.kind === 'pack';
+  if (U.kind === 'line') {
+    if (h.respawnAt > 0) return { ok: false, reason: 'Hero đang hồi sức' };
+    const d = Math.hypot(x - h.x, y - h.y); if (d < 12) return { ok: false, reason: 'Chọn hướng chém' };
+    const tx = h.x + (x - h.x) / d * U.half!, ty = h.y + (y - h.y) / d * U.half!;
+    h.facing = tx >= h.x ? 1 : -1; h.ultAt = w.time + ultCooldown(ctx, h.type); if (ctx.mods.ultHeal) h.hp = h.maxHp;
+    w.events.push({ k: 'ult', hero: h.id, kind: 'line', x: h.x, y: h.y }, { k: 'slash', hero: h.id, x: h.x, y: h.y, tx, ty, big: true });
+    slashLine(w, ctx, h.x, h.y, tx, ty, U.radius!, U.damage! * (1 + ctx.mods.heroSkill));
+    return { ok: true };
+  }
+  const n = nearestOnPaths(ctx, x, y), k = 1 + ctx.mods.heroSkill, free = U.kind === 'zero' || U.kind === 'storm' || U.kind === 'pack' || U.kind === 'over';
   if (free) {
-    if (U.kind === 'zero') for (const e of w.enemies) { if (e.boss) chill(w, e, 0.5, U.seconds + 1); else freeze(w, e, U.seconds, 0); }
+    if (U.kind === 'zero') for (const e of w.enemies) { if (e.boss) chill(w, ctx, e, 0.5, U.seconds + 1); else freeze(w, ctx, e, U.seconds, 0); }
+    else if (U.kind === 'over') zone(w, { kind: 'over', x: h.x, y: h.y, dps: U.haste!, until: w.time + U.seconds });
     else if (U.kind === 'storm') zone(w, { kind: 'storm', x: h.x, y: h.y, dps: U.damage! * k, b: U.strikes!, until: w.time + U.seconds });
     else for (let i = 0; i < U.dogs!; i++) {
       const pi = i % ctx.paths.length, p = ctx.paths[pi], from = w.time + i * 0.35;
@@ -1201,7 +1417,7 @@ function castUlt(w: World, ctx: Ctx, id: number, x: number, y: number): CmdResul
 function useItem(w: World, ctx: Ctx, id: string, x: number, y: number): CmdResult {
   const i = w.items.indexOf(id), I = ctx.rules.items;
   if (i < 0) return { ok: false, reason: 'Không mang vật phẩm này' };
-  if (id === 'bomlanh') for (const e of w.enemies) { if (e.boss) chill(w, e, 0.5, I.freezeSeconds); else freeze(w, e, I.freezeSeconds, 0); }
+  if (id === 'bomlanh') for (const e of w.enemies) { if (e.boss) chill(w, ctx, e, 0.5, I.freezeSeconds); else freeze(w, ctx, e, I.freezeSeconds, 0); }
   else if (id === 'cuuthuong') w.heroes.forEach((h, k) => {
     if (h.respawnAt > 0) { const s = ctx.heroStarts[k]; h.respawnAt = 0; h.x = h.px = h.ax = s.x; h.y = h.py = h.ay = s.y; h.moving = false; h.target = 0; }
     h.hp = h.maxHp;
@@ -1230,6 +1446,13 @@ function updateZones(w: World, ctx: Ctx, dt: number) {
         w.events.push({ k: 'bolt', x: e.x, y: e.y, r: 24 });
         hurtEnemy(w, ctx, e, z.dps, 'electric', true, false);
       }
+    }
+    else if (z.kind === 'mini') {
+      if (w.time < z.a) continue;
+      let t: Enemy | undefined, best = Infinity;
+      for (const e of w.enemies) if (!hidden(w, ctx, e) && inTowerRange(ctx, e, z.x, z.y, z.r, true) && remaining(ctx, e) < best) { best = remaining(ctx, e); t = e; }
+      z.a = w.time + (t ? 0.5 : 0.15);
+      if (t) { w.events.push({ k: 'miniShot', x: z.x, y: z.y, tx: t.x, ty: t.y }); hurtEnemy(w, ctx, t, z.dps, 'electric', true, false); }
     }
     else if (z.kind === 'dog') {
       if (w.time < z.from) continue;
@@ -1309,7 +1532,7 @@ function updateProjectiles(w: World, ctx: Ctx, dt: number) {
     } else {
       const e = w.enemies.find(x => x.id === p.target && x.hp > 0);
       if (e) {
-        if (p.slowPct > 0) { chill(w, e, p.slowPct, p.slowSeconds); }
+        if (p.slowPct > 0) { chill(w, ctx, e, p.slowPct, p.slowSeconds); }
         hurtEnemy(w, ctx, e, p.damage, p.group, true, false);
       }
     }
@@ -1334,7 +1557,7 @@ export function computeDamage(ctx: Ctx, armor: number, insulated: boolean, shiel
 }
 
 function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGroup, flash: boolean, explosive: boolean, pierce = 0, plain = false) {
-  if (e.hp <= 0) return;
+  if (e.hp <= 0 || hacked(w, e)) return;
   if (w.time < e.freezeUntil) amount *= 1 + e.brittle;
   let react = false;
   const rest = ctx.rules.reactions.cooldown - ctx.mods.reactionQuick;
@@ -1352,9 +1575,9 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
       if (Math.hypot(o.x - e.x, o.y - e.y) <= R.shatter.shrapnelRadius) hurtEnemy(w, ctx, o, shard, 'physical', true, false);
     }
   }
-  const def = ctx.enemies[e.type];
+  const def = ctx.enemies[e.type], D0 = defenceOf(ctx, e);
   // Nứt Giáp: địch đang lạnh trúng laser thì giáp còn một nửa 4 giây, nhưng tan băng.
-  if (group === 'laser' && def.armor > 0 && ctx.level.reactions?.includes('crack') && w.time < e.slowUntil && w.time - e.reactAt >= rest) {
+  if (group === 'laser' && D0.armor > 0 && ctx.level.reactions?.includes('crack') && w.time < e.slowUntil && w.time - e.reactAt >= rest) {
     react = true;
     e.reactAt = w.time; e.slowUntil = w.time;
     e.crackUntil = w.time + R.crack.seconds * (1 + ctx.mods.reactionPower);
@@ -1375,11 +1598,11 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
     if (ctx.mods.reactionSpread) {
       let near: Enemy | undefined, nd = 70;
       for (const o of w.enemies) { const d = Math.hypot(o.x - e.x, o.y - e.y); if (o !== e && o.hp > 0 && d < nd) { nd = d; near = o; } }
-      if (near) { if (explosive) chill(w, near, 0.35, 1.5); else near.crackUntil = Math.max(near.crackUntil, w.time + R.crack.seconds); }
+      if (near) { if (explosive) chill(w, ctx, near, 0.35, 1.5); else near.crackUntil = Math.max(near.crackUntil, w.time + R.crack.seconds); }
     }
   }
-  const armor = (w.time < (e.boss?.openUntil ?? 0) ? 0 : def.armor) * (1 - pierce) * (w.time < e.crackUntil ? R.crack.armorMult : 1);
-  const r = computeDamage(ctx, armor, !!def.insulated, e.shield, amount, group);
+  const armor = (w.time < (e.boss?.openUntil ?? 0) ? 0 : D0.armor) * (1 - pierce) * (w.time < e.crackUntil ? R.crack.armorMult : 1);
+  const r = computeDamage(ctx, armor, D0.insulated, e.shield, amount, group);
   // Quá Tải: điện phá vỡ khiên thì khiên nổ, đau mọi con đứng gần.
   if (group === 'electric' && e.shield > 0 && r.shield <= 0 && ctx.level.reactions?.includes('overload') && w.time - e.reactAt >= rest) {
     e.reactAt = w.time; react = true; w.stats.reactions++;
@@ -1389,12 +1612,14 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
     for (const o of [...w.enemies]) if (o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= R.overload.radius) hurtEnemy(w, ctx, o, boom, 'electric', true, false, 0, true);
   }
   e.shield = r.shield;
+  const above = !!def.morph && e.hp >= e.maxHp * def.morph.below;
   e.hp -= r.hp;
+  if (above && e.hp > 0 && e.hp < e.maxHp * def.morph!.below) w.events.push({ k: 'morph', id: e.id });
   if (flash) e.flash = 0.08;
   if (e.hp <= 0) {
     e.hp = 0;
     const bonus = w.heroes.reduce((n, h) => { const F = ctx.heroes[h.type].kit?.fetch; return n + (F && h.respawnAt === 0 && groundDist(ctx, h.x - e.x, h.y - e.y) <= F.radius ? F.gold : 0); }, 0);
-    const gold = Math.max(1, Math.round(def.gold * ctx.rules.difficulty[w.diff].bounty)) + (react ? ctx.mods.reactionGold : 0) + bonus;
+    const gold = Math.max(1, Math.round(def.gold * diffOf(ctx.level, w.diff).bounty)) + (react ? ctx.mods.reactionGold : 0) + bonus;
     w.gold += gold;
     w.stats.kills++;
     w.events.push({ k: 'die', x: e.x, y: e.y, type: e.type, gold, id: e.id });

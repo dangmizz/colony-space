@@ -1,0 +1,144 @@
+{
+ "world": {
+  "width": 800,
+  "height": 450
+ },
+ "roadWidth": 44,
+ "slotOffset": 58,
+ "lives": 20,
+ "dropFromWave": 1,
+ "id": "level14",
+ "name": "Sông Băng",
+ "chapter": 4,
+ "ults": true,
+ "map": "river",
+ "paths": [
+  {
+   "points": [
+    [-110, 110],
+    [250, 293.6],
+    [520, 155.9],
+    [816, 306.9]
+   ]
+  },
+  {
+   "points": [
+    [78.7, -69.2],
+    [520, 155.9],
+    [816, 306.9]
+   ]
+  }
+ ],
+ "cornerRadius": 34,
+ "slots": [
+  { "x": 400, "y": 160, "lock": 160 },
+  { "x": 520, "y": 214 },
+  { "x": 238, "y": 226 },
+  { "x": 172, "y": 40, "stage": 1 },
+  { "x": 238, "y": 70, "stage": 1 },
+  { "x": 568, "y": 124 },
+  { "x": 46, "y": 130 },
+  { "x": 52, "y": 250 },
+  { "x": 406, "y": 274 }
+ ],
+ "heroes": [
+  {
+   "id": "an",
+   "x": 258,
+   "y": 285
+  },
+  {
+   "id": "vy",
+   "x": 512,
+   "y": 162
+  }
+ ],
+ "towers": [
+  "machinegun",
+  "barrack",
+  "drone",
+  "frozen",
+  "lasergun",
+  "tesla",
+  "shockwave",
+  "laserbeam"
+ ],
+ "maxTowerLevel": 4,
+ "gold": 680,
+ "waveBonus": 54,
+ "reactions": [
+  "shatter",
+  "crack",
+  "conduct",
+  "overload"
+ ],
+ "stages": [
+  {
+   "wave": 8,
+   "path": 1,
+   "name": "BĂNG NỨT",
+   "text": "Lối mới từ phía bắc đổ thẳng xuống giữa sông.",
+   "cover": [
+    { "x": 210, "y": 0, "r": 74 },
+    { "x": 300, "y": 42, "r": 60 }
+   ]
+  }
+ ],
+ "waves": [
+  [
+   { "enemy": "maybang", "count": 2, "path": 0 }
+  ],
+  [
+   { "enemy": "soithep", "count": 5, "path": 0 }
+  ],
+  [
+   { "enemy": "xetangco", "count": 1, "path": 0 }
+  ],
+  [
+   { "enemy": "dronekhien", "count": 8, "path": 0 },
+   { "enemy": "robotkhien", "count": 4, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "maybang", "count": 4, "path": 0 },
+   { "enemy": "mayhan", "count": 1, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "xetangco", "count": 2, "path": 0 },
+   { "enemy": "soithep", "count": 5, "path": 0, "delay": 5 }
+  ],
+  [
+   { "enemy": "cuathep", "count": 4, "path": 0 },
+   { "enemy": "ruoiquet", "count": 10, "path": 0, "delay": 4 }
+  ],
+  [
+   { "enemy": "soithep", "count": 5, "path": 1 },
+   { "enemy": "maybang", "count": 3, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "xetangco", "count": 2, "path": 1 },
+   { "enemy": "robotkhien", "count": 5, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "dronekhien", "count": 9, "path": 1 },
+   { "enemy": "maybang", "count": 4, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "soithep", "count": 7, "path": 0 },
+   { "enemy": "cotkhien", "count": 2, "path": 1, "delay": 3 },
+   { "enemy": "cuathep", "count": 3, "path": 1, "delay": 4 }
+  ],
+  [
+   { "enemy": "xetangco", "count": 2, "path": 0 },
+   { "enemy": "maybang", "count": 4, "path": 1, "delay": 4 }
+  ],
+  [
+   { "enemy": "soithep", "count": 9, "path": 1 },
+   { "enemy": "dronekhien", "count": 10, "path": 0, "delay": 5 }
+  ],
+  [
+   { "enemy": "xetangco", "count": 3, "path": 0 },
+   { "enemy": "maybang", "count": 4, "path": 1, "delay": 4 },
+   { "enemy": "soithep", "count": 6, "path": 1, "delay": 12 }
+  ]
+ ]
+}

@@ -4,12 +4,14 @@ import { fork } from 'node:child_process';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { makeCtx, modsFrom, nearestOnPaths } from '../src/core/data';
-import { applyCommand, createWorld, dropReady, gateReady, slotLock, step, towerAt, World } from '../src/core/sim';
+import { alleyHeld, applyCommand, createWorld, dropReady, gateReady, slotLock, slotStage, step, towerAt, World } from '../src/core/sim';
 
 export interface Team { kit: string[]; slots: Record<number, string>; forms: Record<string, string>; heroes: string[] }
-const HEROES: Record<number, string[]> = { 5: ['an', 'vy', 'bao'], 6: ['an', 'vy', 'bao', 'han'], 7: ['an', 'vy', 'bao', 'han'], 8: ['an', 'vy', 'bao', 'han', 'loi'], 9: ['an', 'vy', 'bao', 'han', 'loi'], 10: ['an', 'vy', 'bao', 'han', 'loi', 'ven'], 11: ['an', 'vy', 'bao', 'han', 'loi', 'ven'], 12: ['an', 'vy', 'bao', 'han', 'loi', 'ven'] };
+const HEROES: Record<number, string[]> = { 5: ['an', 'vy', 'bao'], 6: ['an', 'vy', 'bao', 'han'], 7: ['an', 'vy', 'bao', 'han'], 8: ['an', 'vy', 'bao', 'han', 'loi'], 9: ['an', 'vy', 'bao', 'han', 'loi'], 10: ['an', 'vy', 'bao', 'han', 'loi', 'ven'], 11: ['an', 'vy', 'bao', 'han', 'loi', 'ven'], 12: ['an', 'vy', 'bao', 'han', 'loi', 'ven'], 13: ['an', 'vy', 'bao', 'han', 'loi', 'ven'], ...Object.fromEntries([14, 15, 16].map(l => [l, ['an', 'vy', 'bao', 'han', 'loi', 'ven', 'quang']])), ...Object.fromEntries([17, 18, 19, 20].map(l => [l, ['an', 'vy', 'bao', 'han', 'loi', 'ven', 'quang', 'chap']])) };
 // Người chơi tới màn này thường đã có chừng này nâng cấp.
 const UPS = ['ongngam', 'giapday', 'themghe', 'conghuong', 'muasi', 'giaytu', 'khauphan', 'vondau', 'nangre', 'tiepmau'];
+// Từ chương 4 số nâng cấp mua được theo sao, chừng này là vừa phải.
+const upsFor = (level: number) => UPS.slice(0, level - 1);
 
 export function randomTeam(level: number, seed: number): Team {
   let s = seed * 7919 + level * 104729; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -21,16 +23,16 @@ export function randomTeam(level: number, seed: number): Team {
 }
 
 export function play(level: number, team: Team, diff = 1, seed = 84, lazy = false): World {
-  const ctx = makeCtx(`level${level}`, modsFrom(UPS.slice(0, level - 1))), w = createWorld(ctx, seed, { diff, team: team.heroes });
+  const ctx = makeCtx(`level${level}`, modsFrom(upsFor(level))), w = createWorld(ctx, seed, { diff, team: team.heroes, aid: level === 20 ? [1, 2, 3] : [] });
   const order = Object.keys(team.slots).map(Number), L = ctx.level;
-  while (!w.result && w.tick < 30 * 60 * 32) {
+  while (!w.result && w.tick < 30 * 60 * 40) {
     const act = w.tick % 15 === 0;
     if (w.wave.phase === 'idle') applyCommand(w, ctx, { c: 'callWave' });
     if (act) {
       for (const s of [...w.map.spores]) if (w.time > s.until - 9.5) applyCommand(w, ctx, { c: 'clean', slot: s.slot });
       const built = w.towers.length;
       // xây trước bốn tháp, rồi xen kẽ nâng và xây
-      const next = order.find(i => !towerAt(w, i) && (built >= 4 || !slotLock(w, ctx, i)));
+      const next = order.find(i => !towerAt(w, i) && !slotStage(w, ctx, i) && (built >= 4 || !slotLock(w, ctx, i)));
       const low = lazy ? undefined : [...w.towers].filter(t => t.level < 4).sort((a, b) => a.level - b.level || order.indexOf(a.slot) - order.indexOf(b.slot))[0];
       if (next !== undefined && (built < 4 || !low || low.level >= (built < 7 ? 3 : 4))) { if (slotLock(w, ctx, next)) applyCommand(w, ctx, { c: 'unlock', slot: next }); applyCommand(w, ctx, { c: 'build', slot: next, type: team.slots[next] }); }
       else if (low) applyCommand(w, ctx, { c: 'upgrade', slot: low.slot, form: team.forms[low.type] });
@@ -38,6 +40,7 @@ export function play(level: number, team: Team, diff = 1, seed = 84, lazy = fals
       if (L.lamps && built >= 4) L.lamps.forEach((_, i) => applyCommand(w, ctx, { c: 'lamp', i }));
       if (L.gates && gateReady(w) && w.map.closed < 0) applyCommand(w, ctx, { c: 'gate', path: 0 });
       if (L.crane && w.map.route === 0) applyCommand(w, ctx, { c: 'crane' });
+      if (L.alley && !alleyHeld(w, ctx)) { const h = w.heroes.find(h => h.respawnAt === 0 && !ctx.heroes[h.type].flies); if (h && Math.hypot(h.ax - L.alley.x, h.ay - L.alley.y) > 6) applyCommand(w, ctx, { c: 'moveHero', hero: h.id, x: L.alley.x, y: L.alley.y }); }
       if (w.enemies.length) {
         const lead = [...w.enemies].sort((a, b) => b.dist - a.dist)[0];
         if (w.enemies.length >= 6) for (const h of w.heroes) if (w.time >= h.ultAt) applyCommand(w, ctx, { c: 'ult', hero: h.id, x: lead.x, y: lead.y });

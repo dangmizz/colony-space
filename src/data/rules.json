@@ -43,14 +43,16 @@
       "hp": 1.2,
       "gold": 0.92,
       "bounty": 0.94,
-      "elite": 6
+      "elite": 6,
+      "late": { "hp": 1.1, "gold": 0.97, "bounty": 0.96, "elite": 8 }
     },
     {
       "name": "Huyền Thoại",
       "hp": 1.4,
       "gold": 0.85,
       "bounty": 0.88,
-      "elite": 3
+      "elite": 3,
+      "late": { "hp": 1.2, "gold": 0.95, "bounty": 0.93, "elite": 5 }
     }
   ],
   "skillCostMult": [
@@ -165,7 +167,11 @@
       "robotkhien": "cotkhien",
       "baotu": "namno",
       "doiquang": "dronekhien"
-    }
+    },
+    "4": { "bogi": "robotkhien", "chuotmay": "soithep", "ruoiquet": "dronekhien", "xeui": "cuathep", "mayhan": "phasong", "robotkhien": "maybang", "soithep": "maybang", "cuathep": "xetangco", "cotkhien": "phasong" },
+    "5": { "bogi": "robotkhien", "soithep": "robotkhien", "ruoiquet": "dronekhien", "baotu": "khigai", "khigai": "rebo", "robotkhien": "vebinh", "cuathep": "vebinh", "casau": "kelai", "mayhan": "phasong", "maybang": "vebinh" }
   },
-  "towerSlots": 5
+  "towerSlots": 5,
+  "aid": { "gap": 3.5, "soldiers": 6, "soldierHp": 220, "soldierSeconds": 28, "shellDamage": 1500, "shellRadius": 95, "freeze": 4 },
+  "aidStars": 9
 }

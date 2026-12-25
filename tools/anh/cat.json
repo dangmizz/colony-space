@@ -2203,6 +2203,21 @@
    0.62,
    -24,
    200
+  ],
+  "quang": [
+   0.6,
+   -14,
+   200
+  ],
+  "tq": [
+   0.55,
+   10,
+   330
+  ],
+  "chap": [
+   0.45,
+   -14,
+   210
   ]
  },
  "laser": {
@@ -3685,299 +3700,37 @@
   }
  },
  "dich3": {
-  "baotu": {
-   "cao": 20,
-   "bay": 0,
-   "den": [
-    55,
-    95,
-    0.5,
-    0.55
-   ],
-   "F": [
-    "enemies/baotu_namno.png",
-    4,
-    1
-   ],
-   "B": [
-    "enemies/baotu_namno.png",
-    4,
-    0
-   ],
-   "manh": 5
-  },
-  "namno": {
-   "cao": 40,
-   "bay": 0,
-   "den": [
-    55,
-    95,
-    0.5,
-    0.55
-   ],
-   "F": [
-    "enemies/baotu_namno.png",
-    4,
-    2
-   ],
-   "B": [
-    "enemies/baotu_namno.png",
-    4,
-    3
-   ],
-   "manh": 8
-  },
-  "doiquang": {
-   "cao": 20,
-   "bay": 1,
-   "den": [
-    55,
-    95,
-    0.5,
-    0.55
-   ],
-   "F": [
-    "concept/dich_03.png",
-    4,
-    1
-   ],
-   "B": [
-    "enemies/sau_03.png",
-    4,
-    1
-   ],
-   "manh": 6
-  },
-  "khigai": {
-   "cao": 40,
-   "bay": 0,
-   "den": [
-    55,
-    95,
-    0.5,
-    0.55
-   ],
-   "F": [
-    "concept/dich_03.png",
-    4,
-    3
-   ],
-   "B": [
-    "enemies/sau_03.png",
-    4,
-    2
-   ],
-   "manh": 9
-  },
-  "rebo": {
-   "cao": 50,
-   "bay": 0,
-   "den": [
-    55,
-    95,
-    0.5,
-    0.55
-   ],
-   "F": [
-    "concept/dich_03.png",
-    4,
-    0
-   ],
-   "B": [
-    "enemies/sau_03.png",
-    4,
-    0
-   ],
-   "manh": 9
-  },
-  "robotkhien": {
-   "cao": 44,
-   "bay": 0,
-   "den": [
-    340,
-    25,
-    0.6,
-    0.6
-   ],
-   "F": [
-    "concept/dich_03.png",
-    4,
-    2
-   ],
-   "B": [
-    "enemies/sau_03.png",
-    4,
-    3
-   ],
-   "manh": 9
-  },
-  "cuathep": {
-   "cao": 33,
-   "bay": 0,
-   "den": [
-    340,
-    25,
-    0.6,
-    0.6
-   ],
-   "F": [
-    "concept/dich_04.png",
-    4,
-    0
-   ],
-   "B": [
-    "enemies/sau_04.png",
-    4,
-    0
-   ],
-   "manh": 9
-  },
-  "rancat": {
-   "cao": 34,
-   "bay": 0,
-   "den": [
-    340,
-    25,
-    0.6,
-    0.6
-   ],
-   "F": [
-    "concept/dich_04.png",
-    4,
-    2
-   ],
-   "B": [
-    "enemies/sau_04.png",
-    4,
-    3
-   ],
-   "manh": 8
-  },
-  "dronekhien": {
-   "cao": 17,
-   "bay": 1,
-   "den": [
-    172,
-    215,
-    0.25,
-    0.75
-   ],
-   "F": [
-    "concept/dich_04.png",
-    4,
-    1
-   ],
-   "B": [
-    "enemies/sau_04.png",
-    4,
-    1
-   ],
-   "manh": 7
-  },
-  "cotkhien": {
-   "cao": 54,
-   "bay": 0,
-   "den": [
-    172,
-    215,
-    0.25,
-    0.75
-   ],
-   "F": [
-    "concept/dich_04.png",
-    4,
-    3
-   ],
-   "B": [
-    "enemies/sau_04.png",
-    4,
-    2
-   ],
-   "manh": 9
-  },
-  "menam": {
-   "cao": 108,
-   "bay": 0,
-   "den": [
-    55,
-    95,
-    0.5,
-    0.55
-   ],
-   "F": [
-    "enemies/menam.png",
-    2,
-    0
-   ],
-   "B": [
-    "enemies/menam.png",
-    2,
-    1
-   ],
-   "manh": 14
-  },
-  "cuaxac": {
-   "cao": 100,
-   "bay": 0,
-   "den": [
-    340,
-    25,
-    0.6,
-    0.6
-   ],
-   "F": [
-    "enemies/cuaxac.png",
-    4,
-    1
-   ],
-   "B": [
-    "enemies/cuaxac.png",
-    4,
-    3
-   ],
-   "manh": 14,
-   "K": [
-    "enemies/cuaxac.png",
-    4,
-    0
-   ],
-   "V": [
-    "enemies/cuaxac.png",
-    4,
-    2
-   ]
-  }
+  "baotu": {"cao": 20, "bay": 0, "den": [55, 95, 0.5, 0.55], "F": ["enemies/baotu_namno.png", 4, 1], "B": ["enemies/baotu_namno.png", 4, 0], "manh": 5},
+  "namno": {"cao": 40, "bay": 0, "den": [55, 95, 0.5, 0.55], "F": ["enemies/baotu_namno.png", 4, 2], "B": ["enemies/baotu_namno.png", 4, 3], "manh": 8},
+  "doiquang": {"cao": 20, "bay": 1, "den": [55, 95, 0.5, 0.55], "F": ["concept/dich_03.png", 4, 1], "B": ["enemies/sau_03.png", 4, 1], "manh": 6},
+  "khigai": {"cao": 40, "bay": 0, "den": [55, 95, 0.5, 0.55], "F": ["concept/dich_03.png", 4, 3], "B": ["enemies/sau_03.png", 4, 2], "manh": 9},
+  "rebo": {"cao": 50, "bay": 0, "den": [55, 95, 0.5, 0.55], "F": ["concept/dich_03.png", 4, 0], "B": ["enemies/sau_03.png", 4, 0], "manh": 9},
+  "robotkhien": {"cao": 44, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_03.png", 4, 2], "B": ["enemies/sau_03.png", 4, 3], "manh": 9},
+  "cuathep": {"cao": 33, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_04.png", 4, 0], "B": ["enemies/sau_04.png", 4, 0], "manh": 9},
+  "rancat": {"cao": 34, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_04.png", 4, 2], "B": ["enemies/sau_04.png", 4, 3], "manh": 8},
+  "dronekhien": {"cao": 17, "bay": 1, "den": [172, 215, 0.25, 0.75], "F": ["concept/dich_04.png", 4, 1], "B": ["enemies/sau_04.png", 4, 1], "manh": 7},
+  "cotkhien": {"cao": 54, "bay": 0, "den": [172, 215, 0.25, 0.75], "F": ["concept/dich_04.png", 4, 3], "B": ["enemies/sau_04.png", 4, 2], "manh": 9},
+  "menam": {"cao": 108, "bay": 0, "den": [55, 95, 0.5, 0.55], "F": ["enemies/menam.png", 2, 0], "B": ["enemies/menam.png", 2, 1], "manh": 14},
+  "cuaxac": {"cao": 100, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/cuaxac.png", 4, 1], "B": ["enemies/cuaxac.png", 4, 3], "manh": 14, "K": ["enemies/cuaxac.png", 4, 0], "V": ["enemies/cuaxac.png", 4, 2]},
+  "maybang": {"cao": 50, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_05.png", 4, 1], "B": ["enemies/sau_05.png", 4, 1], "manh": 10},
+  "soithep": {"cao": 36, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_05.png", 4, 2], "B": ["enemies/sau_05.png", 4, 3], "manh": 8},
+  "xetangco": {"cao": 46, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_05.png", 4, 0], "B": ["enemies/sau_05.png", 4, 0], "manh": 10},
+  "phasong": {"cao": 46, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_05.png", 4, 3], "B": ["enemies/sau_05.png", 4, 2], "manh": 9},
+  "casau": {"cao": 42, "bay": 0, "den": [55, 95, 0.5, 0.55], "F": ["concept/dich_06.png", 3, 0], "B": ["enemies/sau_06.png", 3, 0], "manh": 10},
+  "vebinh": {"cao": 54, "bay": 0, "den": [172, 215, 0.25, 0.75], "F": ["concept/dich_06.png", 3, 2], "B": ["enemies/sau_06.png", 3, 1], "manh": 10},
+  "kelai": {"cao": 56, "bay": 0, "den": [55, 95, 0.5, 0.55], "F": ["concept/dich_06.png", 3, 1], "B": ["enemies/sau_06.png", 3, 2], "manh": 11},
+  "ongnano": {"cao": 27, "bay": 1, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_06.png", [140, 555, 610, 895]], "B": ["enemies/sau_06.png", [148, 575, 590, 895]], "manh": 6},
+  "tau1": {"cao": 46, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/truoc_tau.png", 5, 0], "B": ["enemies/sau_tau.png", 5, 0], "manh": 9},
+  "tau2": {"cao": 42, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/truoc_tau.png", 5, 2], "B": ["enemies/sau_tau.png", 5, 2], "manh": 9},
+  "tau3": {"cao": 46, "bay": 0, "den": [172, 215, 0.25, 0.75], "F": ["enemies/truoc_tau.png", 5, 4], "B": ["enemies/sau_tau.png", 5, 4], "manh": 9},
+  "tau4": {"cao": 50, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/truoc_tau.png", 5, 1], "B": ["enemies/sau_tau.png", 5, 1], "manh": 9},
+  "tau5": {"cao": 58, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/truoc_tau.png", 5, 3], "B": ["enemies/sau_tau.png", 5, 3], "manh": 9},
+  "tongquan": {"cao": 158, "sang": 1.45, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/tongquan.png", 3, 1], "B": ["enemies/tongquan.png", 3, 0], "manh": 14, "S": ["concept/boss_05.png", 1, 0], "D": ["enemies/tongquan.png", 3, 2]}
  },
  "khung": {
-  "loi": {
-   "cao": 46,
-   "n": 6,
-   "F": [
-    1,
-    2,
-    4
-   ],
-   "B": [
-    0,
-    3,
-    5
-   ]
-  },
-  "ven": {
-   "cao": 30,
-   "n": 8,
-   "F": [
-    1,
-    3,
-    4,
-    7
-   ],
-   "B": [
-    0,
-    2,
-    5,
-    6
-   ]
-  }
+  "loi": {"cao": 46, "n": 6, "F": [1, 2, 4], "B": [0, 3, 5]},
+  "ven": {"cao": 30, "n": 8, "F": [1, 3, 4, 7], "B": [0, 2, 5, 6]},
+  "quang": {"cao": 46, "n": 8},
+  "chap": {"cao": 38, "n": 8}
  }
 }

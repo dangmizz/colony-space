@@ -182,6 +182,8 @@ export class WorldMap extends UiScene {
     return { x: (x0 + x1) / 2 - (cx - s.LW / 2) / sc, y: MH * 0.497, h: s.LH / sc };
   }
 
+  get busy() { return this.panT >= 0; }
+
   goTo(r: number) {
     if (this.region === r && this.panT < 0) return;
     this.from = { ...this.cam }; this.region = r; this.panT = 0; this.panDur = 0.8; this.intro = false;

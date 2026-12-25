@@ -1,0 +1,137 @@
+{
+ "world": {
+  "width": 800,
+  "height": 450
+ },
+ "roadWidth": 44,
+ "slotOffset": 58,
+ "lives": 20,
+ "dropFromWave": 1,
+ "id": "level13",
+ "name": "Vịnh Cạn",
+ "chapter": 4,
+ "ults": true,
+ "map": "bay",
+ "paths": [
+  {
+   "points": [
+    [-110, 378],
+    [190, 225],
+    [400, 117.9],
+    [610, 225],
+    [400, 332.1],
+    [190, 225],
+    [400, 117.9],
+    [610, 225],
+    [816, 119.9]
+   ]
+  }
+ ],
+ "cornerRadius": 34,
+ "slots": [
+  { "x": 310, "y": 226, "lock": 150 },
+  { "x": 478, "y": 220 },
+  { "x": 184, "y": 286 },
+  { "x": 610, "y": 166 },
+  { "x": 646, "y": 262 },
+  { "x": 178, "y": 172 },
+  { "x": 400, "y": 274 },
+  { "x": 52, "y": 238 },
+  { "x": 532, "y": 322 },
+  { "x": 274, "y": 124 },
+  { "x": 280, "y": 334 },
+  { "x": 502, "y": 112 }
+ ],
+ "heroes": [
+  {
+   "id": "an",
+   "x": 200,
+   "y": 220
+  },
+  {
+   "id": "vy",
+   "x": 600,
+   "y": 220
+  }
+ ],
+ "joined": [
+  "quang"
+ ],
+ "towers": [
+  "machinegun",
+  "barrack",
+  "drone",
+  "frozen",
+  "lasergun",
+  "tesla",
+  "shockwave",
+  "laserbeam"
+ ],
+ "maxTowerLevel": 4,
+ "gold": 620,
+ "waveBonus": 50,
+ "reactions": [
+  "shatter",
+  "crack",
+  "conduct",
+  "overload"
+ ],
+ "waves": [
+  [
+   { "enemy": "bogi", "count": 25 }
+  ],
+  [
+   { "enemy": "robotkhien", "count": 7 },
+   { "enemy": "chuotmay", "count": 14, "delay": 6 }
+  ],
+  [
+   { "enemy": "maybang", "count": 4 }
+  ],
+  [
+   { "enemy": "dronekhien", "count": 12 },
+   { "enemy": "xeui", "count": 7, "delay": 3 }
+  ],
+  [
+   { "enemy": "maybang", "count": 5 },
+   { "enemy": "mayhan", "count": 2, "delay": 3 }
+  ],
+  [
+   { "enemy": "soithep", "count": 7 }
+  ],
+  [
+   { "enemy": "soithep", "count": 11 },
+   { "enemy": "robotkhien", "count": 7, "delay": 8 }
+  ],
+  [
+   { "enemy": "cuathep", "count": 7 },
+   { "enemy": "cotkhien", "count": 2, "delay": 3 }
+  ],
+  [
+   { "enemy": "maybang", "count": 7 },
+   { "enemy": "ruoiquet", "count": 21, "delay": 5 }
+  ],
+  [
+   { "enemy": "soithep", "count": 16 },
+   { "enemy": "cuathep", "count": 5, "delay": 6 }
+  ],
+  [
+   { "enemy": "dronekhien", "count": 21 },
+   { "enemy": "maybang", "count": 5, "delay": 4 }
+  ],
+  [
+   { "enemy": "robotkhien", "count": 14 },
+   { "enemy": "cotkhien", "count": 4, "delay": 3 },
+   { "enemy": "mayhan", "count": 4, "delay": 5 }
+  ],
+  [
+   { "enemy": "maybang", "count": 9 },
+   { "enemy": "soithep", "count": 14, "delay": 8 }
+  ],
+  [
+   { "enemy": "cuathep", "count": 9 },
+   { "enemy": "maybang", "count": 7, "delay": 5 },
+   { "enemy": "dronekhien", "count": 18, "delay": 8 },
+   { "enemy": "soithep", "count": 14, "delay": 16 }
+  ]
+ ]
+}

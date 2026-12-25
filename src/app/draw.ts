@@ -12,13 +12,16 @@ export const C = {
 export const HEAD = '"Chakra Petch", "Be Vietnam Pro", system-ui, sans-serif';
 export const BODY = '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif';
 
+/** Thang chữ: chữ nhỏ giữ nguyên, càng to càng thu lại để không lấn phần hình (54 → 36, 28 → 21, 22 → 18, 17 → 14,9). */
+export const sized = (n: number) => (n <= 12 ? n : 12 + (n - 12) * 0.58);
+
 /** Chữ. Từ cỡ 17 trở lên dùng phông tiêu đề. */
 export function txt(s: string, size: number, color: number = C.armor, opts: TextStyleOptions = {}): Text {
   const t = new Text({
     text: s,
     style: {
-      fontFamily: size >= 17 ? HEAD : BODY, fontSize: size, fill: color,
-      fontWeight: size >= 17 ? '700' : '600', stroke: { color: C.ink, width: Math.max(2, size / 7), join: 'round' }, ...opts,
+      fontFamily: size >= 17 ? HEAD : BODY, fontSize: sized(size), fill: color,
+      fontWeight: size >= 17 ? '700' : '600', stroke: { color: C.ink, width: Math.max(2, sized(size) / 7), join: 'round' }, ...opts,
     },
   });
   t.anchor.set(0.5);

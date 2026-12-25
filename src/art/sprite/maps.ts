@@ -27,6 +27,14 @@ export const PLANS: Record<string, MapPlan> = {
   night: { image: 'man_10.webp', station: { x: 790, y: 100 }, station2: { x: 790, y: 268 }, mast: { x: 768, y: 334 }, sprout: { x: 110, y: 30 }, k: 0.8 },
   pass: { image: 'man_11.webp', station: { x: 778, y: 54 }, station2: { x: 800, y: 178 }, mast: { x: 712, y: 50 }, sprout: { x: 110, y: 430 }, k: 0.8 },
   wreck: { image: 'man_12.webp', station: { x: 790, y: 178 }, mast: { x: 708, y: 66 }, sprout: { x: 60, y: 70 }, k: 0.8 },
+  bay: { image: 'man_13.webp', station: { x: 792, y: 118 }, mast: { x: 712, y: 196 }, sprout: { x: 20, y: 60 }, k: 0.8 },
+  river: { image: 'man_14.webp', station: { x: 792, y: 306 }, mast: { x: 716, y: 330 }, sprout: { x: 110, y: 420 }, k: 0.8 },
+  bridge: { image: 'man_15.webp', station: { x: 792, y: 126 }, mast: { x: 712, y: 200 }, sprout: { x: 40, y: 420 }, k: 0.8 },
+  station: { image: 'man_16.webp', station: { x: 792, y: 140 }, mast: { x: 716, y: 218 }, sprout: { x: 400, y: 420 }, k: 0.8 },
+  alley: { image: 'man_17.webp', station: { x: 792, y: 174 }, mast: { x: 712, y: 232 }, sprout: { x: 110, y: 430 }, k: 0.8 },
+  hospital: { image: 'man_18.webp', station: { x: 792, y: 266 }, mast: { x: 716, y: 300 }, sprout: { x: 400, y: 430 }, k: 0.8 },
+  banks: { image: 'man_19.webp', station: { x: 792, y: 54 }, station2: { x: 792, y: 230 }, mast: { x: 712, y: 20 }, sprout: { x: 60, y: 415 }, k: 0.8 },
+  tower: { image: 'man_20.webp', station: { x: 792, y: 166 }, mast: { x: 716, y: 216 }, sprout: { x: 30, y: 400 }, k: 0.8 },
 };
 
 /** Ảnh nền vẽ rộng hơn bản đồ chừng này điểm ở mỗi mép trái phải và trên dưới (khớp LE trong tools/anh/dung_anh.py). */

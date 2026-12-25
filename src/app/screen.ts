@@ -14,7 +14,12 @@ export interface Scene {
   up(id: number, x: number, y: number): void;
   cancel(id: number): void;
   destroy(): void;
+  /** Đang có chuyển động cần vẽ đủ khung hình. */
+  readonly busy?: boolean;
 }
+
+/** Cài đặt đọc mỗi khung hình. */
+export const settings = { eco: false };
 
 export class Screen {
   readonly root = new Container();
@@ -23,6 +28,9 @@ export class Screen {
   LW = 640; LH = 360;
   safe: Insets = { l: 0, t: 0, r: 0, b: 0 };
   scene: Scene | null = null;
+  private touchAt = -1e9;
+  /** Vừa chạm trong 2 giây, hoặc cảnh đang chạy. */
+  get busy() { return performance.now() - this.touchAt < 2000 || !!this.scene?.busy; }
   private probe: HTMLDivElement;
 
   constructor(readonly app: Application) {
@@ -35,11 +43,11 @@ export class Screen {
     const canvas = app.canvas;
     const pt = (e: PointerEvent) => this.toLandscape(e.clientX, e.clientY);
     canvas.addEventListener('pointerdown', e => {
-      e.preventDefault();
+      e.preventDefault(); this.touchAt = performance.now();
       try { canvas.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ }
       const p = pt(e); this.scene?.down(e.pointerId, p.x, p.y);
     });
-    canvas.addEventListener('pointermove', e => { const p = pt(e); this.scene?.move(e.pointerId, p.x, p.y); });
+    canvas.addEventListener('pointermove', e => { this.touchAt = performance.now(); const p = pt(e); this.scene?.move(e.pointerId, p.x, p.y); });
     canvas.addEventListener('pointerup', e => { const p = pt(e); this.scene?.up(e.pointerId, p.x, p.y); });
     canvas.addEventListener('pointercancel', e => this.scene?.cancel(e.pointerId));
     canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -98,6 +106,7 @@ export class Screen {
     if (this.scene) { this.root.removeChild(this.scene.root); this.scene.destroy(); }
     this.scene = s;
     this.root.addChild(s.root);
+    this.touchAt = performance.now();
     s.layout();
   }
 }

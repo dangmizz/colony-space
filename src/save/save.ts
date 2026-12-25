@@ -12,7 +12,7 @@ export interface Meta {
   plays: number;
   wins: number;
   bestLives: number;
-  settings: { speed: number; music: boolean; sfx: boolean };
+  settings: { speed: number; music: boolean; sfx: boolean; /** Tiết kiệm pin: vẽ 30 khung mỗi giây. */ eco: boolean };
   /** Đã xem mở đầu và truyện tranh. */
   seenIntro: boolean;
   levels: Record<string, LevelProgress>;
@@ -95,7 +95,7 @@ export function migrateMeta(m: any): Meta {
     plays: num(cur.plays, 0), wins: num(cur.wins, 0), bestLives: num(cur.bestLives, 0),
     settings: {
       speed: [0.5, 1, 2].includes(cur.settings?.speed) ? cur.settings.speed : 1,
-      music: cur.settings?.music !== false, sfx: cur.settings?.sfx !== false,
+      music: cur.settings?.music !== false, sfx: cur.settings?.sfx !== false, eco: cur.settings?.eco === true,
     },
     seenIntro: cur.seenIntro === true,
     levels, upgrades: strs(cur.upgrades), seen: strs(cur.seen),
@@ -135,6 +135,10 @@ export function kitFor(m: Meta, levelId: string): string[] | null {
 export function chapterOf(m: Meta) { return DATA.levelOrder.reduce((c, id, i) => (i === 0 || m.levels[DATA.levelOrder[i - 1]]?.wins ? Math.max(c, DATA.levels[id].chapter ?? 1) : c), 1); }
 
 /** Tổng sao đã đạt và số sao còn rảnh để mua nâng cấp. */
+/** Sao của một vùng, và những vùng đủ sao để gửi viện binh trong trận cuối. */
+export function regionStars(m: Meta, chapter: number) { return DATA.levelOrder.reduce((a, id) => a + ((DATA.levels[id].chapter ?? 1) === chapter ? m.levels[id]?.stars ?? 0 : 0), 0); }
+export function aidFrom(m: Meta) { return [1, 2, 3, 4].filter(c => regionStars(m, c) >= DATA.rules.aidStars); }
+export function trueEnding(m: Meta) { return aidFrom(m).length === 4 && regionStars(m, 5) >= DATA.rules.aidStars; }
 export function starsTotal(m: Meta) { return Object.values(m.levels).reduce((a, p) => a + p.stars, 0); }
 
 export function loadBattle(): BattleSave | null {
@@ -164,6 +168,24 @@ export function importCode(code: string): Meta | null {
     const json = decodeURIComponent(escape(atob(m[2])));
     if (checksum(json) !== m[1]) return null;
     return migrateMeta(JSON.parse(json));
+  } catch { return null; }
+}
+
+/** Mã đầy đủ: tiến trình kèm trận đang dở. Mã DB84- cũ vẫn nạp được. */
+export function exportFull(m: Meta, b: BattleSave | null): string {
+  const json = JSON.stringify({ meta: m, battle: b?.world ?? null });
+  return `DB84F-${checksum(json)}-${btoa(unescape(encodeURIComponent(json)))}`;
+}
+export function importFull(code: string): { meta: Meta; battle: World | null } | null {
+  const m = code.trim().match(/^DB84F-([0-9a-z]+)-([A-Za-z0-9+/=]+)$/);
+  if (!m) { const old = importCode(code); return old && { meta: old, battle: null }; }
+  try {
+    const json = decodeURIComponent(escape(atob(m[2])));
+    if (checksum(json) !== m[1]) return null;
+    const o = JSON.parse(json);
+    let battle: World | null = null;
+    try { battle = o.battle ? migrateWorld(o.battle) : null; } catch { /* trận dở quá cũ: chỉ lấy tiến trình */ }
+    return { meta: migrateMeta(o.meta), battle };
   } catch { return null; }
 }
 

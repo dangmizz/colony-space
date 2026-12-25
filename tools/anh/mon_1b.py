@@ -172,6 +172,13 @@ def chan_dung(D):
     D['ghi']('chandung', at, {'px': 3})
 
 
+def ket(D):
+    """Bốn tranh của hai cái kết."""
+    for i in range(4):
+        im = Image.open(D['SRC'] / f'ui/ket{i}.png').convert('RGB'); W, H = im.size; h = round(W * 164 / 300); im = im.crop((0, (H - h) // 2, W, (H + h) // 2)) if h < H else im
+        im.resize((1000, round(im.height * 1000 / im.width)), Image.LANCZOS).save(D['RA'] / f'ket{i}.webp', quality=82, method=6)
+
+
 def man_hinh(D):
     """Ảnh màn mở máy, truyện tranh, bản đồ vùng, biểu tượng cài đặt."""
     S, RA = D['SRC'], D['RA']
@@ -181,6 +188,7 @@ def man_hinh(D):
     toi = np.asarray(im.convert('L'))[:, g + 4:W // 2 - g].max(1) < 40; giua = [y for y in range(int(H * .4), int(H * .6)) if toi[y]]; hang = ((g, giua[0] - 3), (giua[-1] + 4, H - g))
     for i in range(4):
         x = (i % 2) * W // 2; luu(im.crop((x + g, hang[i // 2][0], x + W // 2 - g, hang[i // 2][1])), f'truyen{i}')
+    ket(D)
     o = Image.open(S / 'concept/tram.png').convert('RGB').crop(tuple(D['icon'])); nen = (0x1a, 0x18, 0x17)
     f = RA.parent / 'icons'; f.mkdir(exist_ok=True)
     def ve(ten, co, le):

@@ -79,7 +79,7 @@ async function boot() {
   const stage = new Container();
   app.stage.addChild(stage);
 
-  const title = txt('LAST BASTION · ORBITAL INDUSTRIAL', 26, 0xeadfcb, '700', 6);
+  const title = txt('ĐỔ BỘ 84 · BỘ THÁP VẼ BẰNG MÃ', 26, 0xeadfcb, '700', 6);
   title.position.set(24, 14);
   const sub = txt('BỘ THÁP · 5 LOẠI × 3 CẤP · VẼ BẰNG MÃ (PIXI) · CỘT PHẢI = CỠ THẬT TRONG TRẬN', 12, 0x9aa1ac, '600', 3);
   sub.position.set(26, 46);

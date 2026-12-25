@@ -4,9 +4,9 @@
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { Art } from '../art/registry';
 import { atlas } from '../art/sprite/atlas';
-import { Bits } from '../art/sprite/fx';
+import { Bits, dust, smoke, sparks } from '../art/sprite/fx';
 import type { Ctx } from '../core/data';
-import { Command, gateReady, slotLock, World } from '../core/sim';
+import { alleyHeld, Command, gateReady, slotLock, slotStage, World } from '../core/sim';
 import { C, plain, txt } from './draw';
 import { cut } from '../art/icons';
 
@@ -29,6 +29,9 @@ export class MapFx {
   private spores = new Map<number, Sprite>();
   private crane?: Sprite; private craneT?: Text; private box?: Sprite; private flag?: Sprite;
   private lone: P[][] = [];
+  private rails = new Graphics(); private posts: { s: Sprite; glow: Sprite; on: boolean }[] = []; private cars: Sprite[] = []; private carT = -1;
+  private fences: { s: Sprite; stage: number }[] = []; private holes: { s: Sprite; stage: number }[] = [];
+  private stageKey = -1; private shutG = new Graphics(); private wet = new Graphics(); private rainA = 0;
   private signKey = '?'; private roadKey = '?'; private t = 0;
 
   constructor(private ctx: Ctx, private ents: Container, slotAt: (i: number) => P) {
@@ -44,7 +47,7 @@ export class MapFx {
       const cv = soft(250, 138, () => {}), s = new Sprite(Texture.from(cv)); s.position.set(-100, -50); s.width = 1000; s.height = 550;
       this.night = { cv, s, key: '?' }; this.ground.addChild(s);
     }
-    this.ground.addChild(this.road, this.g, this.signs);
+    this.ground.addChild(this.rails, this.road, this.shutG, this.g, this.signs);
     if (!vt) return;
     L.lamps?.forEach(l => {
       const s = vt.sprite('may0', false), glow = vt.sprite('may1.den', true, s); s.position.set(l.x, l.y); s.zIndex = l.y; glow.blendMode = 'add'; glow.scale.set(2); glow.visible = false; ents.addChild(s);
@@ -61,7 +64,63 @@ export class MapFx {
       const tex = Texture.from(soft(128, 128, g => { for (const [x, y, r, a] of [[64, 64, 60, 0.75], [40, 56, 36, 0.4], [88, 60, 36, 0.4], [62, 84, 38, 0.4]]) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(205,226,222,${a})`); q.addColorStop(0.6, `rgba(190,214,212,${a * 0.6})`); q.addColorStop(1, 'rgba(180,206,206,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); } }));
       for (const c of L.fog.clouds) for (let i = 0; i < 2; i++) { const s = new Sprite(tex); s.anchor.set(0.5); s.width = c.r * (2.5 - i * 0.4); s.height = c.r * (1.7 - i * 0.2); this.sky.addChild(s); this.clouds.push({ s, x: c.x, y: c.y, a: i * 2.4 + c.x }); }
     }
+    const v4 = atlas('vatthe4');
+    // ô nằm giữa sông: bè nổi đỡ bãi đáp
+    if (L.map === 'banks') ctx.slots.forEach((s, i) => { if (!ctx.slotAlt[i] && Math.abs(s.y - 207) < 34) { const b = v4.sprite('be', false); b.position.set(s.x, s.y); this.ground.addChildAt(b, 0); } });
+    if (L.rail) this.layRails();
+    L.stages?.forEach((s, i) => {
+      const pts = this.lone[s.path].filter(q => q.x > -20 && q.y > 14 && q.y < 440), a = pts[0], icy = L.chapter === 4;
+      if (a && !icy) { const f = v4.sprite('rao', false, ents); f.position.set(a.x, a.y + 8); f.zIndex = a.y + 8; f.scale.set(f.scale.x * 1.35); this.fences.push({ s: f, stage: i }); }
+      if (icy) { const h = v4.sprite('hobang', false); h.position.set(392, 20); h.visible = false; this.ground.addChildAt(h, 0); this.holes.push({ s: h, stage: i }); }
+    });
+    if (L.rain) this.sky.addChild(this.wet);
     this.sky.addChild(this.bits.normal, this.bits.add);
+  }
+  /** Đường ray chạy xéo qua sân, hai cột báo ở chỗ cắt đường. */
+  private layRails() {
+    const R = this.ctx.level.rail!, [x, y] = R.from, [tx, ty] = R.to, d = Math.hypot(tx - x, ty - y), dx = (tx - x) / d, dy = (ty - y) / d, g = this.rails, v4 = atlas('vatthe4');
+    g.moveTo(x, y).lineTo(tx, ty).stroke({ width: 40, color: 0x2a2624, alpha: 0.5 });
+    for (let s = 0; s < d; s += 13) { const cx = x + dx * s, cy = y + dy * s; g.moveTo(cx - 13, cy + 11).lineTo(cx + 13, cy - 11); } g.stroke({ width: 5, color: 0x4a372a });
+    for (const o of [-9, 9]) { const ox = o * 0.75, oy = -o * 0.62; g.moveTo(x + ox, y + oy).lineTo(tx + ox, ty + oy).stroke({ width: 4, color: 0x26282c }).moveTo(x + ox, y + oy - 1.4).lineTo(tx + ox, ty + oy - 1.4).stroke({ width: 1.6, color: 0xb9c4cc }); }
+    const cross: P[] = []; for (const p of this.ctx.paths) for (let s = 0; s < p.length; s += 4) { const q = p.at(s); if (Math.abs((q.x - x) * dy - (q.y - y) * dx) < 3 && !cross.some(c => Math.hypot(c.x - q.x, c.y - q.y) < 90)) cross.push({ x: q.x, y: q.y }); }
+    for (const c of cross) {
+      const s = v4.sprite('bao0', false, this.ents), glow = v4.sprite('bao1.den', true, s); s.position.set(c.x + 40, c.y - 24); s.zIndex = c.y - 24; glow.blendMode = 'add'; glow.scale.set(2); glow.visible = false; this.posts.push({ s, glow, on: false });
+    }
+    for (let i = 0; i < 4; i++) { const s = v4.sprite('tauhoa', false, this.ents); s.visible = false; this.cars.push(s); }
+  }
+  /** Tàu lao qua. */
+  train() { this.carT = 0; }
+  private moveTrain(w: World, dt: number) {
+    const R = this.ctx.level.rail; if (!R) return;
+    const [x, y] = R.from, [tx, ty] = R.to, d = Math.hypot(tx - x, ty - y), dx = (tx - x) / d, dy = (ty - y) / d, warn = !!w.map.railAt && w.map.railAt - w.time < R.warn;
+    if (warn) {
+      const a = 0.16 + 0.12 * Math.sin(this.t * 9), left = Math.max(0, w.map.railAt - w.time) / R.warn;
+      this.g.moveTo(x, y).lineTo(tx, ty).stroke({ width: R.half * 2, color: C.red, alpha: a });
+      this.g.moveTo(x, y).lineTo(x + (tx - x) * (1 - left), y + (ty - y) * (1 - left)).stroke({ width: 5, color: 0xffb0a0, alpha: 0.85 });
+    }
+    for (const p of this.posts) { const on = warn || this.carT >= 0; if (on !== p.on) { p.on = on; atlas('vatthe4').set(p.s, on ? 'bao1' : 'bao0'); p.glow.visible = on; } p.glow.alpha = 0.5 + 0.5 * Math.sin(this.t * 14); }
+    if (this.carT < 0) return;
+    this.carT += dt; const head = -80 + this.carT * 1500;
+    this.cars.forEach((s, i) => { const q = head - i * 82; s.visible = q > -60 && q < d + 60; s.position.set(x + dx * q, y + dy * q); s.zIndex = s.y + 6; });
+    if (dt > 0 && head < d) { const q = Math.max(0, head); smoke(this.bits, x + dx * q, y + dy * q, { n: 1, size: 14, light: true, spread: 16 }); sparks(this.bits, x + dx * q, y + dy * q, 2, 150); }
+    if (head - 330 > d) { this.carT = -1; for (const s of this.cars) s.visible = false; }
+  }
+  /** Mặt trận chưa mở: đường còn vùi dưới tuyết hoặc bị chặn; mở rồi thì hiện ra. */
+  private drawStages(w: World) {
+    const L = this.ctx.level; if (!L.stages || this.stageKey === w.map.stage) return;
+    const first = this.stageKey < 0; this.stageKey = w.map.stage;
+    const g = this.shutG; g.clear();
+    L.stages.forEach((s, i) => {
+      if (i < w.map.stage) {
+        if (!first && i === w.map.stage - 1) for (const q of this.lone[s.path]) if (Math.random() < 0.35) dust(this.bits, q.x, q.y);
+        return;
+      }
+      const icy = L.chapter === 4, pts = this.lone[s.path], line = (width: number, color: number, alpha: number) => { let l: P | undefined; for (const q of pts) { if (!l || Math.hypot(q.x - l.x, q.y - l.y) > 20) g.moveTo(q.x, q.y); else g.lineTo(q.x, q.y); l = q; } g.stroke({ width, color, alpha, join: 'round', cap: 'round' }); };
+      if (icy) { line(L.roadWidth + 26, 0xa9bdd0, 0.55); line(L.roadWidth + 14, 0xb4c7d8, 0.96); pts.forEach((q, k) => { if (k % 5 === 2) { const a = Math.sin(k * 7.3) * 15; g.ellipse(q.x + a, q.y - a * 0.7, 17, 7).fill({ color: k % 2 ? 0xd4e2ee : 0x9db4c9, alpha: 0.5 }); } if (k % 9 === 4) g.moveTo(q.x - 12, q.y - 3).lineTo(q.x - 2, q.y + 2).lineTo(q.x + 6, q.y - 4).lineTo(q.x + 14, q.y + 1).stroke({ width: 1.6, color: 0x5f7b95, alpha: 0.7 }); }); }
+      else { line(L.roadWidth + 4, 0x101116, 0.68); pts.forEach((q, k) => { if (k % 11 === 6) g.moveTo(q.x - 7, q.y - 5).lineTo(q.x + 7, q.y + 5).moveTo(q.x + 7, q.y - 5).lineTo(q.x - 7, q.y + 5).stroke({ width: 3.4, color: C.red, alpha: 0.6, cap: 'round' }); }); }
+    });
+    for (const f of this.fences) { if (f.s.visible && f.stage < w.map.stage && !first) { dust(this.bits, f.s.x, f.s.y); sparks(this.bits, f.s.x, f.s.y - 10, 14, 170); } f.s.visible = f.stage >= w.map.stage; }
+    for (const h of this.holes) h.s.visible = h.stage < w.map.stage;
   }
   private slotAt: (i: number) => P;
   /** Tên lối theo chỗ đứng trên màn hình: trên, giữa, dưới. */
@@ -85,6 +144,8 @@ export class MapFx {
     if (gate >= 0) { const p = L.gates!.at[gate]; return { x: p.x, y: p.y, cmd: { c: 'gate', path: gate }, cost: 0, title: `Đóng cổng ${['trên', 'giữa', 'dưới'][gate]}`, text: gateReady(w) ? `Địch dồn sang hai lối còn lại. Đóng rồi thì ${L.gates!.every} đợt sau mới đổi được.` : `Cổng đang kẹt, đợt ${w.map.gateFrom + 1} mới đổi được.`, ask: true }; }
     return null;
   }
+  /** Ô thuộc mặt trận chưa mở: đợt sẽ mở, 0 nếu dùng được. */
+  opensAt(w: World, slot: number) { const n = slotStage(w, this.ctx, slot); return n ? this.ctx.level.stages![n - 1].wave : 0; }
   lockAct(w: World, slot: number): MapAct | null {
     const cost = slotLock(w, this.ctx, slot); if (!cost) return null;
     return { ...this.slotAt(slot), cmd: { c: 'unlock', slot }, cost, title: 'Ô khoá', text: 'Vị trí đẹp, với tới đường nhiều lần. Trả vàng để dọn mặt bằng.', ask: true };
@@ -97,6 +158,18 @@ export class MapFx {
     this.t += dt; const t = this.t, L = this.ctx.level, g = this.g; g.clear();
     if (this.night) this.drawNight(w);
     if (L.chapter && L.chapter > 1) this.drawSigns(w);
+    this.drawStages(w); this.moveTrain(w, dt);
+    if (L.alley) {
+      const A = L.alley, held = alleyHeld(w, this.ctx), p = this.ctx.paths[1], a = 0.55 + 0.35 * Math.sin(t * 5);
+      g.ellipse(A.x, A.y, A.r, A.r * 0.7).fill({ color: held ? C.hp : C.red, alpha: held ? 0.1 : 0.12 }).stroke({ width: 2.4, color: held ? C.hp : 0xff7a4a, alpha: held ? 0.75 : a });
+      if (!held) for (const q of this.lone[1]) if (Math.floor(q.x + q.y + 1000 - t * 30) % 60 < 7) chevron(g, p, p.nearest(q.x, q.y).along, 0xff7a4a, 0.75, 8);
+    }
+    if (L.rain) {
+      this.rainA += ((w.map.rain ? 1 : 0) - this.rainA) * Math.min(1, dt * 1.6);
+      this.wet.clear(); if (this.rainA > 0.02) this.wet.rect(-400, -300, 1600, 1050).fill({ color: 0x0d2a16, alpha: 0.22 * this.rainA });
+      if (w.map.rain) for (let n = dt * 90; n > Math.random(); n--) this.bits.put('fx', 'vet', Math.random() * 1000 - 60, -70, true, { life: 0.55, vx: -120, vy: 1000, rot: 1.69, from: 0.16, to: 0.22, alpha: 0.4, tint: 0xb8ff8a });
+      if (w.map.rain) for (let n = dt * 26; n > Math.random(); n--) { const x = Math.random() * 800, y = Math.random() * 450; this.bits.put('fx', 'vong', x, y, true, { life: 0.4, from: 0.03, to: 0.2, ky: 0.5, tint: 0xb8ff8a, alpha: 0.35 }); }
+    }
     // dốc: mũi tên nhỏ chạy theo chiều địch; dốc lên thì thưa và chậm, dốc xuống thì dày và nhanh
     for (const s of L.slopes ?? []) {
       const p = this.ctx.paths[s.path], fast = s.mult > 1, gap = fast ? 30 : 52, v = fast ? 46 : 12;
@@ -154,12 +227,17 @@ export class MapFx {
 
   /** Ô khoá: nắp thép, ổ khoá, giá. */
   private drawSigns(w: World) {
-    const list = this.ctx.slots.map((_, i) => slotLock(w, this.ctx, i)), lamps = (this.ctx.level.lamps ?? []).filter((_, i) => !w.map.lamps.includes(i)), key = list.join() + lamps.length;
+    const list = this.ctx.slots.map((_, i) => slotLock(w, this.ctx, i)), lamps = (this.ctx.level.lamps ?? []).filter((_, i) => !w.map.lamps.includes(i)), stage = this.ctx.slots.map((_, i) => this.opensAt(w, i)), key = list.join() + lamps.length + stage.join();
     if (key === this.signKey) return;
     this.signKey = key; this.signs.removeChildren().forEach(c => c.destroy({ children: true }));
     const tag = (x: number, y: number, n: number) => { const p = plain(`${n}`, 12, C.gold, { fontWeight: '700' }); p.position.set(x, y); this.signs.addChild(new Graphics().poly(cut(p.width + 14, 17, 4, x, y)).fill({ color: 0x141316, alpha: 0.92 }).stroke({ width: 1.2, color: C.gold }), p); };
+    stage.forEach((wave, i) => {
+      if (!wave) return;
+      const s = this.slotAt(i), p = plain(`Đợt ${wave}`, 12, C.muted, { fontWeight: '700' }); p.position.set(s.x, s.y);
+      this.signs.addChild(new Graphics().ellipse(s.x, s.y, 32, 21).fill({ color: this.ctx.level.chapter === 4 ? 0x7f95aa : 0x0e0d10, alpha: this.ctx.level.chapter === 4 ? 0.92 : 0.82 }), new Graphics().poly(cut(p.width + 14, 18, 4, s.x, s.y)).fill({ color: 0x141316, alpha: 0.85 }), p);
+    });
     list.forEach((cost, i) => {
-      if (!cost) return;
+      if (!cost || stage[i]) return;
       const s = this.slotAt(i), g = new Graphics();
       g.ellipse(s.x, s.y, 27, 17.5).fill({ color: 0x0e0d10, alpha: 0.72 }).stroke({ width: 2, color: 0x6b6259 });
       g.moveTo(s.x - 18, s.y - 11).lineTo(s.x + 18, s.y + 11).moveTo(s.x + 18, s.y - 11).lineTo(s.x - 18, s.y + 11).stroke({ width: 5, color: 0x5a5049, alpha: 0.9, cap: 'round' });

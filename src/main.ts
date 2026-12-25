@@ -1,15 +1,21 @@
 import './phong.css';
+import * as save from './save/save';
+import * as backup from './save/backup';
+import tutorial from './data/tutorial.json';
 import { Application } from 'pixi.js';
-import { Screen } from './app/screen';
+import { Screen, settings } from './app/screen';
 import { Title } from './app/title';
-import { Comic } from './app/comic';
+import { Comic, Page } from './app/comic';
+import story from './data/story.json';
 import { WorldMap } from './app/worldmap';
 import { Battle, BattleResult } from './app/battle';
-import { clearBattle, loadBattle, loadMeta, requestPersist, saveMeta } from './save/save';
+import { clearBattle, loadBattle, loadMeta, requestPersist, saveMeta, trueEnding } from './save/save';
 import { C } from './app/draw';
 import { audio } from './audio/audio';
 import { Art } from './art/registry';
 import { DATA } from './core/data';
+import { autoCopy, rescue } from './save/backup';
+import type { Scene } from './app/screen';
 
 async function boot() {
   const app = new Application();
@@ -23,23 +29,34 @@ async function boot() {
   const load = document.getElementById('nap')!, barEl = load.querySelector('i') as HTMLElement;
   const DAU = 'ĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ aZ09';
   await Promise.all([
+    Art.need(['momay.webp']), rescue(),
     Art.load(k => { barEl.style.width = `${Math.round(k * 100)}%`; }),
     ...['700 20px "Chakra Petch"', '600 14px "Be Vietnam Pro"', '700 14px "Be Vietnam Pro"'].map(f => document.fonts.load(f, DAU).catch(() => [])),
   ]);
   load.remove();
   const screen = new Screen(app);
-  const meta = loadMeta();
+  const meta = loadMeta(); settings.eco = meta.settings.eco;
   audio.setMusic(meta.settings.music);
   audio.setSfx(meta.settings.sfx);
 
   // Luồng 15 phút đầu: màn mở máy → truyện tranh (lần đầu) → bản đồ vùng → trận → bản đồ...
-  const toTitle = () => screen.setScene(new Title(screen, { start: onStart, resume: () => resumeBattle() }));
-  const toMap = (r?: BattleResult) => draft ? startBattle('thu', false) : screen.setScene(new WorldMap(screen, { play: startBattle, title: toTitle }, r));
+  // Mỗi cảnh khai ảnh trọn khổ nó cần: nạp xong mới đổi cảnh, đổi xong thì bỏ ảnh của cảnh cũ cho nhẹ bộ nhớ.
+  let turn = 0;
+  const change = async (files: string[], make: () => Scene) => {
+    const me = ++turn, wait = setTimeout(() => document.body.classList.add('cho'), 250);
+    try { await Art.need(files); } finally { clearTimeout(wait); document.body.classList.remove('cho'); }
+    if (me !== turn) return; // đã có lệnh đổi cảnh khác
+    screen.setScene(make()); Art.keep(files);
+  };
+  const toTitle = () => change(['momay.webp'], () => new Title(screen, { start: onStart, resume: () => resumeBattle() }));
+  /** Thắng trận cuối: chiếu cảnh kết rồi mới về bản đồ. */
+  const ending = (r: BattleResult) => { const pages: Page[] = story.ending[trueEnding(loadMeta()) ? 'true' : 'open']; return change(pages.map(p => `${p.art}.webp`), () => new Comic(screen, () => { change(['vietnam.webp'], () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); }, pages)); };
+  const toMap = (r?: BattleResult) => { if (r) void autoCopy(); if (r?.won && DATA.levels[r.levelId]?.finale) return ending(r); return draft ? startBattle('thu', false) : change(['vietnam.webp'], () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); };
   function onStart() {
     requestPersist();
     const m = loadMeta();
     if (!m.seenIntro) {
-      screen.setScene(new Comic(screen, () => { const mm = loadMeta(); mm.seenIntro = true; saveMeta(mm); toMap(); }));
+      change(['truyen0.webp', 'truyen1.webp', 'truyen2.webp', 'truyen3.webp'], () => new Comic(screen, () => { const mm = loadMeta(); mm.seenIntro = true; saveMeta(mm); toMap(); }));
     } else toMap();
   }
   function resumeBattle() {
@@ -48,29 +65,32 @@ async function boot() {
     startBattle(b.world.levelId, true);
   }
   function startBattle(levelId: string, resume: boolean) {
-    requestPersist();
+    requestPersist(); void autoCopy();
     let restored = undefined;
     if (resume) {
       const b = loadBattle();
       if (b && b.world.levelId === levelId) restored = b.world;
     } else clearBattle();
     const deps = { screen, levelId, toMap, restart: () => startBattle(levelId, false) };
-    try {
-      screen.setScene(new Battle(deps, restored));
-    } catch (e) {
-      // Bản lưu trận hỏng hoặc không khớp dữ liệu: bỏ và mở trận mới.
-      console.error(e);
-      clearBattle();
-      screen.setScene(new Battle(deps));
-    }
+    return change([Art.mapFile(DATA.levels[levelId].map)], () => {
+      try { return new Battle(deps, restored); } catch (e) {
+        // Bản lưu trận hỏng hoặc không khớp dữ liệu: bỏ và mở trận mới.
+        console.error(e);
+        clearBattle();
+        return new Battle(deps);
+      }
+    });
   }
 
   // Bấm "Chơi thử" trong trình sửa màn thì mở ?thu: nạp màn đang sửa, không ghi tiến trình.
   const draft = new URLSearchParams(location.search).has('thu') && localStorage.getItem('db84.thu');
-  app.ticker.add(t => screen.scene?.update(t.deltaMS));
+  // Máy đỡ nóng: cảnh đứng yên (bản đồ, bảng, tạm dừng) chỉ vẽ 30 khung mỗi giây, trong trận và lúc đang chạm thì vẽ đủ 60.
+  // Đặt 70 và 32 chứ không phải 60 và 30: PixiJS làm tròn xuống mili giây nên đặt đúng 60 thì màn 60 Hz cứ hơn chục khung lại bỏ một.
+  app.ticker.maxFPS = 70;
+  app.ticker.add(t => { screen.scene?.update(t.deltaMS); app.ticker.maxFPS = screen.busy && !settings.eco ? 70 : 32; });
   if (draft) { DATA.levels.thu = { ...JSON.parse(draft), id: 'thu', test: true }; startBattle('thu', false); }
   else toTitle();
-  (window as any).__db84 = { screen, app, startBattle, toMap, toTitle, art: Art, loadMeta, saveMeta };
+  (window as any).__db84 = { screen, app, startBattle, toMap, toTitle, art: Art, loadMeta, saveMeta, save, backup, lessons: tutorial.lessons };
 }
 
 boot().catch(e => {

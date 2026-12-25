@@ -1,0 +1,152 @@
+{
+ "world": {
+  "width": 800,
+  "height": 450
+ },
+ "roadWidth": 44,
+ "slotOffset": 58,
+ "lives": 20,
+ "dropFromWave": 1,
+ "id": "level15",
+ "name": "Cầu Long Biên",
+ "chapter": 4,
+ "ults": true,
+ "map": "bridge",
+ "paths": [
+  {
+   "points": [
+    [-110, 330],
+    [215, 164.3],
+    [480, 299.4],
+    [816, 128]
+   ]
+  },
+  {
+   "points": [
+    [-110, 70],
+    [409.5, 335],
+    [480, 299.4],
+    [816, 128]
+   ]
+  }
+ ],
+ "cornerRadius": 34,
+ "slots": [
+  { "x": 148, "y": 262, "lock": 170 },
+  { "x": 478, "y": 238, "lock": 140 },
+  { "x": 136, "y": 136 },
+  { "x": 514, "y": 340 },
+  { "x": 46, "y": 310 },
+  { "x": 256, "y": 316 },
+  { "x": 346, "y": 172 },
+  { "x": 628, "y": 166 },
+  { "x": 736, "y": 226 },
+  { "x": 40, "y": 88 },
+  { "x": 610, "y": 298 }
+ ],
+ "heroes": [
+  {
+   "id": "an",
+   "x": 215,
+   "y": 172
+  },
+  {
+   "id": "vy",
+   "x": 480,
+   "y": 292
+  }
+ ],
+ "towers": [
+  "machinegun",
+  "barrack",
+  "drone",
+  "frozen",
+  "lasergun",
+  "tesla",
+  "shockwave",
+  "laserbeam"
+ ],
+ "maxTowerLevel": 4,
+ "gold": 700,
+ "waveBonus": 56,
+ "reactions": [
+  "shatter",
+  "crack",
+  "conduct",
+  "overload"
+ ],
+ "rail": {
+  "from": [20, -70.2],
+  "to": [920, 388.8],
+  "half": 30,
+  "first": 26,
+  "every": 24,
+  "warn": 4,
+  "damage": 420,
+  "heroDamage": 130
+ },
+ "waves": [
+  [
+   { "enemy": "robotkhien", "count": 5, "path": 0 },
+   { "enemy": "bogi", "count": 10, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "soithep", "count": 5, "path": 1 }
+  ],
+  [
+   { "enemy": "phasong", "count": 1, "path": 0 }
+  ],
+  [
+   { "enemy": "maybang", "count": 3, "path": 0 },
+   { "enemy": "dronekhien", "count": 7, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "xetangco", "count": 2, "path": 1 },
+   { "enemy": "chuotmay", "count": 10, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "phasong", "count": 2, "path": 1 },
+   { "enemy": "robotkhien", "count": 5, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "soithep", "count": 8, "path": 0 },
+   { "enemy": "cuathep", "count": 3, "path": 1, "delay": 4 }
+  ],
+  [
+   { "enemy": "maybang", "count": 4, "path": 1 },
+   { "enemy": "cotkhien", "count": 2, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "dronekhien", "count": 12, "path": 0 },
+   { "enemy": "xetangco", "count": 2, "path": 1, "delay": 4 }
+  ],
+  [
+   { "enemy": "phasong", "count": 2, "path": 0 },
+   { "enemy": "maybang", "count": 4, "path": 0, "delay": 2 },
+   { "enemy": "soithep", "count": 6, "path": 1, "delay": 6 }
+  ],
+  [
+   { "enemy": "cuathep", "count": 5, "path": 1 },
+   { "enemy": "robotkhien", "count": 7, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "xetangco", "count": 3, "path": 0 },
+   { "enemy": "phasong", "count": 2, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "soithep", "count": 10, "path": 1 },
+   { "enemy": "dronekhien", "count": 12, "path": 0, "delay": 4 }
+  ],
+  [
+   { "enemy": "maybang", "count": 5, "path": 0 },
+   { "enemy": "xetangco", "count": 2, "path": 1, "delay": 3 },
+   { "enemy": "mayhan", "count": 2, "path": 0, "delay": 5 }
+  ],
+  [
+   { "enemy": "xetangco", "count": 3, "path": 0 },
+   { "enemy": "phasong", "count": 2, "path": 1, "delay": 3 },
+   { "enemy": "maybang", "count": 5, "path": 1, "delay": 4 },
+   { "enemy": "soithep", "count": 8, "path": 0, "delay": 14 }
+  ]
+ ]
+}

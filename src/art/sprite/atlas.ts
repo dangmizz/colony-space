@@ -41,6 +41,9 @@ const url = (f: string) => `${import.meta.env.BASE_URL}art/${f}`;
 /** Ảnh có mipmap: thu nhỏ trên điện thoại không bị răng cưa. */
 export const loadTexture = (f: string): Promise<Texture> => Assets.load({ src: url(f), data: { autoGenerateMipmaps: true, scaleMode: 'linear' } });
 
+/** Trả lại bộ nhớ của một ảnh trọn khổ (cả bản giải nén lẫn bản trên card đồ hoạ). */
+export const dropTexture = (f: string) => Assets.unload(url(f)).catch(() => {});
+
 export async function loadAtlas(name: string): Promise<Atlas> {
   const have = atlases.get(name);
   if (have) return have;

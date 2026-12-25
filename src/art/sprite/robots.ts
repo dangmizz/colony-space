@@ -130,6 +130,27 @@ export class SpriteCuaXac extends SpriteBeast {
   }
 }
 
+/** Tổng Quản: S = giáp đủ (giai đoạn 1), F = vỡ giáp, có khiên (2), D = nhiễm Dị Thể (3). */
+export class SpriteTongQuan extends SpriteBeast {
+  private alt: Record<number, Sprite> = {}; private phase = 0; private halo: Sprite;
+  constructor() {
+    super('tongquan', 'tongquan', 168, 'nang', 0);
+    this.halo = atlas('fx').sprite('quang', false, this.root); this.root.setChildIndex(this.halo, 1); this.halo.blendMode = 'add'; this.halo.y = -88; this.halo.scale.set(2.1); // tách thân tối khỏi nền tối
+    const a = atlas('tongquan'); for (const [i, h] of [[0, 'S'], [2, 'D']] as const) { const s = this.alt[i] = a.sprite(`tongquan.${h}.than`, false, this.flip); s.visible = false; }
+  }
+  setPhase(p: number) { this.phase = p; }
+  protected animate(s: Side, dt: number) {
+    super.animate(s, dt);
+    const on = this.cur === 'F' ? this.alt[this.phase] : undefined;
+    for (const q of Object.values(this.alt)) q.visible = q === on;
+    s.body.visible = !on;
+    this.halo.tint = [0xff5a30, 0x59b8ff, 0xa8e040][this.phase]; this.halo.alpha = 0.5 + 0.1 * Math.sin(this.t * 3);
+    if (on) { on.scale.copyFrom(s.body.scale); on.scale.set(on.scale.x / atlas('tongquan').meta.px, on.scale.y / atlas('tongquan').meta.px); on.position.copyFrom(s.body.position); on.rotation = s.body.rotation; on.tint = this.hitT > 0 ? 0xffd0a0 : 0xffffff; }
+    if (this.phase && Math.random() < dt * (this.phase * 5)) smoke(this.bits, (Math.random() - 0.5) * 40, -60 - Math.random() * 30, { size: 9, spread: 6, up: 22 });
+    if (this.phase === 2 && Math.random() < dt * 8) this.bits.put('fx', 'quang', (Math.random() - 0.5) * 70, -30 - Math.random() * 60, true, { life: 1, vy: -16, from: 0.08, to: 0.02, tint: 0xc8ff4a, alpha: 0.8 });
+  }
+}
+
 /** Độ cao bay so với đất. */
 const FLY = 32;
 export class SpriteRuoiQuet extends Robot {

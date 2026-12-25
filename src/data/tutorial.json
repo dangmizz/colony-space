@@ -151,21 +151,66 @@
     },
     "sand": {
       "title": "Cát dời lối",
-      "text": "Mỗi 3 đợt, bão cát lấp một lối và mở lối kia. Đoạn cuối đường thì lối nào cũng đi qua."
+      "text": "Mỗi 3 đợt, bão cát lấp một lối và mở lối kia. Xây ở đoạn hai lối gặp nhau thì đợt nào cũng bắn được."
     },
     "spore": {
       "title": "Bào tử phủ ô",
       "text": "Tháp bị phủ thì ngừng bắn. Chạm vào đám bào tử để dọn ngay."
+    },
+    "slope": {
+      "title": "Đường dốc",
+      "text": "Leo dốc địch đi chậm, xuống dốc đi nhanh. Đặt tháp ở đoạn leo thì bắn được lâu hơn."
+    },
+    "fog": {
+      "title": "Sương mù",
+      "text": "Tháp không thấy địch trong sương. Đưa lính hoặc hero vào đứng trong đó để soi."
+    },
+    "gate": {
+      "title": "Cổng chặn",
+      "text": "Chạm một cổng để đóng lối đó. Địch dồn sang lối còn lại, nơi bạn đã xây dày."
+    },
+    "lamp": {
+      "title": "Đêm tối",
+      "text": "Ban đêm tháp nhìn gần. Chạm máy phát, trả vàng để bật đèn: tháp trong vùng sáng lại bắn xa."
+    },
+    "wind": {
+      "title": "Gió đổi chiều",
+      "text": "Mỗi 2 đợt gió đổi chiều: địch bay xuôi gió thì nhanh, ngược gió thì chậm. Gió cũng thổi lệch bom."
+    },
+    "crane": {
+      "title": "Cần cẩu",
+      "text": "Chạm cần cẩu để dời thùng hàng: lối này đóng, lối kia mở. Kéo địch về phía tháp của mình."
+    },
+    "stage": {
+      "title": "Mặt trận mới",
+      "text": "Giữa trận sẽ mở thêm một lối. Ô ghi số đợt là ô chưa dùng được. Để dành vàng cho lúc đó."
+    },
+    "rail": {
+      "title": "Tàu chạy qua",
+      "text": "Nghe còi thì rút hero và lính khỏi vệt đỏ. Tàu cán mọi thứ, kể cả địch: giữ chúng lại trên đường ray."
+    },
+    "cars": {
+      "title": "Đoàn tàu năm toa",
+      "text": "Lính không chặn được. Mỗi toa một kiểu: giáp dày, khiên, pháo bắn tháp, sửa chữa. Hạ toa sửa chữa hay toa pháo trước là do bạn chọn."
+    },
+    "alley": {
+      "title": "Hẻm tắt",
+      "text": "Không ai đứng ở miệng hẻm thì địch lẻn đường tắt. Để lính hoặc hero trong vòng tròn là chặn được."
+    },
+    "rain": {
+      "title": "Mưa axit",
+      "text": "Hai đợt tạnh rồi hai đợt mưa. Khi mưa, sét nhảy thêm một con, còn laser bắn gần đi."
+    },
+    "banks": {
+      "title": "Hai bờ sông",
+      "text": "Hai mặt trận tách hẳn nhau, mỗi bờ một lối ra. Xà lan chở tháp sang đầu kia sau mỗi 3 đợt."
+    },
+    "tower3": {
+      "title": "Tổng Quản",
+      "text": "Ba giai đoạn, mỗi lúc sợ một thứ: giáp dày sợ laser, khiên sợ điện, Dị Thể sợ bom và lạnh. Mỗi vùng từ 9 sao gửi một đợt viện binh ở giai đoạn cuối."
     }
   },
   "level5": [
-    {
-      "id": "l5.slope",
-      "show": "start",
-      "done": "build",
-      "point": null,
-      "text": "Địch leo dốc thì chậm, xuống dốc thì nhanh. Đặt tháp ở đoạn leo"
-    },
     {
       "id": "l5.conduct",
       "show": "waveEnd:3",
@@ -174,15 +219,7 @@
       "text": "Làm lạnh bằng Frozen rồi đánh điện bằng Tesla: sét nhảy thêm hai con"
     }
   ],
-  "level6": [
-    {
-      "id": "l6.fog",
-      "show": "start",
-      "done": "build",
-      "point": null,
-      "text": "Địch trong sương thì tháp không thấy. Cho lính hoặc hero đứng trong đó để soi"
-    }
-  ],
+  "level6": [],
   "level7": [
     {
       "id": "l7.gate",
@@ -210,13 +247,6 @@
   ],
   "level9": [
     {
-      "id": "l9.sand",
-      "show": "start",
-      "done": "build",
-      "point": null,
-      "text": "Cứ 3 đợt cát lấp một lối. Xây ở đoạn hai lối gặp nhau"
-    },
-    {
       "id": "l9.shield",
       "show": "waveEnd:2",
       "done": "reaction",
@@ -240,15 +270,7 @@
       "text": "Hai lối ra: để lọt lối nào cũng mất mạng"
     }
   ],
-  "level11": [
-    {
-      "id": "l11.wind",
-      "show": "start",
-      "done": "build",
-      "point": null,
-      "text": "Gió đổi chiều mỗi 2 đợt: đẩy địch bay nhanh hơn, và thổi lệch bom"
-    }
-  ],
+  "level11": [],
   "level12": [
     {
       "id": "l12.crane",
@@ -275,6 +297,82 @@
     "level9": "Mẹo: khiên chặn laser một nửa. Có Tesla hay Shockwave Gun thì khiên vỡ nhanh gấp đôi.",
     "level10": "Mẹo: bật đèn chỗ có nhiều tháp trước, 60 vàng rẻ hơn một tháp mới.",
     "level11": "Mẹo: hai lối ra ở xa nhau. Chặn ở đoạn đường chung trước khi nó tách.",
-    "level12": "Mẹo: đổi lối bằng cẩu khi địch chưa tới ngã rẽ, chúng phải đi vòng xa hơn."
-  }
+    "level12": "Mẹo: đổi lối bằng cẩu khi địch chưa tới ngã rẽ, chúng phải đi vòng xa hơn.",
+    "level13": "Mẹo: ô ở giữa vòng núi đá bắn được cả hai lượt đi qua.",
+    "level14": "Mẹo: chừa vàng cho đợt 8, lối phía bắc đổ thẳng xuống giữa sông.",
+    "level15": "Mẹo: chặn địch ngay trên đường ray lúc còi kêu, tàu dọn giúp bạn.",
+    "level17": "Mẹo: cắm một Barrack hoặc hero ở miệng hẻm suốt trận, địch phải đi vòng dài.",
+    "level18": "Mẹo: đợt có mưa thì Tesla đáng tiền hơn Laser Gun.",
+    "level19": "Mẹo: chia tháp đều hai bờ. Thả Dù để cứu bờ yếu.",
+    "level20": "Mẹo: lối phía bắc mở ở đợt 8, phía nam ở đợt 15. Tháp gần đoạn cuối bắn được cả ba.",
+    "tongquan": "Mẹo: đủ 9 sao ở mỗi vùng thì vùng đó gửi viện binh ở giai đoạn cuối. Đó là chênh lệch lớn nhất.",
+    "tau1": "Mẹo: tàu chạy vòng quanh ga hai lần. Xây quanh vòng tròn, và hạ toa sửa chữa trước để các toa khác không hồi máu.",
+    "tau2": "Mẹo: tàu chạy vòng quanh ga hai lần. Xây quanh vòng tròn, và hạ toa sửa chữa trước để các toa khác không hồi máu.",
+    "tau3": "Mẹo: tàu chạy vòng quanh ga hai lần. Xây quanh vòng tròn, và hạ toa sửa chữa trước để các toa khác không hồi máu.",
+    "tau4": "Mẹo: tàu chạy vòng quanh ga hai lần. Xây quanh vòng tròn, và hạ toa sửa chữa trước để các toa khác không hồi máu.",
+    "tau5": "Mẹo: tàu chạy vòng quanh ga hai lần. Xây quanh vòng tròn, và hạ toa sửa chữa trước để các toa khác không hồi máu."
+  },
+  "lessons": {
+    "level5": [
+      "slope"
+    ],
+    "level6": [
+      "fog"
+    ],
+    "level7": [
+      "gate"
+    ],
+    "level8": [
+      "spore"
+    ],
+    "level9": [
+      "sand"
+    ],
+    "level10": [
+      "lamp"
+    ],
+    "level11": [
+      "wind"
+    ],
+    "level12": [
+      "crane"
+    ],
+    "level14": [
+      "stage"
+    ],
+    "level15": [
+      "rail"
+    ],
+    "level16": [
+      "cars"
+    ],
+    "level17": [
+      "alley"
+    ],
+    "level18": [
+      "rain"
+    ],
+    "level19": [
+      "banks"
+    ],
+    "level20": [
+      "tower3"
+    ]
+  },
+  "level13": [],
+  "level14": [],
+  "level15": [],
+  "level16": [],
+  "level17": [
+    {
+      "id": "l17.alley",
+      "show": "start",
+      "done": "heroMove",
+      "point": "portrait:0",
+      "text": "Đưa một hero vào vòng tròn ở miệng hẻm để bịt đường tắt"
+    }
+  ],
+  "level18": [],
+  "level19": [],
+  "level20": []
 }

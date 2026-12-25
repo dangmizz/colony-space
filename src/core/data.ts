@@ -19,6 +19,14 @@ import level9 from '../data/levels/level9.json';
 import level10 from '../data/levels/level10.json';
 import level11 from '../data/levels/level11.json';
 import level12 from '../data/levels/level12.json';
+import level13 from '../data/levels/level13.json';
+import level14 from '../data/levels/level14.json';
+import level15 from '../data/levels/level15.json';
+import level16 from '../data/levels/level16.json';
+import level17 from '../data/levels/level17.json';
+import level18 from '../data/levels/level18.json';
+import level19 from '../data/levels/level19.json';
+import level20 from '../data/levels/level20.json';
 import { Path, Vec } from './path';
 
 export type DamageGroup = 'physical' | 'laser' | 'electric' | 'cold' | 'control';
@@ -45,9 +53,30 @@ export interface TowerDef {
 export interface EnemyDef {
   name: string; hp: number; speed: number; armor: number; gold: number; lives: number; blurb?: string;
   dps: number; spacing: number; size: number; shield?: number; insulated?: boolean; flying?: boolean;
+  /** Dáng đi: đi `on` giây rồi khựng `off` giây còn `k` lần tốc độ. */
+  gait?: { on: number; off: number; k: number };
+  /** Còn dưới `below` phần máu thì chạy nhanh `k` lần. */
+  rage?: { below: number; k: number };
+  /** Địch chui ngầm: lộ diện thì còn chừng này lần tốc độ. */
+  surface?: number;
   /** Tự hồi máu mỗi giây khi không bị lạnh. */
   regen?: number;
-  heal?: { radius: number; perSecond: number };
+  heal?: { radius: number; perSecond: number; /** Chữa được cả boss (toa sửa chữa). */ boss?: boolean };
+  /** Người Máy Băng: không bị chậm, không đóng băng. */
+  coldproof?: boolean;
+  /** Pháo nhắm người phe ta trong tầm. */
+  gun?: { range: number; every: number; damage: number; radius: number; daze: number };
+  /** Máy Phá Sóng: tắt tháp gần nhất. */
+  blackout?: { radius: number; every: number; seconds: number };
+  /** Kẻ Lai: còn dưới `below` phần máu thì đổi kiểu phòng thủ. */
+  morph?: { below: number; armor: number; insulated: boolean };
+  /** Không ai chặn được, ủi qua là đau. */
+  plough?: boolean;
+  shieldRegen?: number;
+  /** Đoàn tàu: `car` là số toa (đầu tàu 1), `tail` các toa kéo theo, `gap` khoảng cách toa. */
+  car?: number; tail?: string[]; gap?: number;
+  /** Tổng Quản: mỗi giai đoạn một kiểu phòng thủ, bắt đầu khi máu còn `at`; `call` là quân gọi thêm. */
+  phases?: { at: number; name: string; armor: number; insulated?: boolean; shield?: number; shieldRegen?: number; regen?: number; call?: { every: number; groups: { enemy: string; count: number; path: number; interval?: number }[] } }[];
   boss?: boolean;
   /** Dị Thể: chết thì toé bào tử thay vì vỡ vỏ máy. */
   bio?: boolean;
@@ -71,7 +100,7 @@ export interface EnemyDef {
 export interface HeroDef {
   name: string; title: string; hp: number; speed: number; attack: 'melee' | 'ranged'; blurb?: string;
   damage: number; interval: number; range: number; group: DamageGroup; respawnSeconds: number; regenPerSecond: number;
-  ult?: { name: string; blurb: string; cooldown: number; kind: 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack'; seconds: number; strikes?: number; dogs?: number; damage?: number; half?: number; dps?: number; radius?: number };
+  ult?: { name: string; blurb: string; cooldown: number; kind: 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack' | 'line' | 'over'; seconds: number; haste?: number; strikes?: number; dogs?: number; damage?: number; half?: number; dps?: number; radius?: number };
   /** Kỹ năng tự chạy của Bảo: Cắm Chốt, Lựu Đạn, Xả Đạn, Đạn Nóng. */
   skills?: { steady: { after: number; haste: number }; grenade: { every: number; damage: number; radius: number }; burst: { every: number; seconds: number; haste: number }; burn: { dps: number; seconds: number } };
   /** Bay: đi nhanh, không chặn đường và không bị đánh. */
@@ -83,11 +112,13 @@ export interface HeroDef {
     snow?: { every: number; damage: number; radius: number; seconds: number }; mend?: { every: number; heal: number; radius: number }; frostSkin?: number;
     smite?: { every: number; damage: number; radius: number; stun: number }; charge?: { radius: number; haste: number };
     pounce?: { every: number; damage: number; stun: number }; bark?: { every: number; radius: number; stun: number }; sniff?: number; fetch?: { radius: number; gold: number };
+    whirl?: { every: number; damage: number; radius: number }; dash?: { every: number; damage: number; dist: number }; riposte?: number; sear?: { dps: number; seconds: number };
+    turret?: { every: number; seconds: number; damage: number; range: number }; fix?: { every: number; radius: number }; hack?: { every: number; seconds: number; radius: number }; magnet?: { radius: number; slow: number };
   };
 }
 export interface ItemDef { id: string; name: string; desc: string; cost: number; point?: boolean; fromChapter?: number }
 export interface WaveGroup { enemy: string; count: number; delay?: number; interval?: number; path?: number }
-export interface SlotDef { at?: number; side?: number; path?: number; x?: number; y?: number; barge?: { x: number; y: number }; /** Ô khoá: trả chừng này vàng mới dùng được. */ lock?: number }
+export interface SlotDef { at?: number; side?: number; path?: number; x?: number; y?: number; barge?: { x: number; y: number }; /** Ô khoá: trả chừng này vàng mới dùng được. */ lock?: number; /** Thuộc mặt trận mở thêm thứ mấy (từ 1). */ stage?: number }
 export interface TipDef { wave: number; when: 'build' | 'before' | 'start'; id: string }
 export interface LevelDef {
   id: string; name: string; world: { width: number; height: number }; map: string;
@@ -125,6 +156,16 @@ export interface LevelDef {
   wind?: { every: number; speed: number; drift: number };
   /** Cẩu container: đổi giữa đường 0 (ngắn) và đường 1 (vòng); `fork` là quãng hai đường còn chung. */
   crane?: { x: number; y: number; fork: number; cooldown: number };
+  /** Mặt trận mở thêm: từ đợt `wave` thì lối `path` thông; `cover` là vùng còn khuất trước lúc đó. */
+  stages?: { wave: number; path: number; name: string; text: string; cover: { x: number; y: number; r: number }[] }[];
+  /** Tàu không người lái chạy theo đường thẳng cắt ngang bản đồ. */
+  rail?: { from: [number, number]; to: [number, number]; half: number; first: number; every: number; warn: number; damage: number; heroDamage: number };
+  /** Hẻm tắt: tới quãng `fork` trên đường 0, không ai đứng quanh (x, y) thì địch rẽ sang đường 1. */
+  alley?: { x: number; y: number; r: number; fork: number };
+  /** Mưa axit: đổi trạng thái sau mỗi `every` đợt; sét nhảy thêm `jumps`, tầm laser nhân `laser`. */
+  rain?: { every: number; jumps: number; laser: number };
+  /** Màn kết truyện. */
+  finale?: boolean;
   waves: WaveGroup[][];
 }
 export interface UpgradeDef { id: string; branch: string; tier: number; name: string; desc: string; cost: number; effect: Record<string, number> }
@@ -137,8 +178,8 @@ export const DATA = {
   heroes: heroes as Record<string, HeroDef>,
   upgrades: upgrades as unknown as UpgradeDef[],
   items: items as ItemDef[],
-  levels: { level1: level1 as unknown as LevelDef, level2: level2 as unknown as LevelDef, level3: level3 as unknown as LevelDef, level4: level4 as unknown as LevelDef, level5: level5 as unknown as LevelDef, level6: level6 as unknown as LevelDef, level7: level7 as unknown as LevelDef, level8: level8 as unknown as LevelDef, level9: level9 as unknown as LevelDef, level10: level10 as unknown as LevelDef, level11: level11 as unknown as LevelDef, level12: level12 as unknown as LevelDef } as Record<string, LevelDef>,
-  levelOrder: ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level8', 'level9', 'level10', 'level11', 'level12'],
+  levels: { level1: level1 as unknown as LevelDef, level2: level2 as unknown as LevelDef, level3: level3 as unknown as LevelDef, level4: level4 as unknown as LevelDef, level5: level5 as unknown as LevelDef, level6: level6 as unknown as LevelDef, level7: level7 as unknown as LevelDef, level8: level8 as unknown as LevelDef, level9: level9 as unknown as LevelDef, level10: level10 as unknown as LevelDef, level11: level11 as unknown as LevelDef, level12: level12 as unknown as LevelDef, level13: level13 as unknown as LevelDef, level14: level14 as unknown as LevelDef, level15: level15 as unknown as LevelDef, level16: level16 as unknown as LevelDef, level17: level17 as unknown as LevelDef, level18: level18 as unknown as LevelDef, level19: level19 as unknown as LevelDef, level20: level20 as unknown as LevelDef } as Record<string, LevelDef>,
+  levelOrder: ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level8', 'level9', 'level10', 'level11', 'level12', 'level13', 'level14', 'level15', 'level16', 'level17', 'level18', 'level19', 'level20'],
 };
 
 /** Tác động gộp của các nâng cấp ngoài trận đã mua. */
@@ -208,13 +249,21 @@ export function makeCtx(levelId: string, mods: Mods = NO_MODS): Ctx {
   };
 }
 
+export interface Diff { name: string; hp: number; gold: number; bounty: number; elite: number }
+/** Độ khó ở một màn: từ chương 2, mức nào có `late` thì lấy số riêng đó. */
+export function diffOf(level: LevelDef, i: number): Diff {
+  const D = DATA.rules.difficulty[i] as Diff & { late?: Partial<Diff> };
+  return (level.chapter ?? 1) > 1 && D.late ? { ...D, ...D.late } : D;
+}
+
 /** Khoảng cách trên mặt đất nhìn nghiêng: tầm bắn là hình elip, dọc chỉ bằng 0,7 ngang. */
 export function groundDist(ctx: Ctx, dx: number, dy: number) { return Math.hypot(dx, dy / ctx.rules.groundSquash); }
 
 /** Điểm gần nhất trên mọi đường. */
-export function nearestOnPaths(ctx: Ctx, x: number, y: number): { dist: number; along: number; path: number; x: number; y: number } {
+export function nearestOnPaths(ctx: Ctx, x: number, y: number, open?: (path: number) => boolean): { dist: number; along: number; path: number; x: number; y: number } {
   let best = { dist: Infinity, along: 0, path: 0, x, y };
   ctx.paths.forEach((p, i) => {
+    if (open && !open(i)) return;
     const n = p.nearest(x, y);
     if (n.dist < best.dist) { const q = p.at(n.along); best = { dist: n.dist, along: n.along, path: i, x: q.x, y: q.y }; }
   });

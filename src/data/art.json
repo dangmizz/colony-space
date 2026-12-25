@@ -102,6 +102,22 @@
         "impact": 0.05
       }
     },
+    "hero.quang": {"height": 46, "hpBarY": -54, "hitRadius": 22, "attack": {"duration": 0.3, "impact": 0.1}},
+    "hero.chap": {"height": 38, "hpBarY": -46, "hitRadius": 22, "attack": {"duration": 0.32, "impact": 0.08}},
+    "enemy.maybang": {"height": 50, "hpBarY": -50, "center": -21},
+    "enemy.soithep": {"height": 36, "hpBarY": -36, "center": -15},
+    "enemy.xetangco": {"height": 46, "hpBarY": -46, "center": -19},
+    "enemy.phasong": {"height": 46, "hpBarY": -46, "center": -19},
+    "enemy.casau": {"height": 42, "hpBarY": -42, "center": -18},
+    "enemy.vebinh": {"height": 54, "hpBarY": -54, "center": -23},
+    "enemy.kelai": {"height": 56, "hpBarY": -56, "center": -24},
+    "enemy.tau1": {"height": 46, "hpBarY": -46, "center": -19},
+    "enemy.tau2": {"height": 42, "hpBarY": -42, "center": -18},
+    "enemy.tau3": {"height": 46, "hpBarY": -46, "center": -19},
+    "enemy.tau4": {"height": 50, "hpBarY": -50, "center": -21},
+    "enemy.tau5": {"height": 58, "hpBarY": -58, "center": -24},
+    "enemy.ongnano": {"height": 27, "hpBarY": -52, "center": -32},
+    "enemy.tongquan": {"height": 158, "hpBarY": -150, "center": -75},
     "hero.ven": {
       "height": 32,
       "hpBarY": -38,

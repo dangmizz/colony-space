@@ -7,12 +7,12 @@ import spec from '../data/art.json';
 import type { ActorArt, FxArt, MapArt, TowerArt } from './types';
 import { drawIcon, IconId, portraitFrame } from './icons';
 import { P } from './palette';
-import { Atlas, atlas, loadAtlas, loadTexture } from './sprite/atlas';
+import { Atlas, atlas, dropTexture, loadAtlas, loadTexture } from './sprite/atlas';
 import { SpriteFrozen, SpriteLaserBeam, SpriteLaserGun, SpriteMachineGun, SpriteShockwave, SpriteTesla } from './sprite/tower';
 import { SpriteBarrack, SpriteDroneTower } from './sprite/pads';
 import { SpriteBoGi } from './sprite/bogi';
 import { SpriteFrames } from './sprite/frames';
-import { SpriteBeast, SpriteChuotMay, SpriteCuaXac, SpriteMayGat, SpriteMayHan, SpriteRuoiQuet, SpriteSauMuoi, SpriteXeUi } from './sprite/robots';
+import { SpriteBeast, SpriteChuotMay, SpriteCuaXac, SpriteMayGat, SpriteMayHan, SpriteRuoiQuet, SpriteSauMuoi, SpriteTongQuan, SpriteXeUi } from './sprite/robots';
 import { SpriteTrooper } from './sprite/trooper';
 import { MapInput, PLANS, SpriteMap } from './sprite/maps';
 import { RobotBreakFx } from './sprite/fx';
@@ -35,6 +35,8 @@ const ACTORS: Record<string, () => ActorArt> = {
   'hero.han': () => new SpriteTrooper('han'),
   'hero.loi': () => new SpriteFrames('loi'),
   'hero.ven': () => new SpriteFrames('ven'),
+  'hero.quang': () => new SpriteFrames('quang'),
+  'hero.chap': () => new SpriteFrames('chap'),
   soldier: () => new SpriteTrooper('linh'),
   para: () => new SpriteTrooper('linh'),
   'enemy.bogi': () => new SpriteBoGi(),
@@ -56,6 +58,20 @@ const ACTORS: Record<string, () => ActorArt> = {
   'enemy.cotkhien': () => new SpriteBeast('dich_cat', 'cotkhien', 50, 'xich', 0),
   'enemy.menam': () => new SpriteBeast('menam', 'menam', 118, 'nang'),
   'enemy.cuaxac': () => new SpriteCuaXac(),
+  'enemy.maybang': () => new SpriteBeast('dich_bac', 'maybang', 48, 'nang', 0),
+  'enemy.soithep': () => new SpriteBeast('dich_bac', 'soithep', 44, 'nhun', 0),
+  'enemy.xetangco': () => new SpriteBeast('dich_bac', 'xetangco', 60, 'xich', 0),
+  'enemy.phasong': () => new SpriteBeast('dich_bac', 'phasong', 54, 'xich', 0),
+  'enemy.casau': () => new SpriteBeast('dich_sg', 'casau', 60, 'truon'),
+  'enemy.vebinh': () => new SpriteBeast('dich_sg', 'vebinh', 46, 'lach', 0),
+  'enemy.ongnano': () => new SpriteBeast('dich_sg', 'ongnano', 26, 'bay', 0),
+  'enemy.kelai': () => new SpriteBeast('dich_sg', 'kelai', 60, 'cua'),
+  'enemy.tau1': () => new SpriteBeast('tau', 'tau1', 70, 'xich', 0),
+  'enemy.tau2': () => new SpriteBeast('tau', 'tau2', 70, 'xich', 0),
+  'enemy.tau3': () => new SpriteBeast('tau', 'tau3', 70, 'xich', 0),
+  'enemy.tau4': () => new SpriteBeast('tau', 'tau4', 70, 'xich', 0),
+  'enemy.tau5': () => new SpriteBeast('tau', 'tau5', 70, 'xich', 0),
+  'enemy.tongquan': () => new SpriteTongQuan(),
 };
 
 /** Mảnh vỏ khi nổ: bảng ảnh và cỡ. */
@@ -79,21 +95,41 @@ export const BREAK: Record<string, { sheet: string; pre?: string; size: number; 
   'enemy.cotkhien': { sheet: 'dich_cat', pre: 'cotkhien', size: 1.4 },
   'enemy.menam': { sheet: 'menam', pre: 'menam', size: 3, bio: true },
   'enemy.cuaxac': { sheet: 'cuaxac', pre: 'cuaxac', size: 3.4 },
+  'enemy.maybang': { sheet: 'dich_bac', pre: 'maybang', size: 1.4 },
+  'enemy.soithep': { sheet: 'dich_bac', pre: 'soithep', size: 1.1 },
+  'enemy.xetangco': { sheet: 'dich_bac', pre: 'xetangco', size: 1.6 },
+  'enemy.phasong': { sheet: 'dich_bac', pre: 'phasong', size: 1.5 },
+  'enemy.casau': { sheet: 'dich_sg', pre: 'casau', size: 1.5, bio: true },
+  'enemy.vebinh': { sheet: 'dich_sg', pre: 'vebinh', size: 1.4 },
+  'enemy.ongnano': { sheet: 'dich_sg', pre: 'ongnano', size: 0.5, lift: 30 },
+  'enemy.kelai': { sheet: 'dich_sg', pre: 'kelai', size: 1.7 },
+  'enemy.tau1': { sheet: 'tau', pre: 'tau1', size: 2.2 },
+  'enemy.tau2': { sheet: 'tau', pre: 'tau2', size: 2.2 },
+  'enemy.tau3': { sheet: 'tau', pre: 'tau3', size: 2.2 },
+  'enemy.tau4': { sheet: 'tau', pre: 'tau4', size: 2.2 },
+  'enemy.tau5': { sheet: 'tau', pre: 'tau5', size: 2.2 },
+  'enemy.tongquan': { sheet: 'tongquan', pre: 'tongquan', size: 5 },
 };
 
-const ATLASES = ['sungmay', 'frozen', 'drone', 'barrack', 'bogi', 'chuotmay', 'xeui', 'nguoi', 'chandung', 'tram', 'fx', 'fx2', 'fx3', 'ui', 'laser', 'ruoiquet', 'saumuoi', 'mayhan', 'maygat', 'tuabin', 'laserbeam', 'shockwave', 'tesla', 'dich_nam', 'dich_cat', 'menam', 'cuaxac', 'khung', 'vatthe', 'fx4'];
-const PICTURES = ['man_1.webp', 'man_2.webp', 'man_3.webp', 'man_4.webp', 'man_5.webp', 'man_6.webp', 'man_7.webp', 'man_8.webp', 'man_9.webp', 'man_10.webp', 'man_11.webp', 'man_12.webp', 'momay.webp', 'vietnam.webp', 'truyen0.webp', 'truyen1.webp', 'truyen2.webp', 'truyen3.webp'];
+const ATLASES = ['sungmay', 'frozen', 'drone', 'barrack', 'bogi', 'chuotmay', 'xeui', 'nguoi', 'chandung', 'tram', 'fx', 'fx2', 'fx3', 'ui', 'laser', 'ruoiquet', 'saumuoi', 'mayhan', 'maygat', 'tuabin', 'laserbeam', 'shockwave', 'tesla', 'dich_nam', 'dich_cat', 'dich_bac', 'dich_sg', 'tau', 'tongquan', 'vatthe4', 'menam', 'cuaxac', 'khung', 'vatthe', 'fx4'];
+/** Ảnh trọn khổ mỗi tấm 20–40 MB khi giải nén, nên chỉ giữ tấm của cảnh đang mở (xem Art.scene). */
 const pictures = new Map<string, Texture>();
 
 export type UnitSpec = { height: number; hpBarY: number; hitRadius?: number; center?: number; attack?: { duration: number; impact: number }; fallSeconds?: number };
 export type TowerSpec = { height: number; aimY: number; aimSquash: number };
 
 export const Art = {
-  /** Nạp mọi ảnh. Gọi một lần trước khi vào game; onStep nhận phần đã xong (0..1). */
+  /** Nạp ảnh trọn khổ cho cảnh sắp mở. */
+  async need(files: string[]): Promise<void> { await Promise.all(files.filter(f => !pictures.has(f)).map(async f => { pictures.set(f, await loadTexture(f)); })); },
+  /** Bỏ mọi ảnh trọn khổ không thuộc cảnh đang mở. Gọi sau khi cảnh cũ đã huỷ. */
+  keep(files: string[]) { for (const f of [...pictures.keys()]) if (!files.includes(f)) { pictures.delete(f); void dropTexture(f); } },
+  /** Ảnh nền của một màn. */
+  mapFile(name: string) { return (PLANS[name] ?? PLANS.saltflat).image; },
+  /** Nạp mọi atlas nhân vật, tháp, hiệu ứng. Gọi một lần trước khi vào game; onStep nhận phần đã xong (0..1). */
   async load(onStep?: (done: number) => void): Promise<void> {
-    let n = 0; const all = ATLASES.length + PICTURES.length;
+    let n = 0; const all = ATLASES.length;
     const step = <T>(p: Promise<T>) => p.then(v => { onStep?.(++n / all); return v; });
-    await Promise.all([...ATLASES.map(a => step(loadAtlas(a))), ...PICTURES.map(f => step(loadTexture(f)).then(t => pictures.set(f, t)))]);
+    await Promise.all([...ATLASES.map(a => step(loadAtlas(a)))]);
   },
   sheet(name: string): Atlas { return atlas(name); },
   /** Ảnh trọn khổ (màn mở máy, truyện tranh, bản đồ vùng). */

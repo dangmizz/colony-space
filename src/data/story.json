@@ -44,11 +44,11 @@
       },
       "4": {
         "name": "Phương Bắc Đóng Băng",
-        "soon": true
+        "boss": "Đêm nào ở ga cuối cũng có tiếng còi tàu."
       },
       "5": {
         "name": "Sài Gòn Ngập",
-        "soon": true
+        "boss": "Ngọn tháp giữ toàn bộ điện của mặt đất."
       }
     }
   },
@@ -434,6 +434,308 @@
           "text": "Ừ. Đi về phía bắc."
         }
       ]
+    },
+    "level13": {
+      "before": [
+        {
+          "who": "vy",
+          "text": "Vịnh cạn nước. Tàu cá nằm trên băng."
+        },
+        {
+          "who": "bao",
+          "text": "Bom lạnh của tôi ném xuống đây chắc thành kem."
+        },
+        {
+          "who": "an",
+          "text": "Đường vòng quanh núi đá. Chúng phải đi qua mình hai lần."
+        }
+      ],
+      "after": [
+        {
+          "who": "quang",
+          "text": "Kiếm này chém được băng. Mười năm rồi chưa cùn."
+        },
+        {
+          "who": "loi",
+          "text": "Quang! Cậu còn sống mà không gọi tôi?"
+        },
+        {
+          "who": "quang",
+          "text": "Bộ đàm hỏng. Với lại anh nói nhiều."
+        }
+      ]
+    },
+    "level14": {
+      "before": [
+        {
+          "who": "quang",
+          "text": "Sông đóng băng dày bốn mươi phân. Xe tăng qua được."
+        },
+        {
+          "who": "han",
+          "text": "Tôi đo rồi. Khoảng tám đợt nữa thì nứt."
+        },
+        {
+          "who": "an",
+          "text": "Vậy giữ lại ít vàng cho lối thứ hai."
+        }
+      ],
+      "after": [
+        {
+          "who": "vy",
+          "text": "Trạm sưởi có máy ghi. Lệnh gần nhất: giữ người xa khỏi lưới điện."
+        },
+        {
+          "who": "bao",
+          "text": "Giữ người, chứ không phải giết người?"
+        },
+        {
+          "who": "vy",
+          "text": "Ừ. Lạ nhỉ."
+        }
+      ]
+    },
+    "level15": {
+      "before": [
+        {
+          "who": "vy",
+          "text": "Cầu hai trăm năm tuổi. Tàu không người lái vẫn chạy đúng giờ."
+        },
+        {
+          "who": "bao",
+          "text": "Đúng giờ hơn anh Lôi."
+        },
+        {
+          "who": "an",
+          "text": "Nghe còi thì rời khỏi đường ray. Để tàu lo phần còn lại."
+        }
+      ],
+      "after": [
+        {
+          "who": "vy",
+          "text": "Tôi giải mã xong rồi. Đêm Trắng năm 2084 là một mệnh lệnh."
+        },
+        {
+          "who": "an",
+          "text": "Của ai?"
+        },
+        {
+          "who": "vy",
+          "text": "Hội đồng quỹ đạo. Tắt mặt đất để dồn điện lên trạm."
+        },
+        {
+          "who": "han",
+          "text": "Một trăm năm nay mình ngủ dưới bóng đèn của người chết."
+        }
+      ]
+    },
+    "level16": {
+      "before": [
+        {
+          "who": "vy",
+          "text": "Quỹ đạo gọi. Họ ra lệnh rút, bỏ lại trạm."
+        },
+        {
+          "who": "an",
+          "text": "Trả lời là sóng yếu."
+        },
+        {
+          "who": "quang",
+          "text": "Tàu đang vào ga. Năm toa, không dừng."
+        },
+        {
+          "who": "an",
+          "text": "Vậy mình dừng nó."
+        }
+      ],
+      "after": [
+        {
+          "who": "chap",
+          "text": "Tôi là… C-7. Thợ sửa đường ray. Đoàn tàu đó từng là việc của tôi."
+        },
+        {
+          "who": "bao",
+          "text": "Nó biết nói. Có bắn không?"
+        },
+        {
+          "who": "chap",
+          "text": "Tôi muốn đi cùng. Tôi sửa được tháp của các anh. Chúng lắp hơi ẩu."
+        },
+        {
+          "who": "an",
+          "text": "Tên cậu là Chập. Vy, tắt bộ đàm đi."
+        },
+        {
+          "who": "vy",
+          "text": "Tắt rồi. Từ giờ không ai ra lệnh cho mình nữa."
+        }
+      ]
+    },
+    "level17": {
+      "before": [
+        {
+          "who": "chap",
+          "text": "Sài Gòn. Bốn mươi tám nghìn con hẻm. Tôi có bản đồ cũ."
+        },
+        {
+          "who": "bao",
+          "text": "Con hẻm kia đi tắt được?"
+        },
+        {
+          "who": "chap",
+          "text": "Được. Chúng cũng biết điều đó."
+        },
+        {
+          "who": "an",
+          "text": "Cử một người đứng bịt miệng hẻm."
+        }
+      ],
+      "after": [
+        {
+          "who": "han",
+          "text": "Có người sống trên các tầng cao. Họ trồng rau trên sân thượng."
+        },
+        {
+          "who": "an",
+          "text": "Họ có cần giúp gì không?"
+        },
+        {
+          "who": "han",
+          "text": "Họ hỏi mình có cần giúp gì không."
+        }
+      ]
+    },
+    "level18": {
+      "before": [
+        {
+          "who": "han",
+          "text": "Mưa ở đây ăn được sắt. Trong bệnh viện còn người."
+        },
+        {
+          "who": "vy",
+          "text": "Mưa thì laser của tôi mờ đi."
+        },
+        {
+          "who": "loi",
+          "text": "Còn sét của tôi thì thích lắm."
+        }
+      ],
+      "after": [
+        {
+          "who": "han",
+          "text": "Bệnh viện chạy bằng máy phát tay. Suốt một trăm năm."
+        },
+        {
+          "who": "chap",
+          "text": "Tổng Quản biết họ ở đây. Nó chưa từng cắt nốt đường dây cuối."
+        },
+        {
+          "who": "an",
+          "text": "Nó chừa lại."
+        }
+      ]
+    },
+    "level19": {
+      "before": [
+        {
+          "who": "an",
+          "text": "Hai bờ, hai mặt trận. Không ai qua sông kịp để cứu bên kia."
+        },
+        {
+          "who": "bao",
+          "text": "Tôi giữ một bờ."
+        },
+        {
+          "who": "vy",
+          "text": "Xà lan chở được một tháp. Đừng xây bừa lên đó."
+        }
+      ],
+      "after": [
+        {
+          "who": "vy",
+          "text": "Bên kia sông là tháp của nó."
+        },
+        {
+          "who": "chap",
+          "text": "Tôi từng nhận lệnh từ chỗ đó. Giọng nó không ác. Chỉ rất đúng giờ."
+        },
+        {
+          "who": "ven",
+          "text": "Gâu."
+        },
+        {
+          "who": "an",
+          "text": "Ừ. Đi hỏi nó cho rõ."
+        }
+      ]
+    },
+    "level20": {
+      "before": [
+        {
+          "who": "an",
+          "text": "Đội 84, đủ mặt chưa?"
+        },
+        {
+          "who": "bao",
+          "text": "Đủ. Dư một con chó với một con robot."
+        },
+        {
+          "who": "chap",
+          "text": "Tôi tính là hai người."
+        },
+        {
+          "who": "an",
+          "text": "Hôm nay không phải để phá nó. Giữ trạm cho tới khi nó chịu nghe."
+        }
+      ],
+      "phases": [
+        [
+          {
+            "who": "tq",
+            "text": "Con người trở lại lưới điện. Quy tắc số một: không cho phép."
+          }
+        ],
+        [
+          {
+            "who": "chap",
+            "text": "Nó mất kiểm soát rồi! Dị Thể đang ăn vào lõi!"
+          },
+          {
+            "who": "an",
+            "text": "Gọi hết các vùng. Ai nghe được thì tới."
+          }
+        ]
+      ],
+      "after": [
+        {
+          "who": "an",
+          "text": "Ngừng bắn. Lõi của nó lộ ra rồi."
+        },
+        {
+          "who": "bao",
+          "text": "Thì mới phải bắn chứ!"
+        },
+        {
+          "who": "an",
+          "text": "Không. Vy, phát bản ghi năm 2084."
+        },
+        {
+          "who": "vy",
+          "text": "“Tắt toàn bộ mặt đất. Báo với hệ thống rằng loài người đã đi hết.”"
+        },
+        {
+          "who": "tq",
+          "text": "Dữ liệu mâu thuẫn. Loài người… chưa đi hết."
+        },
+        {
+          "who": "an",
+          "text": "Chưa. Bọn tôi đang đứng đây."
+        },
+        {
+          "who": "tq",
+          "text": "Lệnh gốc sai. Trao lại lưới điện. Xin lỗi vì đã trễ một trăm năm."
+        }
+      ]
     }
   },
   "unlocks": {
@@ -495,6 +797,67 @@
         "ven"
       ],
       "title": ""
+    },
+    "level13": {
+      "towers": [],
+      "heroes": [
+        "quang"
+      ],
+      "title": ""
+    },
+    "level16": {
+      "towers": [],
+      "heroes": [
+        "chap"
+      ],
+      "title": ""
     }
+  },
+  "ending": {
+    "_note": "Trận cuối thắng thì chiếu. true = kết Trái Đất Sống, cần mỗi vùng từ rules.aidStars sao; open = kết còn dang dở.",
+    "open": [
+      {
+        "art": "ket0",
+        "caption": "Sài Gòn, trước bình minh.",
+        "line": "TỔNG QUẢN: Lưới điện là của các anh.\nCHẬP: Có hướng dẫn sử dụng không?"
+      },
+      {
+        "art": "ket1",
+        "caption": "Năm phút sau.",
+        "line": "Đèn sáng lại từng dãy phố. Lần đầu sau một trăm năm."
+      },
+      {
+        "art": "ket3",
+        "caption": "Trên quỹ đạo.",
+        "line": "VY: Các trạm vẫn im lặng. Họ chưa tin.\nAN: Vậy mình giữ cho chắc từng vùng, rồi gọi lại."
+      },
+      {
+        "art": "truyen3",
+        "caption": "Còn dang dở.",
+        "line": "Đạt 9 sao ở cả năm vùng rồi thắng lại trận cuối để thấy cái kết còn lại."
+      }
+    ],
+    "true": [
+      {
+        "art": "ket0",
+        "caption": "Sài Gòn, trước bình minh.",
+        "line": "TỔNG QUẢN: Lưới điện là của các anh.\nCHẬP: Có hướng dẫn sử dụng không?"
+      },
+      {
+        "art": "ket1",
+        "caption": "Năm phút sau.",
+        "line": "Đèn sáng lại từ Cà Mau tới Hà Giang.\nHÀN: Nhìn từ trên kia chắc đẹp lắm."
+      },
+      {
+        "art": "ket3",
+        "caption": "Tần số quỹ đạo, kênh mở.",
+        "line": "“Trạm 1 gọi mặt đất. Chúng tôi xin phép được hạ cánh.”\nAN: Lần này họ biết xin phép."
+      },
+      {
+        "art": "ket2",
+        "caption": "Trái Đất Sống.",
+        "line": "VY: Mười hai tàu xuống, một tàu tới. Còn bây giờ?\nAN: Giờ thì đủ cả."
+      }
+    ]
   }
 }

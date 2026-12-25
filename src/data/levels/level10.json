@@ -60,8 +60,8 @@
   "laserbeam"
  ],
  "maxTowerLevel": 4,
- "gold": 560,
- "waveBonus": 42,
+ "gold": 600,
+ "waveBonus": 48,
  "reactions": [
   "shatter",
   "crack",

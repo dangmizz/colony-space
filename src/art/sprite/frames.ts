@@ -1,11 +1,11 @@
-// Lôi (bay) và Vện (chó máy): mỗi dáng một khung ảnh, hai hướng trước sau, lật gương ra hướng trái.
+// Lôi (bay), Vện (chó máy), Quang (kiếm laser), Chập (thợ máy): mỗi dáng một khung ảnh, hai hướng trước sau, lật gương ra hướng trái.
 
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { ActorArt } from '../types';
 import { atlas } from './atlas';
 import { Bits, dust, glowAt } from './fx';
 
-const SPEC = { loi: { ground: 1, lift: 20, ring: 0xb07aff, atk: 0.28, mz: [17, -30] }, ven: { ground: 1.1, lift: 0, ring: 0x7fe4ff, atk: 0.34, mz: [16, -16] } } as const;
+const SPEC = { loi: { ground: 1, lift: 20, ring: 0xb07aff, atk: 0.28, mz: [17, -30] }, ven: { ground: 1.1, lift: 0, ring: 0x7fe4ff, atk: 0.34, mz: [16, -16] }, quang: { ground: 1, lift: 0, ring: 0x6dffcf, atk: 0.3, mz: [22, -26] }, chap: { ground: 1.1, lift: 0, ring: 0xc79bff, atk: 0.32, mz: [20, -26] } } as const;
 
 export class SpriteFrames implements ActorArt {
   readonly root = new Container();
@@ -15,7 +15,7 @@ export class SpriteFrames implements ActorArt {
   private up = false; private key = ''; private clock = Math.random() * 6; private phase = 0;
   private atkT = 0; private hitT = 0; private aimT = 0; private lx = NaN; private ly = NaN;
 
-  constructor(private who: 'loi' | 'ven') {
+  constructor(private who: keyof typeof SPEC) {
     const S = SPEC[who], sh = atlas('fx').sprite('bong', false, this.root); sh.scale.set(0.3 * S.ground, 0.13 * S.ground); sh.alpha = 0.75;
     this.white.blendMode = 'add'; this.white.visible = false;
     this.flip.addChild(this.edge, this.pic, this.white);
@@ -52,8 +52,8 @@ export class SpriteFrames implements ActorArt {
     } else {
       const u = this.phase % 1;
       this.show(this.atkT > 0 ? 3 : run ? (u < 0.5 ? 1 : 2) : 0);
-      this.flip.y = this.atkT > 0 ? -Math.sin(this.atkT / S.atk * Math.PI) * 9 : run ? -Math.abs(Math.sin(this.phase * Math.PI * 2)) * 4 : Math.sin(this.clock * 2.6) * 0.3;
-      if (run && Math.random() < dt * 5) dust(this.bits, 0, 0);
+      this.flip.y = this.atkT > 0 ? -Math.sin(this.atkT / S.atk * Math.PI) * (this.who === 'chap' ? 1 : this.who === 'quang' ? 4 : 9) : run ? -Math.abs(Math.sin(this.phase * Math.PI * 2)) * 4 : Math.sin(this.clock * 2.6) * 0.3;
+      if (run && Math.random() < dt * (this.who === 'chap' ? 1.5 : 4)) dust(this.bits, 0, 0);
     }
     this.white.visible = this.hitT > 0;
     this.bits.update(dt);

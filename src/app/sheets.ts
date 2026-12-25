@@ -5,7 +5,7 @@ import { Container, Graphics } from 'pixi.js';
 import { Art } from '../art/registry';
 import { cut, IconId } from '../art/icons';
 import { audio } from '../audio/audio';
-import { DATA, UpgradeDef, upgradeOpen } from '../core/data';
+import { DATA, diffOf, UpgradeDef, upgradeOpen } from '../core/data';
 import { chapterOf, heroesOwned, kitFor, Meta, saveMeta, starsTotal, teamFor } from '../save/save';
 import { C, makeButton, plain, txt } from './draw';
 
@@ -88,13 +88,14 @@ export function drawPrep(h: SheetHost, levelId: string, resumeWave: number | nul
   const team = teamFor(m, levelId), heroes = team ? '' : ' · ' + lv.heroes.map(x => DATA.heroes[x.id].name + (x.joinWave ? ` (đợt ${x.joinWave})` : '')).join(', ');
   const info = plain(`${lv.waves.length} đợt · ${roads(lv)}${heroes}${prog ? ` · kỷ lục ${prog.stars} sao, còn ${prog.bestLives} mạng` : ''}`, 12, C.muted); info.position.set(0, T + 60); h.box.addChild(info);
   const own = heroesOwned(m), step = own.length > 4 ? 45 : 52;
-  if (team) for (const c of [k, title, info]) c.x = own.length > 4 ? -148 : -70;
+  if (team) for (const c of [k, title, info]) c.x = own.length > 6 ? -182 : own.length > 4 ? -148 : -70;
   if (team) own.forEach((id, i) => {
     const on = team.includes(id), c = tile(h, -L - 46 - (own.length - 1 - i) * step, T + 38, step - 4, 48, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { if (on) return; m.team = [team[1], id]; saveMeta(m); h.redraw(); });
     const p = Art.portrait('hero.' + id, step - 12, on ? C.accent : C.line); p.alpha = on ? 1 : 0.45; c.addChild(p);
   });
   left(h, 'Độ khó', L + 22, T + 84, 13, C.gold, 0, true);
-  DATA.rules.difficulty.forEach((d, i) => {
+  DATA.rules.difficulty.forEach((_, i) => {
+    const d = diffOf(lv, i);
     const on = m.difficulty === i, c = tile(h, L + 90 + i * 141, T + 114, 134, 40, on ? 0xffdc9a : C.line, on ? 0xf09a1e : 0x262528, () => { m.difficulty = i; saveMeta(m); h.redraw(); });
     const a = plain(d.name, 14, on ? 0x1d140a : C.armor, { fontWeight: '700' }); a.y = -7; c.addChild(a);
     const b = plain(`máu ${Math.round(d.hp * 100)}%${(prog?.diff ?? -1) >= i ? ' · đã thắng' : ''}`, 10.5, on ? 0x3a2408 : C.muted); b.y = 10; c.addChild(b);

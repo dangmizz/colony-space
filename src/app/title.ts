@@ -5,9 +5,10 @@ import { Container, Graphics } from 'pixi.js';
 import { Art } from '../art/registry';
 import { Bits } from '../art/sprite/fx';
 import { audio } from '../audio/audio';
-import { exportCode, importCode, loadBattle, loadMeta, saveMeta } from '../save/save';
+import { autoCopy, fileTop, jumpTo, topLevel } from '../save/backup';
+import { loadBattle, loadMeta } from '../save/save';
 import { C, plain, txt } from './draw';
-import { showCodeModal } from './modal';
+import { showBackup } from './modal';
 import type { Screen } from './screen';
 import { UiScene } from './ui-scene';
 import story from '../data/story.json';
@@ -46,14 +47,14 @@ export class Title extends UiScene {
     this.shade.clear();
     for (let i = 0; i < 8; i++) this.shade.rect(0, 0, s.LW * (0.5 - i * 0.05), s.LH).fill({ color: 0x0b0a0c, alpha: 0.07 });
     this.titleC.removeChildren().forEach(c => c.destroy({ children: true }));
-    const tx = s.safe.l + 168 * k;
+    const tx = s.safe.l + 140 * k;
     const title = txt(DATA.rules.title.toUpperCase(), 54, C.armor, { letterSpacing: 2, stroke: { color: C.ink, width: 6, join: 'round' }, dropShadow: { color: 0xff8a1a, alpha: 0.55, distance: 0, blur: 14, angle: 0 } });
     const w2 = title.width / 2;
-    const line = new Graphics().poly([-w2, 34, w2 - 30, 34, w2 - 36, 39, -w2, 39]).fill(C.accent).poly([w2 - 24, 34, w2 - 12, 34, w2 - 18, 39, w2 - 30, 39]).fill(C.accent);
+    const line = new Graphics().poly([-w2, 25, w2 - 24, 25, w2 - 28, 28, -w2, 28]).fill(C.accent).poly([w2 - 18, 25, w2 - 8, 25, w2 - 12, 28, w2 - 22, 28]).fill(C.accent);
     const tag = txt(story.intro.tagline, 13, C.muted, { letterSpacing: 1 });
-    tag.position.set(0, 56);
+    tag.position.set(0, 42);
     this.titleC.addChild(title, line, tag);
-    this.titleC.position.set(tx, s.safe.t + 92 * k);
+    this.titleC.position.set(tx, s.safe.t + 104 * k);
     this.titleC.scale.set(k);
     this.titleC.visible = this.stamped;
     this.box.position.set(tx, s.LH * 0.61);
@@ -68,25 +69,33 @@ export class Title extends UiScene {
     this.box.visible = this.buttonsShown;
     const battle = loadBattle();
     const meta = loadMeta();
-    this.button(this.box, 'Đổ bộ', 0, 0, 230, 60, C.accent, 28, () => { audio.unlock(); audio.play('stamp'); this.go.start(); });
-    let y = 60;
+    this.button(this.box, 'Đổ bộ', 0, 0, 188, 48, C.accent, 24, () => { audio.unlock(); audio.play('stamp'); this.go.start(); });
+    let y = 52;
     this.box.y = this.screen.LH * (battle ? 0.55 : 0.61); // thêm một hàng nút thì dời cả cụm lên
     if (battle) {
       const lvl = DATA.levels[battle.world.levelId]?.name ?? '';
-      this.button(this.box, `Tiếp tục: ${lvl} · đợt ${Math.max(1, battle.world.wave.started)}`, 0, y, 270, 42, C.panelHi, 14, () => { audio.unlock(); this.go.resume(); });
-      y += 50;
+      this.button(this.box, `Tiếp tục: ${lvl} · đợt ${Math.max(1, battle.world.wave.started)}`, 0, y, 236, 40, C.panelHi, 13, () => { audio.unlock(); this.go.resume(); });
+      y += 47;
     }
-    this.button(this.box, 'Mã lưu', -59, y, 110, 40, C.panelHi, 13, () =>
-      showCodeModal('Mã lưu tiến trình', 'Chép đoạn này và cất đi. Khi mất dữ liệu, bấm "Dán mã".', exportCode(loadMeta()), null));
-    this.button(this.box, 'Dán mã', 59, y, 110, 40, C.panelHi, 13, () =>
-      showCodeModal('Dán mã lưu', 'Dán mã đã chép rồi bấm Nạp.', '', (s: string) => {
-        const m = importCode(s);
-        if (!m) return 'Mã không hợp lệ';
-        saveMeta(m); this.layout(); return null;
-      }));
-    const ver = plain(`Phase 3 · bản ${__APP_VERSION__}${meta.wins ? ` · đã thắng ${meta.wins} trận` : ''}`, 10, C.muted);
-    ver.position.set(0, y + 32);
+    this.button(this.box, 'Sao lưu', -61, y, 114, 40, C.panelHi, 13, () => showBackup(() => { this.layout(); this.overlay.card({ title: 'Đã nạp bản lưu', text: this.where(), buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true }); }));
+    this.button(this.box, 'Nhảy màn', 61, y, 114, 40, C.panelHi, 13, () => this.askJump());
+    const top = topLevel(meta), stale = top > Math.max(0, fileTop());
+    const ver = plain(`${top ? `Tới màn ${top}${stale ? ' · chưa lưu ra tệp' : ' · đã lưu ra tệp'}` : 'Chưa thắng màn nào'} · bản ${__APP_VERSION__}`, 10, stale && top ? C.gold : C.muted);
+    ver.position.set(0, y + 31);
     this.box.addChild(ver);
+  }
+
+  private where() { const n = topLevel(loadMeta()); return n ? `Đã thắng tới màn ${n}.` : 'Chưa thắng màn nào.'; }
+
+  /** Nhảy màn: mở mọi màn tới màn đã chọn. Màn đã chơi giữ nguyên sao; chép một bản trước khi nhảy. */
+  private askJump() {
+    const now = topLevel(loadMeta()), all = DATA.levelOrder.length, ends = [...new Set(DATA.levelOrder.map(id => DATA.levels[id].chapter ?? 1))].map(c => DATA.levelOrder.findIndex(id => (DATA.levels[id].chapter ?? 1) === c) + 1);
+    const to = [...ends.filter(n => n > now + 1).slice(-2), all].filter((n, i, a) => n > now + 1 && a.indexOf(n) === i);
+    const go = async (n: number) => { await autoCopy(); jumpTo(n); this.overlay.close(); this.layout(); this.go.start(); };
+    this.overlay.card(to.length ? {
+      title: 'Nhảy màn', text: 'Mở ngay các màn phía trước. Màn bỏ qua tính là thắng 2 sao, có hero và tháp đi kèm. Tiến trình cũ được chép lại trước khi nhảy.',
+      buttons: [...to.reverse().map((n, i) => ({ label: `${n} · ${DATA.levels[DATA.levelOrder[n - 1]].name}`, color: i ? C.panelHi : C.accent, onTap: () => { go(n); } })), { label: 'Thôi', color: C.panelHi, onTap: () => this.overlay.close() }],
+    } : { title: 'Nhảy màn', text: 'Bạn đã mở tới màn cuối.', buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true });
   }
 
   update(dtMs: number) {

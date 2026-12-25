@@ -1,0 +1,165 @@
+{
+ "world": {
+  "width": 800,
+  "height": 450
+ },
+ "roadWidth": 44,
+ "slotOffset": 58,
+ "lives": 20,
+ "dropFromWave": 1,
+ "id": "level19",
+ "name": "Hai Bờ Sông",
+ "chapter": 5,
+ "ults": true,
+ "map": "banks",
+ "paths": [
+  {
+   "points": [
+    [-110, 160],
+    [70, 68.2],
+    [250, 160],
+    [430, 68.2],
+    [610, 160],
+    [816, 54.9]
+   ]
+  },
+  {
+   "points": [
+    [-110, 336],
+    [50, 254.4],
+    [230, 346.2],
+    [410, 254.4],
+    [590, 346.2],
+    [816, 230.9]
+   ]
+  }
+ ],
+ "cornerRadius": 34,
+ "slots": [
+  { "x": 46, "y": 316, "lock": 180 },
+  { "x": 88, "y": 136, "lock": 180 },
+  { "x": 214, "y": 280 },
+  { "x": 250, "y": 88 },
+  { "x": 418, "y": 136 },
+  { "x": 622, "y": 94 },
+  { "x": 592, "y": 280 },
+  { "x": 424, "y": 322 },
+  { "x": 700, "y": 196 },
+  {
+   "x": 334,
+   "y": 208,
+   "barge": { "x": 512, "y": 207 }
+  },
+  { "x": 730, "y": 334 },
+  { "x": 520, "y": 214 },
+  { "x": 514, "y": 52 },
+  { "x": 154, "y": 208 }
+ ],
+ "heroes": [
+  {
+   "id": "an",
+   "x": 250,
+   "y": 152
+  },
+  {
+   "id": "vy",
+   "x": 410,
+   "y": 262
+  }
+ ],
+ "towers": [
+  "machinegun",
+  "barrack",
+  "drone",
+  "frozen",
+  "lasergun",
+  "tesla",
+  "shockwave",
+  "laserbeam"
+ ],
+ "maxTowerLevel": 4,
+ "gold": 1450,
+ "waveBonus": 96,
+ "reactions": [
+  "shatter",
+  "crack",
+  "conduct",
+  "overload"
+ ],
+ "bargeEvery": 3,
+ "waves": [
+  [
+   { "enemy": "robotkhien", "count": 3, "path": 0 },
+   { "enemy": "robotkhien", "count": 3, "path": 1, "delay": 2 }
+  ],
+  [
+   { "enemy": "casau", "count": 1, "path": 1 }
+  ],
+  [
+   { "enemy": "soithep", "count": 4, "path": 0 },
+   { "enemy": "ongnano", "count": 14, "path": 1, "delay": 4 }
+  ],
+  [
+   { "enemy": "kelai", "count": 1, "path": 0 }
+  ],
+  [
+   { "enemy": "vebinh", "count": 1, "path": 1 },
+   { "enemy": "chuotmay", "count": 9, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "maybang", "count": 3, "path": 0 },
+   { "enemy": "khigai", "count": 4, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "kelai", "count": 1, "path": 1 },
+   { "enemy": "cuathep", "count": 3, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "ongnano", "count": 40, "path": 0 },
+   { "enemy": "xetangco", "count": 2, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "casau", "count": 2, "path": 0 },
+   { "enemy": "phasong", "count": 2, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "vebinh", "count": 1, "path": 0 },
+   { "enemy": "vebinh", "count": 2, "path": 1, "delay": 4 }
+  ],
+  [
+   { "enemy": "soithep", "count": 9, "path": 1 },
+   { "enemy": "kelai", "count": 1, "path": 0, "delay": 4 }
+  ],
+  [
+   { "enemy": "maybang", "count": 5, "path": 1 },
+   { "enemy": "rebo", "count": 4, "path": 0, "delay": 3 }
+  ],
+  [
+   { "enemy": "xetangco", "count": 2, "path": 0 },
+   { "enemy": "ongnano", "count": 40, "path": 1, "delay": 4 }
+  ],
+  [
+   { "enemy": "kelai", "count": 2, "path": 0 },
+   { "enemy": "casau", "count": 3, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "dronekhien", "count": 14, "path": 1 },
+   { "enemy": "vebinh", "count": 3, "path": 0, "delay": 4 }
+  ],
+  [
+   { "enemy": "phasong", "count": 3, "path": 0 },
+   { "enemy": "xetangco", "count": 3, "path": 1, "delay": 2 }
+  ],
+  [
+   { "enemy": "kelai", "count": 2, "path": 1 },
+   { "enemy": "soithep", "count": 12, "path": 0, "delay": 5 },
+   { "enemy": "cotkhien", "count": 2, "path": 1, "delay": 2 }
+  ],
+  [
+   { "enemy": "kelai", "count": 2, "path": 0 },
+   { "enemy": "vebinh", "count": 3, "path": 1, "delay": 3 },
+   { "enemy": "ongnano", "count": 40, "path": 0, "delay": 10 },
+   { "enemy": "casau", "count": 3, "path": 1, "delay": 14 }
+  ]
+ ]
+}
