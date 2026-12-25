@@ -1,13 +1,12 @@
-// Chạy màn 1 ngoài trình duyệt với vài đội hình máy tự chơi.
-// npm run sim  (thêm --vy để có cả Vy, mặc định chỉ An như mô phỏng trong Master Plan)
+// Máy chơi thử màn 1 và 2 với nhiều đội hình, ngoài trình duyệt.
+// npm run sim
 
-import { makeCtx } from '../src/core/data';
-import { applyCommand, createWorld, snapshot, step, towerAt, World } from '../src/core/sim';
+import { makeCtx, modsFrom, nearestOnPaths } from '../src/core/data';
+import { applyCommand, createWorld, dropReady, migrateWorld, snapshot, step, towerAt, World } from '../src/core/sim';
 
-interface Plan { name: string; builds: { slot: number; type: string }[]; upgrade: boolean }
+interface Plan { name: string; builds: { slot: number; type: string }[]; upgrade: boolean; drop?: boolean; heroes?: { hero: number; x: number; y: number }[] }
 
-// Thứ tự ô: 0..6 ứng với mốc 300, 480, 650, 820, 1000, 1150, 1300.
-const plans: Plan[] = [
+const level1: Plan[] = [
   { name: 'Thiên về Barrack', upgrade: true, builds: [
     { slot: 3, type: 'barrack' }, { slot: 4, type: 'barrack' }, { slot: 2, type: 'machinegun' },
     { slot: 5, type: 'barrack' }, { slot: 1, type: 'machinegun' }, { slot: 6, type: 'barrack' } ] },
@@ -15,62 +14,114 @@ const plans: Plan[] = [
     { slot: 3, type: 'machinegun' }, { slot: 4, type: 'barrack' }, { slot: 2, type: 'machinegun' },
     { slot: 5, type: 'machinegun' }, { slot: 1, type: 'barrack' }, { slot: 6, type: 'machinegun' }, { slot: 0, type: 'machinegun' } ] },
   { name: 'Chỉ Súng Máy', upgrade: true, builds: [3, 4, 2, 5, 1, 6, 0].map(slot => ({ slot, type: 'machinegun' })) },
-  { name: 'Pháo + Frozen', upgrade: true, builds: [
-    { slot: 3, type: 'frozen' }, { slot: 4, type: 'cannon' }, { slot: 5, type: 'cannon' }, { slot: 2, type: 'frozen' }, { slot: 1, type: 'cannon' } ] },
+  { name: 'Súng Máy, có Thả Dù', upgrade: true, drop: true, builds: [3, 4, 2, 5, 1, 6, 0].map(slot => ({ slot, type: 'machinegun' })) },
   { name: 'Xây đúng 1 tháp', upgrade: false, builds: [{ slot: 3, type: 'machinegun' }] },
 ];
 
-const withVy = process.argv.includes('--vy');
+// Màn 2: ô 0..7; ô 7 là xà lan. An giữ lối trên (đường 0), Vy giữ lối dưới (đường 1).
+const level2: Plan[] = [
+  { name: 'Băng + pháo chỗ nhập', upgrade: true, builds: [
+    { slot: 3, type: 'frozen' }, { slot: 1, type: 'cannon' }, { slot: 4, type: 'cannon' }, { slot: 5, type: 'frozen' },
+    { slot: 0, type: 'machinegun' }, { slot: 2, type: 'machinegun' }, { slot: 6, type: 'cannon' } ] },
+  { name: 'Hai hero giữ hai đầu', upgrade: true, heroes: [{ hero: 0, x: 300, y: 130 }, { hero: 1, x: 170, y: 330 }], builds: [
+    { slot: 0, type: 'machinegun' }, { slot: 2, type: 'barrack' }, { slot: 3, type: 'machinegun' }, { slot: 1, type: 'machinegun' },
+    { slot: 4, type: 'barrack' }, { slot: 5, type: 'machinegun' }, { slot: 6, type: 'machinegun' } ] },
+  { name: 'Súng Máy + Barrack', upgrade: true, builds: [
+    { slot: 3, type: 'machinegun' }, { slot: 1, type: 'machinegun' }, { slot: 4, type: 'barrack' }, { slot: 0, type: 'machinegun' },
+    { slot: 2, type: 'machinegun' }, { slot: 5, type: 'machinegun' }, { slot: 6, type: 'machinegun' } ] },
+  { name: 'Xây đúng 2 tháp', upgrade: false, builds: [{ slot: 3, type: 'machinegun' }, { slot: 1, type: 'machinegun' }] },
+];
 
-function run(plan: Plan): { world: World; seconds: number } {
-  const ctx = makeCtx('level1');
-  const w = createWorld(ctx, 84);
-  if (!withVy) { const vy = w.heroes.find(h => h.type === 'vy')!; w.heroes = w.heroes.filter(h => h !== vy); }
+function run(levelId: string, plan: Plan, seed = 84): World {
+  const ctx = makeCtx(levelId);
+  const w = createWorld(ctx, seed);
   let i = 0;
+  let placed = false;
   while (!w.result && w.tick < 30 * 60 * 30) {
+    if (!placed && plan.heroes) { for (const h of plan.heroes) applyCommand(w, ctx, { c: 'moveHero', hero: w.heroes[h.hero].id, x: h.x, y: h.y }); placed = true; }
     if (w.wave.phase === 'idle') applyCommand(w, ctx, { c: 'callWave' });
     while (i < plan.builds.length && applyCommand(w, ctx, { c: 'build', ...plan.builds[i] }).ok) i++;
     if (i >= plan.builds.length && plan.upgrade) for (const b of plan.builds) if (towerAt(w, b.slot)) applyCommand(w, ctx, { c: 'upgrade', slot: b.slot });
+    if (plan.drop && dropReady(w, ctx)) {
+      // thả lính trước con địch đi xa nhất
+      const lead = [...w.enemies].sort((a, b) => b.dist - a.dist)[0];
+      if (lead) { const p = ctx.paths[lead.path].at(lead.dist + 40); applyCommand(w, ctx, { c: 'drop', x: p.x, y: p.y }); }
+    }
     step(w, ctx);
     w.events.length = 0;
   }
-  return { world: w, seconds: w.time };
+  return w;
 }
 
-console.log(`Màn 1, ${withVy ? 'An + Vy' : 'chỉ An'}, không gọi đợt sớm, hạt giống 84\n`);
-for (const p of plans) {
-  const { world: w, seconds } = run(p);
-  const res = w.result === 'win' ? `Thắng, còn ${w.lives} mạng` : w.result === 'lose' ? `Thua ở đợt ${w.wave.started}` : 'Chưa xong';
-  console.log(`${p.name.padEnd(20)} ${res.padEnd(22)} ${Math.round(seconds)} giây, hạ ${w.stats.kills}, lọt ${w.stats.leaked}, tháp ${w.towers.length}, vàng dư ${w.gold}`);
+function report(levelId: string, plans: Plan[]) {
+  console.log(`\n${levelId === 'level1' ? 'Màn 1 Bãi Đáp Số 1 (chỉ An)' : 'Màn 2 Kênh Cạn (An + Vy)'}, không gọi đợt sớm, hạt giống 84`);
+  for (const p of plans) {
+    const w = run(levelId, p);
+    const res = w.result === 'win' ? `Thắng, còn ${w.lives} mạng` : w.result === 'lose' ? `Thua ở đợt ${w.wave.started}` : 'Chưa xong';
+    console.log(`  ${p.name.padEnd(24)} ${res.padEnd(20)} ${Math.round(w.time)} giây, hạ ${w.stats.kills}, lọt ${w.stats.leaked}, Vỡ Vụn ${w.stats.reactions}, vàng dư ${w.gold}`);
+  }
 }
 
-// Kiểm tra tất định: chạy hai lần cùng đầu vào phải ra cùng trạng thái.
-const a = snapshot(run(plans[1]).world), b = snapshot(run(plans[1]).world);
-console.log('\nTất định:', a === b ? 'đạt' : 'KHÔNG ĐẠT');
+report('level1', level1);
+report('level2', level2);
 
-// Kiểm tra lưu giữa trận: lưu ở nhịp 1500, đọc lại, chạy tiếp, so với chạy liền.
-{
-  const ctx = makeCtx('level1');
+let ok = true;
+const check = (name: string, pass: boolean) => { console.log(`${name}: ${pass ? 'đạt' : 'KHÔNG ĐẠT'}`); ok &&= pass; };
+console.log('');
+
+// Tất định: chạy hai lần cùng đầu vào phải ra cùng trạng thái.
+check('Tất định màn 1', snapshot(run('level1', level1[1])) === snapshot(run('level1', level1[1])));
+check('Tất định màn 2', snapshot(run('level2', level2[0])) === snapshot(run('level2', level2[0])));
+
+// Lưu giữa trận rồi đọc lại, chạy tiếp, so với chạy liền (màn 2: có xà lan, hai đường, Phản Ứng).
+for (const levelId of ['level1', 'level2']) {
+  const ctx = makeCtx(levelId);
   const drive = (w: World, untilTick: number) => {
     while (!w.result && w.tick < untilTick) {
       if (w.wave.phase === 'idle') applyCommand(w, ctx, { c: 'callWave' });
-      for (const s of [3, 4, 2]) if (!towerAt(w, s)) applyCommand(w, ctx, { c: 'build', slot: s, type: s === 4 ? 'barrack' : 'machinegun' });
+      for (const [s, type] of [[3, levelId === 'level2' ? 'frozen' : 'machinegun'], [1, levelId === 'level2' ? 'cannon' : 'barrack'], [4, 'machinegun']] as const)
+        if (!towerAt(w, s)) applyCommand(w, ctx, { c: 'build', slot: s, type });
+      if (dropReady(w, ctx) && w.enemies[0]) applyCommand(w, ctx, { c: 'drop', x: w.enemies[0].x, y: w.enemies[0].y });
       step(w, ctx); w.events.length = 0;
     }
   };
   const full = createWorld(ctx, 7); drive(full, 9000);
-  const part = createWorld(ctx, 7); drive(part, 1500);
+  const part = createWorld(ctx, 7); drive(part, 2500);
   const restored: World = JSON.parse(snapshot(part)); drive(restored, 9000);
-  console.log('Lưu giữa trận rồi đọc lại:', snapshot(full) === snapshot(restored) ? 'đạt' : 'KHÔNG ĐẠT');
+  check(`Lưu giữa trận rồi đọc lại (${levelId})`, snapshot(full) === snapshot(restored));
+}
+
+// Bản lưu trận Phase 0 (v1) vẫn đọc được.
+{
+  const ctx = makeCtx('level1');
+  const w: any = JSON.parse(snapshot(createWorld(ctx, 3)));
+  w.v = 1; delete w.mods; delete w.paras; delete w.drop; delete w.barge;
+  const m = migrateWorld(w);
+  for (let i = 0; i < 300; i++) { if (m.wave.phase === 'idle') applyCommand(m, ctx, { c: 'callWave' }); step(m, ctx); }
+  check('Trận lưu từ Phase 0 vẫn chạy tiếp', m.v === 2 && m.enemies.length > 0);
+}
+
+// Nâng cấp ngoài trận có tác dụng.
+{
+  const mods = modsFrom(['ongngam', 'giapday', 'themghe', 'conghuong']);
+  const ctx = makeCtx('level2', mods);
+  const w = createWorld(ctx, 1);
+  const n = nearestOnPaths(ctx, 300, 120);
+  applyCommand(w, ctx, { c: 'drop', x: n.x, y: n.y });
+  check('Nâng cấp: máu hero +10%, Thả Dù 3 lính', w.heroes[0].maxHp === 275 && w.paras.length === 3 && Math.abs(mods.towerRange - 0.05) < 1e-9);
 }
 
 // Mã lưu: xuất rồi dán lại phải ra đúng tiến trình; mã sửa tay phải bị từ chối.
 {
   const { exportCode, importCode, migrateMeta } = await import('../src/save/save');
-  const m = migrateMeta({ v: 1, plays: 5, wins: 3, bestLives: 19, settings: { speed: 2 } });
+  const m = migrateMeta({ v: 2, plays: 5, wins: 3, bestLives: 19, settings: { speed: 2 }, levels: { level1: { stars: 3, bestLives: 20, wins: 1 } }, upgrades: ['ongngam'] });
   const code = exportCode(m);
   const back = importCode(code);
   const bad = importCode(code.slice(0, -4) + 'AAAA');
-  console.log('Mã lưu xuất/nhập:', JSON.stringify(back) === JSON.stringify(m) && bad === null ? 'đạt' : 'KHÔNG ĐẠT');
-  console.log('Bản lưu cũ/thiếu trường vẫn mở:', migrateMeta({ wins: 1 }).settings.speed === 1 && migrateMeta(null).v === 1 ? 'đạt' : 'KHÔNG ĐẠT');
+  check('Mã lưu xuất/nhập', JSON.stringify(back) === JSON.stringify(m) && bad === null);
+  const old = migrateMeta({ v: 1, plays: 2, wins: 1, bestLives: 17, settings: { speed: 2 } });
+  check('Bản lưu Phase 0 (v1) mở được', old.v === 2 && old.plays === 2 && old.settings.speed === 2 && old.seenIntro === false && old.upgrades.length === 0);
+  check('Bản lưu thiếu trường vẫn mở', migrateMeta({ wins: 1 }).settings.speed === 1 && migrateMeta(null).v === 2);
 }
+
+if (!ok) process.exitCode = 1;

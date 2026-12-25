@@ -1,0 +1,6 @@
+[
+  { "id": "ongngam",  "branch": "Vũ Khí",   "name": "Ống Ngắm",  "desc": "+5% tầm bắn mọi tháp",      "cost": 2, "effect": { "towerRange": 0.05 } },
+  { "id": "giapday",  "branch": "Hero",     "name": "Giáp Dày",  "desc": "+10% máu hero",             "cost": 2, "effect": { "heroHp": 0.1 } },
+  { "id": "themghe",  "branch": "Đổ Bộ",    "name": "Thêm Ghế",  "desc": "Thả Dù ra 3 lính thay vì 2", "cost": 2, "effect": { "dropSoldiers": 1 } },
+  { "id": "conghuong","branch": "Phản Ứng", "name": "Cộng Hưởng","desc": "Phản Ứng mạnh thêm 10%",    "cost": 2, "effect": { "reactionPower": 0.1 } }
+]

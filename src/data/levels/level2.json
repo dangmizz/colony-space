@@ -1,0 +1,37 @@
+{
+  "id": "level2",
+  "name": "Kênh Cạn",
+  "map": "canal",
+  "world": { "width": 800, "height": 450 },
+  "paths": [
+    { "points": [[-20, 80], [300, 80], [300, 225], [600, 225], [600, 105], [820, 105]] },
+    { "points": [[-20, 380], [170, 380], [170, 225], [300, 225], [600, 225], [600, 105], [820, 105]] }
+  ],
+  "cornerRadius": 50,
+  "roadWidth": 44,
+  "slotOffset": 58,
+  "slots": [
+    { "x": 228, "y": 150 }, { "x": 372, "y": 152 }, { "x": 98, "y": 300 }, { "x": 240, "y": 300 },
+    { "x": 455, "y": 160 }, { "x": 520, "y": 278 }, { "x": 685, "y": 178 },
+    { "x": 420, "y": 338, "barge": { "x": 690, "y": 338 } }
+  ],
+  "heroes": [ { "id": "an", "x": 300, "y": 160 }, { "id": "vy", "x": 120, "y": 230 } ],
+  "towers": ["machinegun", "barrack", "cannon", "frozen"],
+  "maxTowerLevel": 2,
+  "gold": 320,
+  "lives": 20,
+  "waveBonus": 20,
+  "dropFromWave": 1,
+  "bargeEvery": 3,
+  "waves": [
+    [ { "enemy": "bogi", "count": 6, "path": 0 } ],
+    [ { "enemy": "chuotmay", "count": 6, "path": 1 } ],
+    [ { "enemy": "bogi", "count": 5, "path": 0 }, { "enemy": "bogi", "count": 5, "path": 1, "delay": 1 } ],
+    [ { "enemy": "xeui", "count": 2, "path": 0 }, { "enemy": "bogi", "count": 6, "path": 0, "delay": 3 } ],
+    [ { "enemy": "chuotmay", "count": 10, "path": 1 }, { "enemy": "bogi", "count": 6, "path": 0, "delay": 2 } ],
+    [ { "enemy": "xeui", "count": 3, "path": 0 }, { "enemy": "xeui", "count": 3, "path": 1, "delay": 1.2 } ],
+    [ { "enemy": "bogi", "count": 10, "path": 0 }, { "enemy": "chuotmay", "count": 8, "path": 1, "delay": 3 } ],
+    [ { "enemy": "xeui", "count": 3, "path": 0 }, { "enemy": "xeui", "count": 2, "path": 1, "delay": 2 },
+      { "enemy": "bogi", "count": 10, "path": 1, "delay": 5 }, { "enemy": "chuotmay", "count": 10, "path": 0, "delay": 10 } ]
+  ]
+}

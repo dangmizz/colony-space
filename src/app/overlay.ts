@@ -1,0 +1,168 @@
+// Lớp phủ dùng chung: thẻ (giới thiệu địch, mở khoá, Phản Ứng), hội thoại bộ đàm, bảng chọn.
+// Khi lớp phủ đang mở, mọi chạm đi vào đây trước.
+
+import { Container, Graphics, Text } from 'pixi.js';
+import { Art } from '../art/registry';
+import { audio } from '../audio/audio';
+import { Btn, C, hitRect, inRect, makeButton, panel, txt } from './draw';
+import type { Screen } from './screen';
+import heroes from '../data/heroes.json';
+
+export interface CardButton { label: string; color?: number; onTap: () => void }
+export interface CardSpec {
+  title: string; text: string; kicker?: string;
+  art?: () => { view: Container; update?(dt: number): void };
+  buttons: CardButton[];
+  width?: number;
+  /** Chạm chỗ nào cũng là bấm nút đầu. */
+  tapAnywhere?: boolean;
+  dim?: number;
+}
+export interface Line { who: string; text: string }
+
+type Spec = { k: 'card'; card: CardSpec } | { k: 'dialogue'; lines: Line[]; i: number; onDone: () => void };
+
+export class Overlay {
+  readonly root = new Container();
+  private btns: Btn[] = [];
+  private spec: Spec | null = null;
+  private updaters: ((dt: number) => void)[] = [];
+  private typeT = 0;
+  private typeText: Text | null = null;
+  private fullText = '';
+  private appear = 0;
+  private box: Container | null = null;
+
+  constructor(private screen: Screen) {}
+
+  get active() { return this.spec !== null; }
+
+  card(c: CardSpec) { this.spec = { k: 'card', card: c }; this.appear = 0; audio.play('card'); this.layout(); }
+  dialogue(lines: Line[], onDone: () => void) {
+    if (!lines.length) { onDone(); return; }
+    this.spec = { k: 'dialogue', lines, i: 0, onDone };
+    this.appear = 0;
+    this.layout();
+  }
+  close() { this.spec = null; this.layout(); }
+
+  layout() {
+    this.root.removeChildren().forEach(c => c.destroy({ children: true }));
+    this.btns = []; this.updaters = []; this.typeText = null; this.box = null;
+    const spec = this.spec;
+    if (!spec) return;
+    const s = this.screen, k = s.ui;
+    if (spec.k === 'card') {
+      const cd = spec.card;
+      const dim = new Graphics().rect(0, 0, s.LW, s.LH).fill({ color: C.dim, alpha: cd.dim ?? 0.55 });
+      this.root.addChild(dim);
+      const w = cd.width ?? 340;
+      const art = cd.art?.();
+      const artH = art ? 110 : 0;
+      const body = txt(cd.text, 14, 0xdbe3ec, { wordWrap: true, wordWrapWidth: w - 40, align: 'center', stroke: { width: 0, color: C.ink } });
+      const h = 80 + artH + cd.buttons.length * 54 + body.height + (cd.kicker ? 16 : 0);
+      const box = new Container();
+      box.scale.set(k);
+      box.position.set(s.LW / 2, s.LH / 2);
+      box.addChild(panel(w, h));
+      let y = -h / 2 + 18;
+      if (cd.kicker) { const kk = txt(cd.kicker, 12, C.gold); kk.position.set(0, y); box.addChild(kk); y += 16; }
+      const t = txt(cd.title, 22); t.position.set(0, y + 6); box.addChild(t);
+      y += 30;
+      if (art) {
+        const holder = new Container();
+        const bg = new Graphics().roundRect(-w / 2 + 16, 0, w - 32, artH - 8, 12).fill(0x2f3b4c);
+        const mask = new Graphics().roundRect(-w / 2 + 16, 0, w - 32, artH - 8, 12).fill(0xffffff);
+        art.view.position.set(0, artH - 20);
+        holder.addChild(bg, art.view, mask);
+        art.view.mask = mask;
+        holder.y = y;
+        box.addChild(holder);
+        if (art.update) this.updaters.push(art.update);
+        y += artH;
+      }
+      body.anchor.set(0.5, 0);
+      body.position.set(0, y);
+      box.addChild(body);
+      y = h / 2 - cd.buttons.length * 54 - 6;
+      cd.buttons.forEach((b, i) => {
+        const mb = makeButton(b.label, Math.min(240, w - 40), 44, b.color ?? C.accent, 17);
+        mb.view.position.set(0, y + 27 + i * 54);
+        box.addChild(mb.view);
+        this.btns.push({ view: mb.view, hit: () => hitRect(s, mb.view, Math.min(240, w - 40), 44), onTap: b.onTap });
+      });
+      this.root.addChild(box);
+      this.box = box;
+    } else {
+      // hội thoại bộ đàm: khung dưới màn hình, chân dung người nói, chữ chạy
+      const line = spec.lines[spec.i];
+      const dim = new Graphics().rect(0, 0, s.LW, s.LH).fill({ color: C.dim, alpha: 0.3 });
+      this.root.addChild(dim);
+      const box = new Container();
+      box.scale.set(k);
+      const w = Math.min(560, (s.LW - s.safe.l - s.safe.r) / k - 20);
+      box.position.set(s.LW / 2, s.LH - s.safe.b - 70 * k);
+      box.addChild(panel(w, 104, 0x1b2430, 0x2fa7a0));
+      const left = line.who === 'an';
+      const px = left ? -w / 2 + 52 : w / 2 - 52;
+      const por = Art.portrait('hero.' + line.who, 70, line.who === 'vy' ? 0xff6b6b : C.accent);
+      por.position.set(px, -4);
+      box.addChild(por);
+      const name = (heroes as any)[line.who]?.name ?? line.who;
+      const nt = txt(name.toUpperCase(), 13, line.who === 'vy' ? 0xff8a8a : C.gold);
+      nt.position.set(px, 40);
+      box.addChild(nt);
+      const tx = left ? -w / 2 + 100 : -w / 2 + 22;
+      const tt = txt('', 16, C.armor, { wordWrap: true, wordWrapWidth: w - 130, stroke: { width: 0, color: C.ink }, fontWeight: '600', lineHeight: 21 });
+      tt.anchor.set(0, 0.5);
+      tt.position.set(tx, -6);
+      box.addChild(tt);
+      this.typeText = tt; this.fullText = line.text; this.typeT = 0;
+      const hint = txt('chạm để tiếp ▸', 11, 0x7fd9cf, { stroke: { width: 0, color: C.ink } });
+      hint.position.set(left ? w / 2 - 60 : -w / 2 + 160, 38);
+      box.addChild(hint);
+      // nút bỏ qua
+      const skip = makeButton('Bỏ qua', 84, 34, C.panelHi, 13);
+      skip.view.scale.set(k);
+      skip.view.position.set(s.LW - s.safe.r - 52 * k, s.safe.t + 28 * k);
+      this.root.addChild(box, skip.view);
+      this.btns.push({ view: skip.view, hit: () => hitRect(s, skip.view, 84, 34), onTap: () => { const d = spec.onDone; this.close(); d(); } });
+      this.box = box;
+      // tiếng bộ đàm
+      audio.play('tap', 0.6);
+    }
+  }
+
+  update(dt: number) {
+    for (const u of this.updaters) u(dt);
+    if (this.box && this.appear < 1) {
+      this.appear = Math.min(1, this.appear + dt * 6);
+      const e = 1 - Math.pow(1 - this.appear, 3);
+      this.box.alpha = e;
+      this.box.scale.set(this.screen.ui * (0.92 + 0.08 * e));
+    }
+    if (this.typeText) {
+      this.typeT += dt;
+      const n = Math.min(this.fullText.length, Math.floor(this.typeT * 55));
+      if (this.typeText.text.length !== n) this.typeText.text = this.fullText.slice(0, n);
+    }
+  }
+
+  /** Trả về true nếu lớp phủ đã nhận chạm. */
+  tap(x: number, y: number): boolean {
+    const spec = this.spec;
+    if (!spec) return false;
+    const b = this.btns.find(b => inRect(x, y, b.hit()));
+    if (b) { audio.play('tap'); b.onTap(); return true; }
+    if (spec.k === 'card') {
+      if (spec.card.tapAnywhere && spec.card.buttons[0]) { audio.play('tap'); spec.card.buttons[0].onTap(); }
+      return true;
+    }
+    // hội thoại: chạm lần đầu hiện hết chữ, lần sau sang câu
+    if (this.typeText && this.typeText.text.length < this.fullText.length) { this.typeT = 99; return true; }
+    spec.i++;
+    if (spec.i >= spec.lines.length) { const d = spec.onDone; this.close(); d(); }
+    else this.layout();
+    return true;
+  }
+}

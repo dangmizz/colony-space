@@ -20,5 +20,8 @@ Bản chơi thử: https://dangmizz.github.io/do-bo-84/
 - `src/data/*.json`: mọi con số (tháp, địch, hero, luật, màn). Không viết cứng số trong mã.
 - `src/core/`: lõi mô phỏng 30 nhịp/giây, không đụng DOM hay PixiJS, chạy được trong Node.
 - `src/save/`: bản lưu có phiên bản, hai bản A/B có mã kiểm, mã xuất/nhập.
-- `src/app/`: phần hình (PixiJS 8) và chạm. Cầm dọc thì tự xoay khung 90°.
+- `src/app/`: các cảnh (mở máy `title.ts`, truyện tranh `comic.ts`, bản đồ vùng `worldmap.ts`, trận `battle.ts`), lớp phủ thẻ và thoại `overlay.ts`, chạm. Cầm dọc thì tự xoay khung 90°.
+- `src/art/`: lớp hình. Mọi hình lấy qua `Art` trong `registry.ts`; số đo hoạt hình ở `src/data/art.json`. Tài liệu cho hoạ sĩ: `src/art/README.md`. Xem tất cả hình: `npm run dev` rồi mở `/preview-art.html`.
+- `src/audio/`: âm thanh và nhạc tổng hợp bằng Web Audio, không có tệp tiếng.
+- `src/data/story.json`, `tutorial.json`: thoại, truyện tranh, mẹo hướng dẫn.
 - `tools/`: mô phỏng và kiểm tra offline.

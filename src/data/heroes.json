@@ -1,5 +1,7 @@
 {
-  "an": { "name": "An", "title": "Thành Trì", "hp": 250, "speed": 100, "attack": "melee", "damage": 9, "interval": 1, "range": 0, "group": "control", "respawnSeconds": 30, "regenPerSecond": 10 },
+  "an": { "name": "An", "title": "Thành Trì", "hp": 250, "speed": 100, "attack": "melee", "damage": 9, "interval": 1, "range": 0, "group": "control", "respawnSeconds": 30, "regenPerSecond": 10,
+          "blurb": "Đỡ đòn, giữ chân địch bằng khiên." },
   "vy": { "name": "Vy", "title": "Hồng Tâm", "hp": 170, "speed": 100, "attack": "ranged", "damage": 8, "interval": 1.2, "range": 150, "group": "laser", "respawnSeconds": 30, "regenPerSecond": 7,
-          "_note": "Phụ lục A chưa có số của Vy; đây là giá trị tạm cho Phase 0." }
+          "blurb": "Bắn tỉa laser từ xa, xuyên giáp.",
+          "_note": "Phụ lục A chưa có số của Vy; giá trị tạm từ Phase 0." }
 }

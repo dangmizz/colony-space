@@ -1,16 +1,24 @@
 // Bản lưu có số phiên bản, ghi hai bản (A/B xen kẽ) để một bản hỏng vẫn còn bản kia.
 // Có mã xuất để dán lại khi hệ thống dọn dữ liệu web.
 
-import type { World } from '../core/sim';
+import { migrateWorld, World } from '../core/sim';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
+export interface LevelProgress { stars: number; bestLives: number; wins: number }
 export interface Meta {
   v: number;
   plays: number;
   wins: number;
   bestLives: number;
-  settings: { speed: number };
+  settings: { speed: number; music: boolean; sfx: boolean };
+  /** Đã xem mở đầu và truyện tranh. */
+  seenIntro: boolean;
+  levels: Record<string, LevelProgress>;
+  /** Nâng cấp ngoài trận đã mua (chia lại miễn phí). */
+  upgrades: string[];
+  /** Những lần đầu đã thấy: thẻ địch mới, mẹo hướng dẫn, tháp mới mở. */
+  seen: string[];
 }
 export interface BattleSave { v: number; savedAt: number; world: World }
 
@@ -53,17 +61,30 @@ function writePair<T>(base: string, data: T) {
 // ---- nâng cấp bản lưu cũ ----
 // Mỗi khi đổi cấu trúc: tăng SAVE_VERSION và thêm một bước ở đây. Bản cũ luôn phải mở được.
 const metaMigrations: Record<number, (m: any) => any> = {
-  // 1: m => ({ ...m, v: 2, newField: 0 }),
+  // Phase 0 → Phase 1: thêm tiến trình màn, sao, nâng cấp. Người đã thắng màn 1 ở Phase 0 được tính 1 lần thắng, chưa có sao.
+  1: m => ({ ...m, v: 2, seenIntro: false, levels: {}, upgrades: [], seen: [] }),
 };
 
 export function migrateMeta(m: any): Meta {
   let cur = m && typeof m === 'object' ? m : {};
   let v = typeof cur.v === 'number' ? cur.v : 1;
   while (v < SAVE_VERSION && metaMigrations[v]) { cur = metaMigrations[v](cur); v = cur.v; }
+  const levels: Record<string, LevelProgress> = {};
+  if (cur.levels && typeof cur.levels === 'object') {
+    for (const [id, p] of Object.entries<any>(cur.levels)) {
+      levels[id] = { stars: Math.max(0, Math.min(3, num(p?.stars, 0))), bestLives: num(p?.bestLives, 0), wins: num(p?.wins, 0) };
+    }
+  }
+  const strs = (x: unknown) => (Array.isArray(x) ? x.filter(s => typeof s === 'string') : []);
   return {
     v: SAVE_VERSION,
     plays: num(cur.plays, 0), wins: num(cur.wins, 0), bestLives: num(cur.bestLives, 0),
-    settings: { speed: [0.5, 1, 2].includes(cur.settings?.speed) ? cur.settings.speed : 1 },
+    settings: {
+      speed: [0.5, 1, 2].includes(cur.settings?.speed) ? cur.settings.speed : 1,
+      music: cur.settings?.music !== false, sfx: cur.settings?.sfx !== false,
+    },
+    seenIntro: cur.seenIntro === true,
+    levels, upgrades: strs(cur.upgrades), seen: strs(cur.seen),
   };
 }
 function num(x: unknown, d: number) { return typeof x === 'number' && isFinite(x) ? x : d; }
@@ -71,10 +92,14 @@ function num(x: unknown, d: number) { return typeof x === 'number' && isFinite(x
 export function loadMeta(): Meta { return migrateMeta(readPair<Meta>(KEY + '.meta')); }
 export function saveMeta(m: Meta) { writePair(KEY + '.meta', m); }
 
+/** Tổng sao đã đạt và số sao còn rảnh để mua nâng cấp. */
+export function starsTotal(m: Meta) { return Object.values(m.levels).reduce((a, p) => a + p.stars, 0); }
+
 export function loadBattle(): BattleSave | null {
   const b = readPair<BattleSave>(KEY + '.battle');
-  if (!b || b.v !== SAVE_VERSION || !b.world || b.world.result) return null;
-  return b;
+  if (!b || !b.world || b.world.result) return null;
+  if (b.v > SAVE_VERSION) return null;
+  try { return { ...b, v: SAVE_VERSION, world: migrateWorld(b.world) }; } catch { return null; }
 }
 export function saveBattle(world: World) {
   writePair<BattleSave>(KEY + '.battle', { v: SAVE_VERSION, savedAt: Date.now(), world: { ...world, events: [] } });

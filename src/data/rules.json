@@ -19,5 +19,12 @@
   "enemyLaneSpread": 8,
   "speedOptions": [0.5, 1, 2],
   "maxZoom": 1.6,
-  "_note": "Phase 0. Số tháp, địch, An lấy từ Phụ lục A của Master Plan. Các số còn lại (nhịp giữa đợt, thưởng gọi sớm, bán kính giao chiến) là giá trị tạm, chỉnh khi chơi thử."
+  "stars": { "three": 18, "two": 6 },
+  "drop": { "soldiers": 2, "seconds": 15, "cooldown": 15, "hp": 60, "dps": 3, "radius": 60 },
+  "reactions": {
+    "cooldown": 2,
+    "shatter": { "bonus": 0.3, "shrapnelRadius": 40, "shrapnelFraction": 0.4 }
+  },
+  "reclaim": { "normal": [2, 3, 4], "boss": [4, 6, 8] },
+  "_note": "Phase 1. Số tháp, địch, An theo Phụ lục A. Thả Dù, Vỡ Vụn, sao, tái chiếm theo phần Gameplay. Máu và sát thương lính dù là giá trị tạm."
 }
