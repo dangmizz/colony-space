@@ -119,7 +119,7 @@ export class TurretTower extends SpriteTower {
   private recoil = 0; private flashT = 0; private since = 99; private burst = 0; private barrel = 0;
   private steamT = 0; private droop = 0; private zapT = 0;
 
-  constructor(level = 1, private kind: 'sungmay' | 'frozen' | 'laser' = 'sungmay', form = '') {
+  constructor(level = 1, private kind: 'sungmay' | 'frozen' | 'laser' | 'laserbeam' | 'shockwave' | 'tesla' = 'sungmay', form = '') {
     super(level, form);
     const fx = atlas('fx');
     for (const s of [this.headLight, this.headHeat]) s.blendMode = 'add';
@@ -162,7 +162,7 @@ export class TurretTower extends SpriteTower {
     this.mirror.scale.x = best.flip;
   }
 
-  private muzzle(i: number) {
+  muzzle(i = 0) {
     const m = this.meta.dau[this.face.head].nong[i % this.meta.dau[this.face.head].nong.length], r = this.twist.rotation, x = m[0] * this.face.flip, y = m[1];
     return { x: this.meta.pivot[0] + x * Math.cos(r) - y * Math.sin(r), y: this.meta.pivot[1] + x * Math.sin(r) + y * Math.cos(r) };
   }
@@ -170,11 +170,18 @@ export class TurretTower extends SpriteTower {
   get aimPoint() { return { x: this.meta.pivot[0], y: this.meta.pivot[1] - 8 }; }
 
   fire(): { x: number; y: number } {
+    if (!this.faces.length && (this.kind === 'shockwave' || this.kind === 'tesla')) {
+      const [x, y] = this.meta.pivot; this.since = 0; this.recoil = 1;
+      glowAt(this.bits, x, y, 24 + this.level * 4, 0.22, 0xb07aff, 0.9);
+      if (this.kind === 'shockwave') { atlas('fx4').set(this.flash, 'cham'); this.flash.scale.set(0.42, 0.3); this.flashT = 0.12; this.flash.position.set(0, 2); this.flash.rotation = 0; dust(this.bits, 0, 6); }
+      return { x, y };
+    }
     if (!this.faces.length) { this.since = 0; this.recoil = 1; return { x: this.meta.pivot[0], y: this.meta.pivot[1] }; }
     // Cảnh trận cũ đặt góc rồi bắn ngay: quay thẳng tới hướng đó.
     if (Math.abs(wrap(this.aim - this.shown)) > 0.35) { this.shown = this.aim; this.pose(); }
     this.barrel = (this.barrel + 1) % 12; this.recoil = 1; this.flashT = S.flash; this.since = 0;
     const m = this.muzzle(this.barrel), k = [0.5, 0.56, 0.68, 0.8][this.level - 1] ?? 0.6;
+    if (this.kind === 'laserbeam') { glowAt(this.bits, m.x, m.y, 13 + this.level * 2, 0.12, 0x2bf5a6, 0.5); this.recoil = 0; this.flashT = 0; return m; }
     if (this.kind === 'laser') {
       atlas('fx3').set(this.flash, 'chop'); this.flash.scale.set(0.2 + this.level * 0.03); this.flashT = 0.16;
       this.flash.position.set(m.x, m.y); this.flash.rotation = this.shown;
@@ -261,4 +268,7 @@ export class TurretTower extends SpriteTower {
 
 export class SpriteMachineGun extends TurretTower { constructor(level = 1, form = '') { super(level, 'sungmay', form); } }
 export class SpriteFrozen extends TurretTower { constructor(level = 1, form = '') { super(level, 'frozen', form); } }
+export class SpriteLaserBeam extends TurretTower { constructor(level = 1, form = '') { super(level, 'laserbeam', form); } }
+export class SpriteShockwave extends TurretTower { constructor(level = 1, form = '') { super(level, 'shockwave', form); } }
+export class SpriteTesla extends TurretTower { constructor(level = 1, form = '') { super(level, 'tesla', form); } }
 export class SpriteLaserGun extends TurretTower { constructor(level = 1, form = '') { super(level, 'laser', form); } }

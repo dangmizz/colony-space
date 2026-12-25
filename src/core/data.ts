@@ -11,6 +11,14 @@ import level1 from '../data/levels/level1.json';
 import level2 from '../data/levels/level2.json';
 import level3 from '../data/levels/level3.json';
 import level4 from '../data/levels/level4.json';
+import level5 from '../data/levels/level5.json';
+import level6 from '../data/levels/level6.json';
+import level7 from '../data/levels/level7.json';
+import level8 from '../data/levels/level8.json';
+import level9 from '../data/levels/level9.json';
+import level10 from '../data/levels/level10.json';
+import level11 from '../data/levels/level11.json';
+import level12 from '../data/levels/level12.json';
 import { Path, Vec } from './path';
 
 export type DamageGroup = 'physical' | 'laser' | 'electric' | 'cold' | 'control';
@@ -20,7 +28,9 @@ export interface FormDef { icon: string; name: string; blurb: string; set: Recor
 export interface TowerDef {
   name: string; group: DamageGroup; cost: number; blurb?: string;
   damage?: number; interval?: number; range?: number; air?: boolean;
-  projectile?: 'hitscan' | 'shell' | 'shard' | 'beam';
+  projectile?: 'hitscan' | 'shell' | 'shard' | 'beam' | 'ray' | 'wave' | 'chain';
+  /** Laser Beam: sát thương tăng thêm `ramp` lần gốc sau `rampSeconds` giữ một mục tiêu. Tesla: số con sét nhảy qua. Shockwave: giây choáng. */
+  ramp?: number; rampSeconds?: number; jumps?: number; stunSeconds?: number;
   /** Nhắm con khoẻ nhất trong tầm thay vì con gần trạm nhất. */
   target?: 'strong';
   /** Laser Gun: số lần tia dội ở mép bản đồ theo cấp, và phần sát thương còn lại ở từng chặng. */
@@ -39,25 +49,53 @@ export interface EnemyDef {
   regen?: number;
   heal?: { radius: number; perSecond: number };
   boss?: boolean;
+  /** Dị Thể: chết thì toé bào tử thay vì vỡ vỏ máy. */
+  bio?: boolean;
+  /** Chết là nổ: đau và choáng phe ta đứng gần. */
+  burst?: { radius: number; damage: number; daze: number };
+  /** Nhảy qua đầu người chặn. */
+  leap?: { dist: number; every: number };
+  /** Chui ngầm: tháp không nhắm được tới khi có người đứng gần. */
+  burrow?: boolean;
+  /** Cấp khiên cho đồng bọn quanh mình. */
+  ward?: { radius: number; every: number; amount: number };
+  /** Mẹ Nấm: phủ bào tử lên ô tháp, đẻ thêm bầy. Cua Xác Tàu: chui ra khỏi vỏ, quăng container, nện đất. */
+  spore?: { every: number; seconds: number; count: number[] };
+  brood?: { every: number; enemy: string; count: number };
+  husk?: { every: number; open: number };
+  toss?: { every: number };
+  slam?: { every: number; radius: number; damage: number; daze: number };
   reap?: { every: number; windup: number; radius: number; heroDamage: number; jam: number };
   salt?: { every: number; radius: number; seconds: number };
 }
 export interface HeroDef {
   name: string; title: string; hp: number; speed: number; attack: 'melee' | 'ranged'; blurb?: string;
   damage: number; interval: number; range: number; group: DamageGroup; respawnSeconds: number; regenPerSecond: number;
-  ult?: { name: string; blurb: string; cooldown: number; kind: 'wall' | 'strike' | 'rain'; seconds: number; damage?: number; half?: number; dps?: number; radius?: number };
+  ult?: { name: string; blurb: string; cooldown: number; kind: 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack'; seconds: number; strikes?: number; dogs?: number; damage?: number; half?: number; dps?: number; radius?: number };
   /** Kỹ năng tự chạy của Bảo: Cắm Chốt, Lựu Đạn, Xả Đạn, Đạn Nóng. */
   skills?: { steady: { after: number; haste: number }; grenade: { every: number; damage: number; radius: number }; burst: { every: number; seconds: number; haste: number }; burn: { dps: number; seconds: number } };
+  /** Bay: đi nhanh, không chặn đường và không bị đánh. */
+  flies?: boolean;
+  /** Đòn thường làm lạnh. */
+  chill?: { pct: number; seconds: number };
+  /** Kỹ năng tự chạy của Hàn, Lôi, Vện. */
+  kit?: {
+    snow?: { every: number; damage: number; radius: number; seconds: number }; mend?: { every: number; heal: number; radius: number }; frostSkin?: number;
+    smite?: { every: number; damage: number; radius: number; stun: number }; charge?: { radius: number; haste: number };
+    pounce?: { every: number; damage: number; stun: number }; bark?: { every: number; radius: number; stun: number }; sniff?: number; fetch?: { radius: number; gold: number };
+  };
 }
 export interface ItemDef { id: string; name: string; desc: string; cost: number; point?: boolean; fromChapter?: number }
 export interface WaveGroup { enemy: string; count: number; delay?: number; interval?: number; path?: number }
-export interface SlotDef { at?: number; side?: number; path?: number; x?: number; y?: number; barge?: { x: number; y: number } }
+export interface SlotDef { at?: number; side?: number; path?: number; x?: number; y?: number; barge?: { x: number; y: number }; /** Ô khoá: trả chừng này vàng mới dùng được. */ lock?: number }
 export interface TipDef { wave: number; when: 'build' | 'before' | 'start'; id: string }
 export interface LevelDef {
   id: string; name: string; world: { width: number; height: number }; map: string;
   paths: { points: [number, number][] }[]; cornerRadius: number; roadWidth: number;
   slotOffset: number; slots: SlotDef[];
   heroes: { id: string; x?: number; y?: number; at?: number; side?: number; path?: number; joinWave?: number }[];
+  /** Hero nhập đội sau khi thắng màn này. */
+  joined?: string[];
   towers: string[]; maxTowerLevel: number; gold: number; lives: number; waveBonus: number;
   /** Màn boss: tính tái chiếm theo mức boss. */
   boss?: boolean;
@@ -70,6 +108,23 @@ export interface LevelDef {
   reactions?: string[];
   /** Tuabin gãy: chạm để quét một đoạn đường quanh (cx, cy). */
   turbine?: { x: number; y: number; cx: number; cy: number; radius: number; damage: number; push: number; stun: number; cooldown: number };
+  /** Chương (vùng) 1–5. */
+  chapter?: number;
+  /** Dốc: trên đoạn từ `from` tới `to` của đường `path`, tốc độ nhân `mult`. */
+  slopes?: { path: number; from: number; to: number; mult: number }[];
+  /** Sương: địch trong đám sương thì tháp không nhắm được, trừ khi có hero đứng trong `light` điểm. */
+  fog?: { light: number; clouds: { x: number; y: number; r: number }[] };
+  /** Cổng: người chơi đóng một ngả, đổi được sau mỗi `every` đợt. */
+  gates?: { every: number; at: { x: number; y: number }[] };
+  /** Bão cát: cứ `every` đợt thì lối đang mở bị lấp, mở lối kế. */
+  shift?: { every: number };
+  /** Đêm: tầm tháp nhân `mult` trừ khi nằm trong đèn đã bật. */
+  night?: { mult: number };
+  lamps?: { x: number; y: number; r: number; cost: number }[];
+  /** Gió đổi chiều sau mỗi `every` đợt: đẩy địch bay nhanh hoặc chậm, và lệch bom drone. */
+  wind?: { every: number; speed: number; drift: number };
+  /** Cẩu container: đổi giữa đường 0 (ngắn) và đường 1 (vòng); `fork` là quãng hai đường còn chung. */
+  crane?: { x: number; y: number; fork: number; cooldown: number };
   waves: WaveGroup[][];
 }
 export interface UpgradeDef { id: string; branch: string; tier: number; name: string; desc: string; cost: number; effect: Record<string, number> }
@@ -82,25 +137,25 @@ export const DATA = {
   heroes: heroes as Record<string, HeroDef>,
   upgrades: upgrades as unknown as UpgradeDef[],
   items: items as ItemDef[],
-  levels: { level1: level1 as unknown as LevelDef, level2: level2 as unknown as LevelDef, level3: level3 as unknown as LevelDef, level4: level4 as unknown as LevelDef } as Record<string, LevelDef>,
-  levelOrder: ['level1', 'level2', 'level3', 'level4'],
+  levels: { level1: level1 as unknown as LevelDef, level2: level2 as unknown as LevelDef, level3: level3 as unknown as LevelDef, level4: level4 as unknown as LevelDef, level5: level5 as unknown as LevelDef, level6: level6 as unknown as LevelDef, level7: level7 as unknown as LevelDef, level8: level8 as unknown as LevelDef, level9: level9 as unknown as LevelDef, level10: level10 as unknown as LevelDef, level11: level11 as unknown as LevelDef, level12: level12 as unknown as LevelDef } as Record<string, LevelDef>,
+  levelOrder: ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level8', 'level9', 'level10', 'level11', 'level12'],
 };
 
 /** Tác động gộp của các nâng cấp ngoài trận đã mua. */
 export interface Mods {
-  towerRange: number; buildDiscount: number; sellRefund: number; towerDamage: number; towerHaste: number; skillDiscount: number;
-  heroHp: number; heroSpeed: number; heroRespawn: number; heroSkill: number; ultHaste: number; ultHeal: number;
-  dropSoldiers: number; dropHp: number; dropCooldown: number; dropAir: number; dropExplode: number; dropStay: number;
+  towerRange: number; buildDiscount: number; sellRefund: number; towerDamage: number; towerHaste: number; skillDiscount: number; upgradeDiscount: number;
+  heroHp: number; heroSpeed: number; heroRespawn: number; heroSkill: number; ultHaste: number; ultHeal: number; heroRegen: number;
+  dropSoldiers: number; dropHp: number; dropCooldown: number; dropAir: number; dropExplode: number; dropStay: number; dropArmor: number;
   reactionPower: number; startGold: number; reactionQuick: number; reactionGold: number; reactionSpread: number; reactionHero: number;
 }
 export const NO_MODS: Mods = {
-  towerRange: 0, buildDiscount: 0, sellRefund: 0, towerDamage: 0, towerHaste: 0, skillDiscount: 0,
-  heroHp: 0, heroSpeed: 0, heroRespawn: 0, heroSkill: 0, ultHaste: 0, ultHeal: 0,
-  dropSoldiers: 0, dropHp: 0, dropCooldown: 0, dropAir: 0, dropExplode: 0, dropStay: 0,
+  towerRange: 0, buildDiscount: 0, sellRefund: 0, towerDamage: 0, towerHaste: 0, skillDiscount: 0, upgradeDiscount: 0,
+  heroHp: 0, heroSpeed: 0, heroRespawn: 0, heroSkill: 0, ultHaste: 0, ultHeal: 0, heroRegen: 0,
+  dropSoldiers: 0, dropHp: 0, dropCooldown: 0, dropAir: 0, dropExplode: 0, dropStay: 0, dropArmor: 0,
   reactionPower: 0, startGold: 0, reactionQuick: 0, reactionGold: 0, reactionSpread: 0, reactionHero: 0,
 };
 
-/** Mua được nút này chưa: đủ nút dưới nó trong nhánh, và nút cuối chỉ chọn một trong hai. */
+/** Mua được nút này chưa: đủ nút dưới nó trong nhánh, và bậc nào có hai nút thì chỉ chọn một. */
 export function upgradeOpen(owned: string[], u: UpgradeDef) {
   const mates = DATA.upgrades.filter(o => o.branch === u.branch);
   if (u.tier > 0 && !mates.some(o => o.tier === u.tier - 1 && owned.includes(o.id))) return false;

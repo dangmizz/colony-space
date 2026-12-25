@@ -1,0 +1,134 @@
+{
+ "world": {
+  "width": 800,
+  "height": 450
+ },
+ "roadWidth": 44,
+ "slotOffset": 58,
+ "lives": 20,
+ "dropFromWave": 1,
+ "id": "level9",
+ "name": "Bờ Cát Trôi",
+ "chapter": 3,
+ "ults": true,
+ "map": "sand",
+ "paths": [
+  {
+   "points": [
+    [-110, 30],
+    [290, 234],
+    [430, 162.6],
+    [580, 239.1],
+    [816, 118.7]
+   ]
+  },
+  {
+   "points": [
+    [-110, 250],
+    [170, 392.8],
+    [525.7, 211.4],
+    [580, 239.1],
+    [816, 118.7]
+   ]
+  }
+ ],
+ "cornerRadius": 34,
+ "slots": [
+  { "x": 550, "y": 170, "lock": 140 },
+  { "x": 508, "y": 274, "lock": 110 },
+  { "x": 274, "y": 274 },
+  { "x": 250, "y": 158 },
+  { "x": 40, "y": 270 },
+  { "x": 760, "y": 202 },
+  { "x": 178, "y": 340 },
+  { "x": 40, "y": 162 },
+  { "x": 694, "y": 102 },
+  { "x": 406, "y": 114 },
+  { "x": 394, "y": 334 }
+ ],
+ "heroes": [
+  { "id": "an", "x": 333, "y": 212 },
+  { "id": "vy", "x": 489, "y": 193 }
+ ],
+ "joined": [
+  "ven"
+ ],
+ "towers": [
+  "machinegun",
+  "barrack",
+  "drone",
+  "frozen",
+  "lasergun",
+  "tesla",
+  "shockwave",
+  "laserbeam"
+ ],
+ "maxTowerLevel": 4,
+ "gold": 520,
+ "waveBonus": 40,
+ "reactions": [
+  "shatter",
+  "crack",
+  "conduct",
+  "overload"
+ ],
+ "shift": {
+  "every": 3
+ },
+ "waves": [
+  [
+   { "enemy": "bogi", "count": 13 },
+   { "enemy": "rancat", "count": 2, "delay": 4 }
+  ],
+  [
+   { "enemy": "robotkhien", "count": 3 },
+   { "enemy": "chuotmay", "count": 9, "delay": 3 }
+  ],
+  [
+   { "enemy": "rancat", "count": 4 },
+   { "enemy": "ruoiquet", "count": 7, "delay": 3 }
+  ],
+  [
+   { "enemy": "robotkhien", "count": 3 },
+   { "enemy": "mayhan", "count": 1, "delay": 2 },
+   { "enemy": "xeui", "count": 4, "delay": 4 }
+  ],
+  [
+   { "enemy": "dronekhien", "count": 4 },
+   { "enemy": "bogi", "count": 13, "delay": 3 }
+  ],
+  [
+   { "enemy": "cuathep", "count": 3 },
+   { "enemy": "rancat", "count": 4, "delay": 3 }
+  ],
+  [
+   { "enemy": "robotkhien", "count": 5 },
+   { "enemy": "chuotmay", "count": 14, "delay": 4 }
+  ],
+  [
+   { "enemy": "rancat", "count": 7 },
+   { "enemy": "dronekhien", "count": 6, "delay": 4 }
+  ],
+  [
+   { "enemy": "cuathep", "count": 4 },
+   { "enemy": "mayhan", "count": 2, "delay": 2 },
+   { "enemy": "robotkhien", "count": 4, "delay": 5 }
+  ],
+  [
+   { "enemy": "dronekhien", "count": 9 },
+   { "enemy": "rancat", "count": 5, "delay": 3 },
+   { "enemy": "xeui", "count": 6, "delay": 6 }
+  ],
+  [
+   { "enemy": "robotkhien", "count": 7 },
+   { "enemy": "mayhan", "count": 3, "delay": 2 },
+   { "enemy": "rancat", "count": 5, "delay": 8 }
+  ],
+  [
+   { "enemy": "cuathep", "count": 5 },
+   { "enemy": "robotkhien", "count": 5, "delay": 3 },
+   { "enemy": "dronekhien", "count": 8, "delay": 7 },
+   { "enemy": "rancat", "count": 6, "delay": 12 }
+  ]
+ ]
+}

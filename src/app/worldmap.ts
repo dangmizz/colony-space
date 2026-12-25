@@ -1,6 +1,6 @@
-// Bản đồ vùng (1:00–1:20 và 14:00–15:00): dải đất tưởng tượng (ảnh bandovung) phủ sương độc, máy quay lướt dọc
-// từ núi tuyết xuống rồi dừng ở đồng bằng muối. Thanh Tái chiếm. Thắng màn thì sương tan một phần.
-// Màn 4 là nơi boss vùng nằm: quầng đỏ sau trạm cho tới khi hạ được nó. Sau màn 2 hiện thử thách khó hơn ở màn 1. Chạm màn mở bảng chuẩn bị (độ khó, vật phẩm); có cây nâng cấp và sổ tay.
+// Bản đồ chọn màn: cả nước Việt Nam vẽ từ dữ liệu địa lý thật (tools/anh/ban_do.py, src/data/map.json).
+// Hai mức xem: toàn cảnh (năm vùng, thành phố lớn, Hoàng Sa, Trường Sa) và một vùng (các màn của vùng). Chạm vùng thì máy quay bay vào.
+// Sương độc phủ từng vùng, tan dần theo % tái chiếm của vùng đó. Boss vùng chưa hạ thì có quầng đỏ sau trạm.
 
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { cut } from '../art/icons';
@@ -9,34 +9,57 @@ import { audio } from '../audio/audio';
 import { DATA } from '../core/data';
 import { loadBattle, loadMeta, Meta, saveMeta, starsTotal } from '../save/save';
 import type { BattleResult } from './battle';
-import { Btn, C, panel, txt, hitRect } from './draw';
+import { Btn, C, HEAD, panel, txt, hitRect } from './draw';
 import { drawCodex, drawPrep, drawUpgrades, freeStars, SHEET, SheetHost } from './sheets';
 import type { Screen } from './screen';
 import { UiScene } from './ui-scene';
 import story from '../data/story.json';
+import MAP from '../data/map.json';
 
-const MW = 1024, MH = 1536;
-const DELTA = { x: 512, y: 1200 };
-/** Chỗ máy quay dừng: thấy cả hai màn và nhà máy muối. */
-const REST = 1200;
-const NODES: Record<string, { x: number; y: number }> = { level1: { x: 250, y: 1212 }, level2: { x: 522, y: 1072 }, level3: { x: 690, y: 1228 }, level4: { x: 815, y: 1030 } };
-/** Bán kính vùng quang sương theo % tái chiếm. */
-const clearR = (r: number) => 380 + r * 16;
+type P = { x: number; y: number };
+interface Region { at: number[]; view: number[]; fog: number[][] }
+interface Place { n: string; sub?: string; at: number[]; big: number }
+interface RegionText { name: string; boss?: string; soon?: boolean }
+const REG = MAP.regions as Record<string, Region>, TEXT = story.map.regions as Record<string, RegionText>;
+const RIDS = Object.keys(REG).map(Number);
+const KX = MAP.cos * MAP.unit;
+const geo = (a: number[]): P => ({ x: (a[0] - MAP.lon0) * KX, y: (MAP.lat1 - a[1]) * MAP.unit });
+const MW = (MAP.lon1 - MAP.lon0) * KX, MH = (MAP.lat1 - MAP.lat0) * MAP.unit;
+const NODES = Object.fromEntries(Object.entries(MAP.levels).map(([id, a]) => [id, geo(a)])) as Record<string, P>;
+const chapterOf = (id: string) => DATA.levels[id].chapter ?? 1;
+const levelsOf = (r: number) => DATA.levelOrder.filter(id => chapterOf(id) === r);
+const ease = (k: number) => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+
+/** Một vật đứng trên bản đồ nhưng giữ nguyên cỡ trên màn hình. */
+interface Mark { c: Container; at: P; far: number; near: number; region?: number; level?: string; boss?: boolean;
+  /** Khung chữ quanh điểm đặt (điểm ảnh) và độ ưu tiên: chữ nào đè lên chữ ưu tiên cao hơn thì nhường. */
+  box?: { x: number; y: number; w: number; h: number }; rank?: number }
 
 export class WorldMap extends UiScene {
+  private sea = new Graphics();
   private world = new Container();
-  private land = Art.picture('bandovung');
-  private fog = new Sprite();
-  private fogBase = document.createElement('canvas'); private fogCv = document.createElement('canvas'); private fogAt = -1;
-  private marks = new Container();
+  private land = Art.picture('vietnam');
+  private links = new Graphics();
+  private fogL = new Container();
+  private fogs: { s: Sprite; r: number; x: number; y: number; ph: number }[] = [];
+  private markL = new Container();
+  private marks: Mark[] = [];
+  private ranked: Mark[] = [];
   private hud = new Container();
   private reclaimBar = new Graphics();
   private reclaimT = txt('', 14);
   private starsT = txt('', 16);
-  private camY = 200;
-  private panT = -1;
-  private reveal = 0;
-  private revealTo = 0;
+  /** Vùng đang xem; 0 là cả nước. */
+  region = 0;
+  private cam = { x: MW / 2, y: MH / 2, h: MH };
+  private from: { x: number; y: number; h: number } | null = null;
+  /** Đang bay: giây đã qua, -1 là đứng yên. */
+  panT = -1;
+  private panDur = 0.8;
+  private intro = false;
+  private zoom = 0;
+  /** Độ quang sương từng vùng, 0…1. */
+  private clear: Record<number, number> = {};
   private reclaimShown = 0;
   private time = 0;
   private meta: Meta;
@@ -46,117 +69,214 @@ export class WorldMap extends UiScene {
   constructor(screen: Screen, private go: { play: (levelId: string, resume: boolean) => void; title: () => void }, result?: BattleResult) {
     super(screen);
     this.meta = loadMeta();
-    this.world.addChild(this.land, this.marks, this.fog);
-    this.root.addChild(this.world, this.hud);
+    this.land.width = MW; this.land.height = MH;
+    this.world.addChild(this.land, this.fogL, this.links);
+    this.root.addChild(this.sea, this.world, this.markL, this.hud);
     this.mountOverlay();
     audio.music('menu');
-    const r = reclaimOf(this.meta);
-    this.revealTo = clearR(r);
-    if (result?.won && result.stars > result.prevStars) {
-      // sương tan từ mức cũ tới mức mới
-      const before = r - reclaimGain(result.levelId, result.prevStars) + 0;
-      this.reveal = clearR(Math.max(0, before));
-      this.reclaimShown = Math.max(0, before);
-      this.camY = REST;
-    } else {
-      this.reveal = this.revealTo;
-      this.reclaimShown = r;
-    }
-    if (!this.meta.seen.includes('map.pan')) {
-      // lần đầu: máy quay lướt từ bắc xuống nam
-      this.camY = 200; this.panT = 0;
-      this.meta.seen.push('map.pan'); saveMeta(this.meta);
-    } else if (!result) this.camY = REST;
-    this.drawLand();
     this.makeFog();
+    const r = reclaimOf(this.meta);
+    this.reclaimShown = r;
+    for (const i of RIDS) this.clear[i] = this.clearTo(i);
+    if (result) {
+      this.region = chapterOf(result.levelId);
+      if (result.won && result.stars > result.prevStars) {
+        // sương tan từ mức cũ tới mức mới
+        const gain = reclaimGain(result.levelId, result.stars) - reclaimGain(result.levelId, result.prevStars);
+        this.reclaimShown = Math.max(0, r - gain);
+        this.clear[this.region] = Math.max(0, this.clear[this.region] - gain / this.full(this.region));
+      }
+      // vừa hạ boss vùng lần đầu: về toàn cảnh cho thấy vùng kế
+      if (result.won && !result.prevStars && DATA.levels[result.levelId].boss) this.region = 0;
+    } else if (!this.meta.seen.includes('map.pan')) {
+      // lần đầu: bay từ bắc vào nam rồi dừng ở vùng đầu tiên
+      this.intro = true; this.region = 1; this.panDur = 4.2; this.panT = 0;
+      this.meta.seen.push('map.pan'); saveMeta(this.meta);
+    }
+    this.drawLand();
   }
+
+  private full(r: number) { return levelsOf(r).reduce((a, id) => a + reclaimGain(id, 3), 0) || 1; }
+  /** Vùng đã mở thì luôn nhìn được một phần, còn lại tan theo sao. */
+  private clearTo(r: number) {
+    const ids = levelsOf(r);
+    if (!ids.length || !this.unlocked(ids[0])) return 0;
+    return 0.4 + 0.6 * ids.reduce((a, id) => a + reclaimGain(id, this.meta.levels[id]?.stars ?? 0), 0) / this.full(r);
+  }
+
+  // ---------------- khung điều khiển ----------------
 
   layout() {
     const s = this.screen, k = s.ui;
-    this.world.scale.set(this.mapScale());
-    this.applyCam();
+    this.sea.clear().rect(0, 0, s.LW, s.LH).fill(0x0a161c);
+    this.drawLinks();
     this.hud.removeChildren().forEach(c => c.destroy({ children: true }));
     this.btns = [];
-    // khung trên: tên vùng + thanh tái chiếm
-    const top = new Container();
-    top.scale.set(k);
-    top.position.set(s.safe.l + 10, s.safe.t + 10);
+    const corner = (x: number, y: number) => { const c = new Container(); c.scale.set(k); c.position.set(x, y); this.hud.addChild(c); return c; };
+    // khung trên: tên vùng và thanh tái chiếm
+    const top = corner(s.safe.l + 10, s.safe.t + 10);
     const bg = panel(280, 54); bg.position.set(140, 27);
-    const name = txt(story.map.region, 17); name.anchor.set(0, 0.5); name.position.set(12, 15);
+    const name = txt(this.region ? TEXT[this.region].name : story.map.region, 17); name.anchor.set(0, 0.5); name.position.set(12, 15); name.scale.set(Math.min(1, 158 / name.width));
     this.reclaimT = txt('', 12, C.ice); this.reclaimT.anchor.set(1, 0.5); this.reclaimT.position.set(266, 15);
     this.reclaimBar = new Graphics(); this.reclaimBar.position.set(12, 32);
     top.addChild(bg, name, this.reclaimT, this.reclaimBar);
-    this.hud.addChild(top);
-    // khung phải: sao + nút
-    const right = new Container();
-    right.scale.set(k);
-    right.position.set(s.LW - s.safe.r - 10, s.safe.t + 10);
+    // khung phải: sao và nâng cấp
+    const right = corner(s.LW - s.safe.r - 10, s.safe.t + 10);
     const sb = panel(96, 40); sb.position.set(-48, 20);
     const si = Art.icon('star', 26); si.position.set(-72, 20);
     this.starsT = txt('', 18); this.starsT.anchor.set(0, 0.5); this.starsT.position.set(-50, 20);
     right.addChild(sb, si, this.starsT);
-    this.hud.addChild(right);
-    const bottom = new Container();
-    bottom.scale.set(k);
-    bottom.position.set(s.LW - s.safe.r - 10, s.LH - s.safe.b - 10);
-    this.hud.addChild(bottom);
-    const free = freeStars(this.meta);
+    const bottom = corner(s.LW - s.safe.r - 10, s.LH - s.safe.b - 10);
     const up = this.button(bottom, 'Nâng cấp', -74, -28, 140, 46, C.accent, 17, () => this.openUpgrades());
-    if (free >= 2) { const dot = new Graphics().circle(62, -18, 9).fill(C.red).stroke({ width: 2, color: C.ink }); up.view.addChild(dot); }
-    const left = new Container();
-    left.scale.set(k);
-    left.position.set(s.safe.l + 10, s.LH - s.safe.b - 10);
-    this.hud.addChild(left);
-    this.button(left, 'Màn chính', 64, -26, 120, 40, C.panelHi, 14, () => this.go.title());
-    this.button(left, 'Sổ tay', 184, -26, 100, 40, C.panelHi, 14, () => this.openCodex());
+    if (freeStars(this.meta) >= 2) up.view.addChild(new Graphics().circle(62, -18, 9).fill(C.red).stroke({ width: 2, color: C.ink }));
+    const left = corner(s.safe.l + 10, s.LH - s.safe.b - 10);
+    if (this.region) this.button(left, '« Cả nước', 64, -26, 120, 44, C.panelHi, 14, () => this.goTo(0));
+    else this.button(left, 'Màn chính', 64, -26, 120, 44, C.panelHi, 14, () => this.go.title());
+    this.button(left, 'Sổ tay', 184, -26, 100, 44, C.panelHi, 14, () => this.openCodex());
+    if (!this.region) this.regionList(corner(s.safe.l + 10, s.safe.t + 10 + 62 * k), s.LH - s.safe.t - s.safe.b - (62 + 10 + 62) * k);
     this.updateHudValues();
+    if (this.panT < 0) this.cam = this.view(this.region);
+    this.applyCam();
     this.overlay.layout();
     if (this.sheet) this.openSheet(this.sheet.draw);
   }
 
-  private mapScale() {
-    const s = this.screen;
-    return Math.max(s.LW / MW, s.LH / 640);
-  }
-
-  private applyCam() {
-    const s = this.screen, sc = this.world.scale.x;
-    const half = s.LH / 2 / sc;
-    this.camY = Math.max(half, Math.min(MH - half, this.camY));
-    this.world.position.set(s.LW / 2 - (MW / 2) * sc, s.LH / 2 - this.camY * sc);
-  }
-
-  protected drag(_dx: number, dy: number) {
-    if (this.sheet) return;
-    this.panT = -1;
-    this.camY -= dy / this.world.scale.x;
-    this.applyCam();
+  /** Danh sách năm vùng ở lề trái của toàn cảnh. */
+  private regionList(c: Container, room: number) {
+    const h = Math.min(52, room / this.screen.ui / RIDS.length), H = h - 6, W = 248;
+    RIDS.forEach((r, i) => {
+      const T = TEXT[r], ids = levelsOf(r), open = ids.length > 0 && this.unlocked(ids[0]), here = open && ids.some(id => !this.meta.levels[id]?.wins);
+      const v = new Container(); v.position.set(W / 2, h * i + H / 2);
+      v.addChild(new Graphics().poly(cut(W, H, 9)).fill({ color: here ? 0x3a2b14 : 0x1c1b1e, alpha: 0.92 }).stroke({ width: 2, color: here ? C.accent : C.line }));
+      const n = txt(T.name, 14.5, open ? C.armor : C.muted, { fontFamily: HEAD, fontWeight: '700' }); n.anchor.set(0, 0.5); n.position.set(-W / 2 + 14, 0); v.addChild(n);
+      if (open) {
+        const st = Art.icon('star', 17); st.position.set(W / 2 - 56, 0);
+        const t = txt(`${ids.reduce((a, id) => a + (this.meta.levels[id]?.stars ?? 0), 0)}/${ids.length * 3}`, 13); t.anchor.set(0, 0.5); t.position.set(W / 2 - 44, 0); v.addChild(st, t);
+      } else if (T.soon) { const t = txt('Sắp có', 12, C.muted); t.anchor.set(1, 0.5); t.position.set(W / 2 - 12, 0); v.addChild(t); }
+      else { const l = Art.icon('lock', 22); l.position.set(W / 2 - 22, 0); v.addChild(l); }
+      c.addChild(v);
+      this.btns.push({ view: v, hit: () => hitRect(this.screen, v, W, h), onTap: () => this.goTo(r) });
+    });
   }
 
   private updateHudValues() {
-    const r = this.reclaimShown;
+    const r = this.reclaimShown, g = this.reclaimBar, w = Math.max(8, 252 * Math.min(1, r / 100));
     this.reclaimT.text = `${story.map.reclaim} ${Math.round(r)}%`;
-    const g = this.reclaimBar;
     g.clear();
     g.poly(cut(256, 10, 3, 128, 5)).fill(0x0f0e10).stroke({ width: 1.5, color: C.line });
-    if (r > 0) g.poly(cut(Math.max(8, 252 * Math.min(1, r / 100)), 6, 2, 2 + Math.max(8, 252 * Math.min(1, r / 100)) / 2, 5)).fill(C.ice);
+    if (r > 0) g.poly(cut(w, 6, 2, 2 + w / 2, 5)).fill(C.ice);
     this.starsT.text = `${starsTotal(this.meta)}`;
+  }
+
+  // ---------------- máy quay ----------------
+
+  /** Khung nhìn của một vùng: tâm và số đơn vị bản đồ theo chiều cao màn hình. */
+  private view(r: number) {
+    const s = this.screen;
+    if (r) { const v = REG[r].view, p = geo(v); return { x: p.x, y: p.y, h: v[2] }; }
+    // toàn cảnh: đất liền và hai quần đảo nằm trong phần bên phải danh sách vùng
+    const L = s.safe.l + 268 * s.ui, w = s.LW - s.safe.r - L, x0 = geo([102.1, 0]).x, x1 = geo([116.2, 0]).x;
+    const sc = Math.min(s.LH / (MH * 0.955), w / (x1 - x0));
+    // dạt trái cho Trường Sa không nằm dưới nút Nâng cấp
+    const cx = Math.min(L + w / 2, Math.max(L + (x1 - x0) * sc / 2, s.LW - s.safe.r - 160 * s.ui - (x1 - x0) * sc / 2));
+    return { x: (x0 + x1) / 2 - (cx - s.LW / 2) / sc, y: MH * 0.497, h: s.LH / sc };
+  }
+
+  goTo(r: number) {
+    if (this.region === r && this.panT < 0) return;
+    this.from = { ...this.cam }; this.region = r; this.panT = 0; this.panDur = 0.8; this.intro = false;
+    this.layout();
+  }
+
+  private applyCam() {
+    const s = this.screen, sc = s.LH / this.cam.h, v = this.view(0);
+    this.zoom = Math.max(0, Math.min(1, (v.h - this.cam.h) / (v.h - 430)));
+    this.world.scale.set(sc);
+    this.world.position.set(s.LW / 2 - this.cam.x * sc, s.LH / 2 - this.cam.y * sc);
+    for (const m of this.marks) {
+      m.c.position.set(this.world.x + m.at.x * sc, this.world.y + m.at.y * sc);
+      const a = m.far + (m.near - m.far) * Math.max(0, this.zoom * 2 - 1);
+      m.c.alpha = m.region && this.region && m.region !== this.region ? 0 : a;
+      m.c.visible = m.c.alpha > 0.02;
+    }
+    // chữ không nằm dưới khung điều khiển ở bốn góc
+    const u = s.ui, R = s.LW - s.safe.r - 10, B = s.LH - s.safe.b - 10, L = s.safe.l + 10, T = s.safe.t + 10;
+    const taken = [{ x: L, y: T, w: 284 * u, h: 58 * u }, { x: R - 98 * u, y: T, w: 98 * u, h: 42 * u }, { x: R - 148 * u, y: B - 54 * u, w: 148 * u, h: 54 * u }, { x: L, y: B - 50 * u, w: 236 * u, h: 50 * u }];
+    for (const m of this.ranked) {
+      if (!m.c.visible) continue;
+      const b = m.box!, r = { x: m.c.x + b.x, y: m.c.y + b.y, w: b.w, h: b.h };
+      if (m.rank! < 9 && taken.some(q => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h)) m.c.visible = false; else taken.push(r);
+    }
+    this.links.alpha = Math.max(0, this.zoom * 2 - 1);
+  }
+
+  protected drag(dx: number, dy: number) {
+    if (this.sheet || !this.region || this.panT >= 0) return;
+    const sc = this.world.scale.x, v = this.view(this.region), k = v.h * 0.35;
+    this.cam.x = Math.max(v.x - k * 1.4, Math.min(v.x + k * 1.4, this.cam.x - dx / sc));
+    this.cam.y = Math.max(v.y - k, Math.min(v.y + k, this.cam.y - dy / sc));
+    this.applyCam();
   }
 
   // ---------------- vẽ bản đồ ----------------
 
   private drawLand() {
-    // nút màn chơi
-    this.marks.removeChildren().forEach(c => c.destroy({ children: true }));
-    for (const id of DATA.levelOrder) {
-      if (DATA.levels[id].boss && !this.meta.levels[id]?.wins) this.marks.addChild(this.bossGlow(NODES[id]));
-      this.marks.addChild(this.levelNode(id));
+    this.markL.removeChildren().forEach(c => c.destroy({ children: true }));
+    this.marks = [];
+    const add = (m: Mark) => { this.markL.addChild(m.c); this.marks.push(m); if (m.rank) { const b = m.c.getLocalBounds(); m.box = { x: b.x, y: b.y, w: b.width, h: b.height }; } return m; };
+    const k = this.screen.ui;
+    // biển, thành phố, đảo
+    const sea = txt(MAP.sea.n, 17, 0x9fd6da, { letterSpacing: 7, fontStyle: 'italic', stroke: { width: 3, color: 0x04252c } }); sea.scale.set(k);
+    add({ c: wrap(sea), at: geo(MAP.sea.at), far: 0.8, near: 0.55, rank: 5 });
+    for (const q of MAP.cities as Place[]) add({ c: this.city(q, k), at: geo(q.at), far: q.big === 2 ? 1 : 0, near: 0.95, rank: 1 + q.big });
+    for (const q of MAP.islands as Place[]) add({ c: this.isle(q, k), at: geo(q.at), far: q.big === 2 ? 1 : 0, near: 1, rank: q.big === 2 ? 8 : 3 + q.big });
+    // vùng: huy hiệu trên toàn cảnh
+    for (const r of RIDS) add({ c: this.badge(r, k), at: geo(REG[r].at), far: 1, near: 0, rank: 9 });
+    // các màn
+    for (const r of RIDS) {
+      const ids = levelsOf(r);
+      ids.forEach(id => {
+        if (DATA.levels[id].boss && !this.meta.levels[id]?.wins) add({ c: this.bossGlow(k), at: NODES[id], far: 0, near: 1, region: r, boss: true });
+        add({ c: this.levelNode(id, k), at: NODES[id], far: 0, near: 1, region: r, level: id, rank: 9 });
+      });
     }
-    // đường nối: chuỗi chấm
-    const link = new Graphics();
-    const dots = (p: { x: number; y: number }, q: { x: number; y: number }, color: number) => { const n = 9; for (let i = 2; i < n - 1; i++) { const u = i / n; link.ellipse(p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u + Math.sin(u * Math.PI) * 22, 6, 3.6).fill({ color, alpha: 0.85 }); } };
-    DATA.levelOrder.slice(1).forEach((id, i) => dots(NODES[DATA.levelOrder[i]], NODES[id], !this.unlocked(id) ? C.muted : DATA.levels[id].boss ? C.red : C.accent));
-    this.marks.addChildAt(link, 0);
+    this.ranked = this.marks.filter(m => m.rank).sort((a, b) => b.rank! - a.rank!);
+    this.drawLinks();
+    this.applyCam();
+  }
+
+  /** Chuỗi chấm nối các màn của vùng đang xem. */
+  private drawLinks() {
+    const g = this.links.clear(), r = this.region, ids = r ? levelsOf(r) : [];
+    for (let i = 1; i < ids.length; i++) {
+      const id = ids[i], p = NODES[ids[i - 1]], q = NODES[id], u = REG[r].view[2] / 300, n = Math.max(5, Math.round(Math.hypot(q.x - p.x, q.y - p.y) / (7 * u)));
+      for (let j = 1; j < n; j++) { const t = j / n; g.ellipse(p.x + (q.x - p.x) * t + Math.sin(t * Math.PI) * 6, p.y + (q.y - p.y) * t, 1.7 * u, 1.2 * u).fill({ color: !this.unlocked(id) ? 0x9a948c : DATA.levels[id].boss ? C.red : C.accent, alpha: 0.95 }); }
+    }
+  }
+
+  private city(q: Place, k: number) {
+    const c = new Container(), b = q.big, i = new Container(); i.scale.set(k);
+    const d = new Graphics();
+    if (b === 2) d.star(0, 0, 5, 6, 2.7).fill(0xffd98a).stroke({ width: 1.5, color: C.ink });
+    else d.circle(0, 0, b ? 3 : 2.3).fill(0xf3e3c4).stroke({ width: 1.3, color: C.ink });
+    const t = txt(q.n, b === 2 ? 12 : b ? 11 : 10, b ? 0xfff2d8 : 0xd9ccb4, { stroke: { width: 3, color: 0x14181a } }); t.anchor.set(0, 0.5); t.position.set(8, 0);
+    i.addChild(d, t); c.addChild(i); return c;
+  }
+
+  private isle(q: Place, k: number) {
+    const c = new Container(), i = new Container(); i.scale.set(k); c.addChild(i);
+    const t = txt(q.n, q.big === 2 ? 13 : 11, 0xfff2d8, { stroke: { width: 3, color: 0x04252c } }); if (q.big === 2) t.anchor.set(0, 0.5); else t.position.set(0, 13); i.addChild(t);
+    if (q.sub) { const u = txt(q.sub, 10, 0xa9dde0, { stroke: { width: 3, color: 0x04252c } }); u.anchor.set(0, 0.5); u.position.set(0, 14); i.addChild(u); }
+    return c;
+  }
+
+  private badge(r: number, k: number) {
+    const c = new Container(), i = new Container(), ids = levelsOf(r), open = ids.length > 0 && this.unlocked(ids[0]), here = open && ids.some(id => !this.meta.levels[id]?.wins);
+    i.scale.set(k); c.addChild(i);
+    i.addChild(new Graphics().poly(cut(28, 28, 8)).fill({ color: here ? 0x5a3a08 : 0x1c1b1e, alpha: 0.95 }).stroke({ width: 2, color: open ? C.accent : C.line }));
+    if (open) i.addChild(txt(`${r}`, 17)); else { const l = Art.icon('lock', 19); i.addChild(l); }
+    (c as any).__here = here;
+    return c;
   }
 
   private unlocked(id: string) {
@@ -164,86 +284,71 @@ export class WorldMap extends UiScene {
     return i === 0 || !!this.meta.levels[DATA.levelOrder[i - 1]]?.wins;
   }
 
-  private levelNode(id: string) {
-    const c = new Container();
-    const p = NODES[id];
-    c.position.set(p.x, p.y);
-    const open = this.unlocked(id);
-    const prog = this.meta.levels[id];
+  private levelNode(id: string, k: number) {
+    const out = new Container(), c = new Container(); c.scale.set(k); out.addChild(c);
+    const open = this.unlocked(id), prog = this.meta.levels[id], side = (MAP.side as Record<string, number>)[id] ?? 1;
     // trạm 84 trên bãi đáp; đèn hiệu sáng khi đã giữ được
-    const st = Art.sheet('tram').sprite('tram', false, c); st.scale.set(st.scale.x * 1.35); st.y = -14;
-    if (!open) st.tint = 0x55524f;
-    if (prog?.wins) { const gl = Art.sheet('fx').sprite('quang', false, c); gl.blendMode = 'add'; gl.tint = 0xffb347; gl.scale.set(1.1); gl.y = -44; gl.alpha = 0.7; }
-    const nm = DATA.levels[id].name, tag = new Container(); tag.y = 58;
-    const nt = txt(`${DATA.levelOrder.indexOf(id) + 1} · ${nm}`, 19, open ? C.armor : C.muted);
-    const tw = nt.width + 34;
-    tag.addChild(new Graphics().poly(cut(tw, 34, 8)).fill({ color: 0x1c1b1e, alpha: 0.92 }).stroke({ width: 2, color: open ? C.accent : C.line }), nt);
+    if (prog?.wins) { const gl = Art.sheet('fx').sprite('quang', false, c); gl.blendMode = 'add'; gl.tint = 0xffb347; gl.scale.set(0.45); gl.y = -12; gl.alpha = 0.7; }
+    const st = Art.sheet('tram').sprite('tram', false, c); st.scale.set(st.scale.x * 0.42); st.y = 2;
+    if (!open) st.tint = 0x6a6663;
+    const nt = txt(`${DATA.levelOrder.indexOf(id) + 1} · ${DATA.levels[id].name}`, 14, open ? C.armor : 0xb5ada2, { fontFamily: HEAD, fontWeight: '700' });
+    const tw = nt.width + 22, tag = new Container(); tag.position.set(side * (tw / 2 + 22), -8);
+    tag.addChild(new Graphics().poly(cut(tw, 26, 7)).fill({ color: 0x1c1b1e, alpha: 0.93 }).stroke({ width: 2, color: open ? C.accent : C.line }), nt);
     c.addChild(tag);
-    if (!open) { const lk = Art.icon('lock', 40); lk.y = -16; c.addChild(lk); }
-    else for (let i = 0; i < 3; i++) { const sr = Art.icon(i < (prog?.stars ?? 0) ? 'star' : 'star.empty', 26); sr.position.set((i - 1) * 30, 90); c.addChild(sr); }
+    if (!open) { const lk = Art.icon('lock', 24); lk.y = -10; c.addChild(lk); }
+    else for (let i = 0; i < 3; i++) { const sr = Art.icon(i < (prog?.stars ?? 0) ? 'star' : 'star.empty', 17); sr.position.set(tag.x + (i - 1) * 19, 15); c.addChild(sr); }
     // thử thách khó hơn ở màn 1, khoá tới bản sau
     if (id === 'level1' && this.meta.levels.level2?.wins) {
-      const b = new Graphics().poly(cut(38, 38, 8, 66, -52)).fill(0x3a1512).stroke({ width: 2.5, color: C.red });
-      b.poly([66, -66, 80, -41, 52, -41]).fill(C.red).rect(64.5, -58, 3, 9).fill(0x1d0a08).rect(64.5, -47, 3, 3).fill(0x1d0a08);
-      c.addChild(b);
+      const b = new Graphics().poly(cut(24, 24, 6)).fill(0x3a1512).stroke({ width: 2, color: C.red }).poly([0, -8, 9, 7, -9, 7]).fill(C.red).rect(-1, -3.5, 2, 5.5).fill(0x1d0a08).rect(-1, 3, 2, 2).fill(0x1d0a08);
+      b.position.set(tag.x + side * (tw / 2 + 16), -8); c.addChild(b);
     }
-    (c as any).__level = id;
-    return c;
+    return out;
   }
 
-  private bossGlow(at: { x: number; y: number }) {
+  private bossGlow(k: number) {
     const c = new Container();
-    c.position.set(at.x, at.y - 34);
-    // boss vùng nằm trong nhà máy muối: quầng đỏ và hai mắt trong khói
-    for (const [x, y, r, al] of [[0, 0, 2.2, 0.55], [-14, -26, 0.35, 1], [14, -26, 0.35, 1]]) { const q = Art.sheet('fx').sprite('quang', false, c); q.blendMode = 'add'; q.tint = 0xff3420; q.scale.set(r); q.position.set(x, y); q.alpha = al; }
-    (c as any).__boss = true;
+    for (const [x, y, r, al] of [[0, 0, 0.85, 0.6], [-6, -16, 0.14, 1], [6, -16, 0.14, 1]]) { const q = Art.sheet('fx').sprite('quang', false, c); q.blendMode = 'add'; q.tint = 0xff3420; q.scale.set(r * k); q.position.set(x * k, (y - 14) * k); q.alpha = al; }
     return c;
   }
 
-  /** Sương độc: một tấm cỡ nhỏ phóng to. Chỉ đục lại vùng quang khi bán kính đổi, nên máy yếu vẫn mượt. */
+  /** Một cụm sương vẽ sẵn, đặt nhiều lần lên từng vùng, trôi chậm và mờ dần khi vùng được tái chiếm. */
   private makeFog() {
-    const w = 384, h = 576;
-    this.fogBase.width = this.fogCv.width = w; this.fogBase.height = this.fogCv.height = h;
-    const g = this.fogBase.getContext('2d')!;
-    g.fillStyle = 'rgba(58,54,62,.66)'; g.fillRect(0, 0, w, h);
+    const n = 192, cv = document.createElement('canvas'); cv.width = cv.height = n;
+    const g = cv.getContext('2d')!;
     let seed = 1984;
     const r = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    for (let i = 0; i < 420; i++) {
-      const x = r() * w, y = r() * h, q = 24 + r() * 60, col = ['120,114,126', '96,108,88', '40,37,46'][i % 3], gr = g.createRadialGradient(x, y, 0, x, y, q);
-      gr.addColorStop(0, `rgba(${col},${0.1 + r() * 0.14})`); gr.addColorStop(1, `rgba(${col},0)`);
+    for (let i = 0; i < 90; i++) {
+      const a = r() * 6.28, d = Math.sqrt(r()) * n * 0.27, x = n / 2 + Math.cos(a) * d, y = n / 2 + Math.sin(a) * d, q = n * (0.09 + r() * 0.13), col = ['124,118,132', '96,108,92', '62,57,70'][i % 3], gr = g.createRadialGradient(x, y, 0, x, y, q);
+      gr.addColorStop(0, `rgba(${col},${0.16 + r() * 0.16})`); gr.addColorStop(1, `rgba(${col},0)`);
       g.fillStyle = gr; g.fillRect(x - q, y - q, q * 2, q * 2);
     }
-    // trình duyệt rắc hạt 8×8 khi tô chuyển màu, chồng nhiều lớp thành vân ô vuông: thu nhỏ 8 lần rồi phóng lại cho tan
-    const sm = document.createElement('canvas'); sm.width = w / 8; sm.height = h / 8;
-    const q = sm.getContext('2d')!; q.imageSmoothingQuality = 'high'; q.drawImage(this.fogBase, 0, 0, sm.width, sm.height);
-    g.globalCompositeOperation = 'copy'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sm, 0, 0, w, h);
-    this.fog.texture = Texture.from(this.fogCv);
-    this.fog.anchor.set(0.5); this.fog.width = MW * 1.06; this.fog.height = MH * 1.06;
-  }
-  private drawFog() {
-    this.fog.position.set(MW / 2 + Math.sin(this.time * 0.25) * 16, MH / 2 + Math.cos(this.time * 0.19) * 10);
-    if (Math.abs(this.reveal - this.fogAt) < 1) return;
-    this.fogAt = this.reveal;
-    const c = this.fogCv, g = c.getContext('2d')!, k = c.width / MW, R = (this.reveal + 220) * k;
-    g.globalCompositeOperation = 'copy'; g.drawImage(this.fogBase, 0, 0);
-    g.globalCompositeOperation = 'destination-out';
-    g.save(); g.translate(DELTA.x * k, DELTA.y * k); g.scale(1, 1 / 1.15);
-    const gr = g.createRadialGradient(0, 0, Math.max(0, this.reveal * k), 0, 0, R);
-    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.restore();
-    this.fog.texture.source.update();
+    const tex = Texture.from(cv);
+    for (const id of RIDS) for (const [lon, lat, rad] of REG[id].fog) for (let j = 0; j < 2; j++) {
+      const s = new Sprite(tex), p = geo([lon, lat]), w = rad * MAP.unit * 3.1; s.anchor.set(0.5); s.width = w; s.height = w * 0.92; s.rotation = j * 2.1 + lon;
+      this.fogL.addChild(s); this.fogs.push({ s, r: id, x: p.x + (j ? 9 : -9), y: p.y + (j ? -6 : 6), ph: j * 3 + lat });
+    }
   }
 
   // ---------------- chạm ----------------
 
   protected tapEmpty(x: number, y: number) {
     if (this.sheet) return true;
-    const sc = this.world.scale.x;
-    const wx = (x - this.world.x) / sc, wy = (y - this.world.y) / sc;
-    for (const id of DATA.levelOrder) {
-      const p = NODES[id];
-      if (Math.abs(wx - p.x) < 95 && wy > p.y - 85 && wy < p.y + 105) { audio.play('tap'); this.openLevel(id); return true; }
+    if (this.panT >= 0) { this.panT = this.panDur; return true; }
+    const k = this.screen.ui;
+    if (!this.region) {
+      const sc = this.world.scale.x, wx = (x - this.world.x) / sc, wy = (y - this.world.y) / sc;
+      let best = 0, bd = 1.35;
+      for (const r of RIDS) for (const [lon, lat, rad] of REG[r].fog) { const p = geo([lon, lat]), d = Math.hypot(wx - p.x, wy - p.y) / (rad * MAP.unit); if (d < bd) { bd = d; best = r; } }
+      if (best) { audio.play('tap'); this.goTo(best); return true; }
+      return false;
     }
+    // màn gần ngón tay nhất, kể cả khi chạm vào bảng tên
+    let hit: Mark | null = null, bd = 1e9;
+    for (const m of this.marks) if (m.level && m.region === this.region) {
+      const b = m.c.getLocalBounds(), dx = Math.max(b.x - (x - m.c.x), 0, x - m.c.x - b.x - b.width), dy = Math.max(b.y - (y - m.c.y), 0, y - m.c.y - b.y - b.height), d = Math.hypot(dx, dy) * 100 + Math.abs(y - m.c.y);
+      if (Math.hypot(dx, dy) < 12 * k && d < bd) { bd = d; hit = m; }
+    }
+    if (hit) { audio.play('tap'); this.openLevel(hit.level!); return true; }
     return false;
   }
 
@@ -293,30 +398,37 @@ export class WorldMap extends UiScene {
     const dt = Math.min(0.1, dtMs / 1000);
     this.time += dt;
     if (this.panT >= 0) {
-      // lướt dọc dải đất trong ~3 giây, chậm dần ở đồng bằng
       this.panT += dt;
-      const k = Math.min(1, this.panT / 3.2);
-      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      this.camY = 200 + (REST - 200) * e;
+      const k = Math.min(1, this.panT / this.panDur), to = this.view(this.region);
+      if (this.intro) {
+        // bay dọc đất nước: núi tuyết phía bắc, qua duyên hải và cao nguyên, xuống đồng bằng
+        const path = [this.view(4), { ...geo([108, 15.2]), h: 420 }, { ...geo([107.6, 12.6]), h: 380 }, to], u = ease(k) * 3, i = Math.min(2, Math.floor(u)), t = u - i, c = (q: (v: { x: number; y: number; h: number }) => number) => {
+          const p0 = q(path[Math.max(0, i - 1)]), p1 = q(path[i]), p2 = q(path[i + 1]), p3 = q(path[Math.min(3, i + 2)]);
+          return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+        };
+        this.cam = { x: c(v => v.x), y: c(v => v.y), h: c(v => v.h) };
+      } else if (this.from) { const e = ease(k), f = this.from; const h = f.h * Math.pow(to.h / f.h, e), q = Math.abs(to.h - f.h) < 1 ? e : (h - f.h) / (to.h - f.h); this.cam = { x: f.x + (to.x - f.x) * q, y: f.y + (to.y - f.y) * q, h }; }
+      if (k >= 1) { this.panT = -1; this.intro = false; this.from = null; this.cam = to; }
       this.applyCam();
-      if (k >= 1) this.panT = -1;
     }
-    if (this.reveal < this.revealTo && this.panT < 0) {
-      this.reveal = Math.min(this.revealTo, this.reveal + dt * 110);
-      if (Math.random() < 0.1) audio.play('coin', 0.5);
+    const still = this.panT < 0;
+    for (const r of RIDS) { const to = this.clearTo(r); if (still && this.clear[r] < to) this.clear[r] = Math.min(to, this.clear[r] + dt * 0.12); }
+    for (const f of this.fogs) {
+      f.s.position.set(f.x + Math.sin(this.time * 0.22 + f.ph) * 7, f.y + Math.cos(this.time * 0.17 + f.ph) * 5);
+      f.s.alpha = Math.max(0, 0.9 * (1 - this.clear[f.r]) * (this.clear[f.r] ? 0.8 : 1)); f.s.visible = f.s.alpha > 0.01;
     }
     const target = reclaimOf(this.meta);
-    if (this.reclaimShown < target && this.panT < 0) { this.reclaimShown = Math.min(target, this.reclaimShown + dt * 4); this.updateHudValues(); }
-    this.drawFog();
-    // nút màn chưa thắng nhấp nháy để gọi người chơi
-    for (const m of this.marks.children) {
-      const id = (m as any).__level as string | undefined;
-      if (id && this.unlocked(id) && !this.meta.levels[id]?.wins) m.scale.set(1 + Math.sin(this.time * 4) * 0.035);
-      if ((m as any).__boss) m.alpha = 0.75 + Math.sin(this.time * 2) * 0.25;
+    if (this.reclaimShown < target && still) { this.reclaimShown = Math.min(target, this.reclaimShown + dt * 4); this.updateHudValues(); if (Math.random() < 0.1) audio.play('coin', 0.5); }
+    // màn chưa thắng và vùng đang đánh thì nhịp nhẹ để gọi người chơi
+    for (const m of this.marks) {
+      if (m.level && this.unlocked(m.level) && !this.meta.levels[m.level]?.wins || (m.c as any).__here) m.c.scale.set(1 + Math.sin(this.time * 4) * 0.045);
+      if (m.boss && still && m.c.visible) m.c.alpha = 0.75 + Math.sin(this.time * 2) * 0.25;
     }
     this.overlay.update(dt);
   }
 }
+
+function wrap(o: Container) { const c = new Container(); c.addChild(o); return c; }
 
 /** % tái chiếm vùng: cộng theo sao của từng màn (rules.reclaim). */
 export function reclaimOf(m: Meta) {

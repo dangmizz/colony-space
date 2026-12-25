@@ -37,6 +37,8 @@ export interface TowerArt {
   aim: number;
   /** Bắn một phát; trả về điểm đầu nòng trong hệ toạ độ của root. at: đích so với root, sau `flight` giây thì trúng. */
   fire(at?: { x: number; y: number }, flight?: number): { x: number; y: number };
+  /** Đầu nòng, so với root (tháp chiếu tia liên tục). */
+  muzzle?(i?: number): { x: number; y: number };
   /** Dạng cấp 4 của Tháp Drone: số drone (kỹ năng có thể thêm). */
   setForm?(drones: number): void;
   /** Tháp Drone: con thứ `i` thả một quả vào `at`, trúng sau `flight` giây; quả cuối thì về. */

@@ -12,13 +12,21 @@ export interface MapInput {
   slots: { x: number; y: number }[]; slotAlt: ({ x: number; y: number } | null)[];
   turbine?: { x: number; y: number; cx: number; cy: number; radius: number };
 }
-export interface MapPlan { image: string; station: { x: number; y: number }; mast: { x: number; y: number }; sprout: { x: number; y: number }; water?: (x: number) => number; turbine?: boolean }
+export interface MapPlan { image: string; station: { x: number; y: number }; mast: { x: number; y: number }; sprout: { x: number; y: number }; water?: (x: number) => number; turbine?: boolean; k?: number; station2?: { x: number; y: number } }
 
 export const PLANS: Record<string, MapPlan> = {
   saltflat: { image: 'man_1.webp', station: { x: 754, y: 299 }, mast: { x: 690, y: 205 }, sprout: { x: 669, y: 368 } },
   canal: { image: 'man_2.webp', station: { x: 764, y: 158 }, mast: { x: 690, y: 88 }, sprout: { x: 669, y: 382 }, water: x => 329 - 0.52 * (x - 617) },
   turbine: { image: 'man_3.webp', station: { x: 752, y: 142 }, mast: { x: 706, y: 92 }, sprout: { x: 727, y: 383 }, turbine: true },
   factory: { image: 'man_4.webp', station: { x: 757, y: 160 }, mast: { x: 706, y: 118 }, sprout: { x: 700, y: 405 } },
+  slope: { image: 'man_5.webp', station: { x: 786, y: 206 }, mast: { x: 712, y: 200 }, sprout: { x: 20, y: 110 }, k: 0.8 },
+  forest: { image: 'man_6.webp', station: { x: 798, y: 268 }, mast: { x: 786, y: 196 }, sprout: { x: 770, y: 90 }, k: 0.8 },
+  acid: { image: 'man_7.webp', station: { x: 788, y: 182 }, mast: { x: 712, y: 165 }, sprout: { x: 770, y: 60 }, k: 0.8 },
+  basin: { image: 'man_8.webp', station: { x: 796, y: 130 }, mast: { x: 772, y: 190 }, sprout: { x: 770, y: 310 }, k: 0.8 },
+  sand: { image: 'man_9.webp', station: { x: 790, y: 130 }, mast: { x: 716, y: 205 }, sprout: { x: 20, y: 420 }, k: 0.8 },
+  night: { image: 'man_10.webp', station: { x: 790, y: 100 }, station2: { x: 790, y: 268 }, mast: { x: 768, y: 334 }, sprout: { x: 110, y: 30 }, k: 0.8 },
+  pass: { image: 'man_11.webp', station: { x: 778, y: 54 }, station2: { x: 800, y: 178 }, mast: { x: 712, y: 50 }, sprout: { x: 110, y: 430 }, k: 0.8 },
+  wreck: { image: 'man_12.webp', station: { x: 790, y: 178 }, mast: { x: 708, y: 66 }, sprout: { x: 60, y: 70 }, k: 0.8 },
 };
 
 /** Ảnh nền vẽ rộng hơn bản đồ chừng này điểm ở mỗi mép trái phải và trên dưới (khớp LE trong tools/anh/dung_anh.py). */
@@ -58,7 +66,12 @@ export class SpriteMap implements MapArt {
     const sh = fx.sprite('bong', false, s); sh.scale.set(2.5, 1.2); sh.position.set(0, 12); sh.alpha = 0.8;
     a.sprite('tram', false, s);
     this.stationLight = a.sprite('tram.den', true, s); this.stationLight.blendMode = 'add';
-    s.position.copyFrom(plan.station);
+    s.position.copyFrom(plan.station); s.scale.set(plan.k ?? 1);
+    if (plan.station2) {
+      const o2 = new Container(), sh2 = fx.sprite('bong', false, o2); sh2.scale.set(2.5, 1.2); sh2.position.set(0, 12); sh2.alpha = 0.8;
+      a.sprite('tram', false, o2); o2.position.copyFrom(plan.station2); o2.scale.set(plan.k ?? 1);
+      this.standing.push({ view: o2, y: plan.station2.y + 14 });
+    }
     this.mast.position.copyFrom(plan.mast);
     const ms = fx.sprite('bong', false, this.mast); ms.scale.set(0.36, 0.16); ms.alpha = 0.7;
     a.sprite('cot0', false, this.mast);

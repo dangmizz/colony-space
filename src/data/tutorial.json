@@ -1,33 +1,280 @@
 {
   "_note": "Hướng dẫn lồng trong trận. Mỗi mẹo hiện khi gặp điều kiện 'show', tắt khi gặp 'done'. point: chỗ mũi tên chỉ vào. Chỉ hiện lần đầu (lưu trong bản lưu).",
   "level1": [
-    { "id": "l1.build",   "show": "start",     "done": "build",    "point": "slot:3",  "text": "Chạm một bãi đáp trống để gọi tháp" },
-    { "id": "l1.confirm", "show": "ringOpen",  "done": "build",    "point": "ring",    "text": "Chọn Súng Máy, rồi chạm lần nữa để xác nhận" },
-    { "id": "l1.wave",    "show": "build",     "done": "callWave", "point": "wave",    "text": "Chạm nút cờ để gọi đợt đầu" },
-    { "id": "l1.hero",    "show": "waveEnd:1", "done": "heroMove", "point": "hero:0",  "text": "Kéo An tới chỗ địch đi qua", "drag": true },
-    { "id": "l1.barrack", "show": "waveEnd:2", "done": "build",    "point": "slot:4",  "text": "Chuột Máy chạy nhanh: Barrack ra chặn đường" },
-    { "id": "l1.drop",    "show": "waveEnd:3", "done": "drop",     "point": "drop",    "text": "Thả Dù: chạm nút rồi chạm lên đường" },
-    { "id": "l1.upgrade", "show": "waveEnd:4", "done": "upgrade",  "point": "tower",   "text": "Xe Ủi có giáp: chạm một tháp để nâng cấp" },
-    { "id": "l1.early",   "show": "waveEnd:5", "done": "callWave", "point": "wave",    "text": "Tự tin thì gọi đợt sớm: nhận thêm vàng" },
-    { "id": "l1.last",    "show": "waveEnd:6", "done": "callWave", "point": null,      "text": "Đợt cuối. Tự lực nhé." }
+    {
+      "id": "l1.build",
+      "show": "start",
+      "done": "build",
+      "point": "slot:3",
+      "text": "Chạm một bãi đáp trống để gọi tháp"
+    },
+    {
+      "id": "l1.confirm",
+      "show": "ringOpen",
+      "done": "build",
+      "point": "ring",
+      "text": "Chọn Súng Máy, rồi chạm lần nữa để xác nhận"
+    },
+    {
+      "id": "l1.wave",
+      "show": "build",
+      "done": "callWave",
+      "point": "wave",
+      "text": "Chạm nút cờ để gọi đợt đầu"
+    },
+    {
+      "id": "l1.hero",
+      "show": "waveEnd:1",
+      "done": "heroMove",
+      "point": "hero:0",
+      "text": "Kéo An tới chỗ địch đi qua",
+      "drag": true
+    },
+    {
+      "id": "l1.barrack",
+      "show": "waveEnd:2",
+      "done": "build",
+      "point": "slot:4",
+      "text": "Chuột Máy chạy nhanh: Barrack ra chặn đường"
+    },
+    {
+      "id": "l1.drop",
+      "show": "waveEnd:3",
+      "done": "drop",
+      "point": "drop",
+      "text": "Thả Dù: chạm nút rồi chạm lên đường"
+    },
+    {
+      "id": "l1.upgrade",
+      "show": "waveEnd:4",
+      "done": "upgrade",
+      "point": "tower",
+      "text": "Xe Ủi có giáp: chạm một tháp để nâng cấp"
+    },
+    {
+      "id": "l1.early",
+      "show": "waveEnd:5",
+      "done": "callWave",
+      "point": "wave",
+      "text": "Tự tin thì gọi đợt sớm: nhận thêm vàng"
+    },
+    {
+      "id": "l1.last",
+      "show": "waveEnd:6",
+      "done": "callWave",
+      "point": null,
+      "text": "Đợt cuối. Tự lực nhé."
+    }
   ],
   "level2": [
-    { "id": "l2.heroes",  "show": "start",     "done": "heroMove", "point": "portrait:1", "text": "Hai lối vào: chạm chân dung để chọn hero, rồi chạm đất" },
-    { "id": "l2.frost",   "show": "waveEnd:3", "done": "reaction", "point": null,         "text": "Xe Ủi tới: làm lạnh bằng Frozen rồi thả bom drone" }
+    {
+      "id": "l2.heroes",
+      "show": "start",
+      "done": "heroMove",
+      "point": "portrait:1",
+      "text": "Hai lối vào: chạm chân dung để chọn hero, rồi chạm đất"
+    },
+    {
+      "id": "l2.frost",
+      "show": "waveEnd:3",
+      "done": "reaction",
+      "point": null,
+      "text": "Xe Ủi tới: làm lạnh bằng Frozen rồi thả bom drone"
+    }
   ],
   "level3": [
-    { "id": "l3.fly",     "show": "start",     "done": "build",    "point": null,      "text": "Ruồi Quét bay qua đầu lính: cần tháp bắn được địch bay. Laser Gun bắn xa nhất" },
-    { "id": "l3.turbine", "show": "waveEnd:2", "done": "turbine",  "point": "turbine", "text": "Tuabin gãy còn quay được: địch tới gần thì chạm vào nó" },
-    { "id": "l3.crack",   "show": "waveEnd:4", "done": "reaction", "point": null,      "text": "Xe Ủi tới: làm lạnh bằng Frozen rồi bắn Laser Gun để nứt giáp" }
+    {
+      "id": "l3.fly",
+      "show": "start",
+      "done": "build",
+      "point": null,
+      "text": "Ruồi Quét bay qua đầu lính: cần tháp bắn được địch bay. Laser Gun bắn xa nhất"
+    },
+    {
+      "id": "l3.turbine",
+      "show": "waveEnd:2",
+      "done": "turbine",
+      "point": "turbine",
+      "text": "Tuabin gãy còn quay được: địch tới gần thì chạm vào nó"
+    },
+    {
+      "id": "l3.crack",
+      "show": "waveEnd:4",
+      "done": "reaction",
+      "point": null,
+      "text": "Xe Ủi tới: làm lạnh bằng Frozen rồi bắn Laser Gun để nứt giáp"
+    }
   ],
   "level4": [
-    { "id": "l4.weld",    "show": "waveEnd:2", "done": "callWave", "point": null,      "text": "Máy Hàn sửa đồng bọn đứng gần: hạ nó trước" },
-    { "id": "l4.level3",  "show": "waveEnd:3", "done": "upgrade",  "point": "tower",   "text": "Màn này nâng tháp tới cấp 4: chọn một trong hai dạng, rồi mua kỹ năng" },
-    { "id": "l4.jam",     "show": "reapStart", "done": "jam",      "point": "boss",    "text": "Lưỡi gặt sáng đỏ: chạm vào nó để làm kẹt!" }
+    {
+      "id": "l4.weld",
+      "show": "waveEnd:2",
+      "done": "callWave",
+      "point": null,
+      "text": "Máy Hàn sửa đồng bọn đứng gần: hạ nó trước"
+    },
+    {
+      "id": "l4.level3",
+      "show": "waveEnd:3",
+      "done": "upgrade",
+      "point": "tower",
+      "text": "Màn này nâng tháp tới cấp 4: chọn một trong hai dạng, rồi mua kỹ năng"
+    },
+    {
+      "id": "l4.jam",
+      "show": "reapStart",
+      "done": "jam",
+      "point": "boss",
+      "text": "Lưỡi gặt sáng đỏ: chạm vào nó để làm kẹt!"
+    }
   ],
   "cards": {
-    "reaction.shatter": { "title": "Phản Ứng: Vỡ Vụn", "text": "Địch đang lạnh trúng đạn nổ: thêm 30% sát thương, mảnh văng trúng địch quanh đó." },
-    "reaction.crack": { "title": "Phản Ứng: Nứt Giáp", "text": "Địch đang lạnh trúng laser: giáp còn một nửa trong 4 giây, nhưng băng tan." },
-    "barge": { "title": "Xà lan", "text": "Mỗi 3 đợt, xà lan chở ô tháp trôi sang đầu kia của kênh. Tháp trên xà lan đi theo." }
+    "reaction.shatter": {
+      "title": "Phản Ứng: Vỡ Vụn",
+      "text": "Địch đang lạnh trúng đạn nổ: thêm 30% sát thương, mảnh văng trúng địch quanh đó."
+    },
+    "reaction.crack": {
+      "title": "Phản Ứng: Nứt Giáp",
+      "text": "Địch đang lạnh trúng laser: giáp còn một nửa trong 4 giây, nhưng băng tan."
+    },
+    "barge": {
+      "title": "Xà lan",
+      "text": "Mỗi 3 đợt, xà lan chở ô tháp trôi sang đầu kia của kênh. Tháp trên xà lan đi theo."
+    },
+    "reaction.conduct": {
+      "title": "Phản Ứng: Dẫn Sét",
+      "text": "Địch đang lạnh trúng điện: sét nhảy thêm 2 con đứng gần."
+    },
+    "reaction.overload": {
+      "title": "Phản Ứng: Quá Tải",
+      "text": "Điện phá vỡ khiên: khiên nổ, gây sát thương cho mọi địch đứng gần."
+    },
+    "sand": {
+      "title": "Cát dời lối",
+      "text": "Mỗi 3 đợt, bão cát lấp một lối và mở lối kia. Đoạn cuối đường thì lối nào cũng đi qua."
+    },
+    "spore": {
+      "title": "Bào tử phủ ô",
+      "text": "Tháp bị phủ thì ngừng bắn. Chạm vào đám bào tử để dọn ngay."
+    }
+  },
+  "level5": [
+    {
+      "id": "l5.slope",
+      "show": "start",
+      "done": "build",
+      "point": null,
+      "text": "Địch leo dốc thì chậm, xuống dốc thì nhanh. Đặt tháp ở đoạn leo"
+    },
+    {
+      "id": "l5.conduct",
+      "show": "waveEnd:3",
+      "done": "reaction",
+      "point": null,
+      "text": "Làm lạnh bằng Frozen rồi đánh điện bằng Tesla: sét nhảy thêm hai con"
+    }
+  ],
+  "level6": [
+    {
+      "id": "l6.fog",
+      "show": "start",
+      "done": "build",
+      "point": null,
+      "text": "Địch trong sương thì tháp không thấy. Cho lính hoặc hero đứng trong đó để soi"
+    }
+  ],
+  "level7": [
+    {
+      "id": "l7.gate",
+      "show": "start",
+      "done": "gate",
+      "point": "gate",
+      "text": "Chạm một cổng để đóng: địch dồn sang hai lối còn lại"
+    }
+  ],
+  "level8": [
+    {
+      "id": "l8.fork",
+      "show": "start",
+      "done": "build",
+      "point": null,
+      "text": "Đường tách rồi nhập: đoạn cuối con nào cũng phải qua"
+    },
+    {
+      "id": "l8.clean",
+      "show": "spore",
+      "done": "clean",
+      "point": null,
+      "text": "Bào tử phủ ô, tháp ngừng bắn: chạm vào để dọn!"
+    }
+  ],
+  "level9": [
+    {
+      "id": "l9.sand",
+      "show": "start",
+      "done": "build",
+      "point": null,
+      "text": "Cứ 3 đợt cát lấp một lối. Xây ở đoạn hai lối gặp nhau"
+    },
+    {
+      "id": "l9.shield",
+      "show": "waveEnd:2",
+      "done": "reaction",
+      "point": null,
+      "text": "Địch có khiên xanh: đánh điện, khiên vỡ là nổ lan"
+    }
+  ],
+  "level10": [
+    {
+      "id": "l10.lamp",
+      "show": "start",
+      "done": "lamp",
+      "point": "lamp",
+      "text": "Ban đêm tháp nhìn gần. Chạm máy phát để bật đèn"
+    },
+    {
+      "id": "l10.two",
+      "show": "waveEnd:1",
+      "done": "build",
+      "point": null,
+      "text": "Hai lối ra: để lọt lối nào cũng mất mạng"
+    }
+  ],
+  "level11": [
+    {
+      "id": "l11.wind",
+      "show": "start",
+      "done": "build",
+      "point": null,
+      "text": "Gió đổi chiều mỗi 2 đợt: đẩy địch bay nhanh hơn, và thổi lệch bom"
+    }
+  ],
+  "level12": [
+    {
+      "id": "l12.crane",
+      "show": "start",
+      "done": "crane",
+      "point": "crane",
+      "text": "Chạm cần cẩu để đổi lối, kéo địch về phía tháp của mình"
+    },
+    {
+      "id": "l12.husk",
+      "show": "husk",
+      "done": "callWave",
+      "point": null,
+      "text": "Cua chui ra khỏi vỏ: dồn hết vào nó trong 7 giây!"
+    }
+  ],
+  "lose": {
+    "maygat": "Mẹo: lưỡi gặt sáng đỏ thì chạm vào nó, Máy Gặt đứng im 4 giây rưỡi. Dồn Laser Gun và Phản Ứng vào lúc đó.",
+    "menam": "Mẹo: Mẹ Nấm đang lạnh thì không hồi được máu. Đặt Frozen ở đoạn cuối, và chạm dọn bào tử ngay.",
+    "cuaxac": "Mẹo: giữ tuyệt chiêu cho lúc Cua chui ra khỏi vỏ. Laser xuyên được vỏ tàu.",
+    "level5": "Mẹo: tháp ở đoạn leo dốc bắn được lâu gần gấp đôi.",
+    "level6": "Mẹo: để Barrack hoặc hero đứng trong sương, tháp sẽ thấy địch quanh đó.",
+    "level7": "Mẹo: đóng cổng xa tháp nhất, dồn địch về lối đã xây dày.",
+    "level9": "Mẹo: khiên chặn laser một nửa. Có Tesla hay Shockwave Gun thì khiên vỡ nhanh gấp đôi.",
+    "level10": "Mẹo: bật đèn chỗ có nhiều tháp trước, 60 vàng rẻ hơn một tháp mới.",
+    "level11": "Mẹo: hai lối ra ở xa nhau. Chặn ở đoạn đường chung trước khi nó tách.",
+    "level12": "Mẹo: đổi lối bằng cẩu khi địch chưa tới ngã rẽ, chúng phải đi vòng xa hơn."
   }
 }

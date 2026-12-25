@@ -8,10 +8,11 @@ import type { ActorArt, FxArt, MapArt, TowerArt } from './types';
 import { drawIcon, IconId, portraitFrame } from './icons';
 import { P } from './palette';
 import { Atlas, atlas, loadAtlas, loadTexture } from './sprite/atlas';
-import { SpriteFrozen, SpriteLaserGun, SpriteMachineGun } from './sprite/tower';
+import { SpriteFrozen, SpriteLaserBeam, SpriteLaserGun, SpriteMachineGun, SpriteShockwave, SpriteTesla } from './sprite/tower';
 import { SpriteBarrack, SpriteDroneTower } from './sprite/pads';
 import { SpriteBoGi } from './sprite/bogi';
-import { SpriteChuotMay, SpriteMayGat, SpriteMayHan, SpriteRuoiQuet, SpriteSauMuoi, SpriteXeUi } from './sprite/robots';
+import { SpriteFrames } from './sprite/frames';
+import { SpriteBeast, SpriteChuotMay, SpriteCuaXac, SpriteMayGat, SpriteMayHan, SpriteRuoiQuet, SpriteSauMuoi, SpriteXeUi } from './sprite/robots';
 import { SpriteTrooper } from './sprite/trooper';
 import { MapInput, PLANS, SpriteMap } from './sprite/maps';
 import { RobotBreakFx } from './sprite/fx';
@@ -22,12 +23,18 @@ const TOWERS: Record<string, (level: number, form?: string) => TowerArt> = {
   barrack: (l, f) => new SpriteBarrack(l, f),
   frozen: (l, f) => new SpriteFrozen(l, f),
   lasergun: (l, f) => new SpriteLaserGun(l, f),
+  laserbeam: (l, f) => new SpriteLaserBeam(l, f),
+  shockwave: (l, f) => new SpriteShockwave(l, f),
+  tesla: (l, f) => new SpriteTesla(l, f),
 };
 
 const ACTORS: Record<string, () => ActorArt> = {
   'hero.an': () => new SpriteTrooper('an'),
   'hero.vy': () => new SpriteTrooper('vy'),
   'hero.bao': () => new SpriteTrooper('bao'),
+  'hero.han': () => new SpriteTrooper('han'),
+  'hero.loi': () => new SpriteFrames('loi'),
+  'hero.ven': () => new SpriteFrames('ven'),
   soldier: () => new SpriteTrooper('linh'),
   para: () => new SpriteTrooper('linh'),
   'enemy.bogi': () => new SpriteBoGi(),
@@ -37,10 +44,22 @@ const ACTORS: Record<string, () => ActorArt> = {
   'enemy.saumuoi': () => new SpriteSauMuoi(),
   'enemy.mayhan': () => new SpriteMayHan(),
   'enemy.maygat': () => new SpriteMayGat(),
+  'enemy.baotu': () => new SpriteBeast('dich_nam', 'baotu', 22, 'nhun'),
+  'enemy.namno': () => new SpriteBeast('dich_nam', 'namno', 40, 'lach'),
+  'enemy.doiquang': () => new SpriteBeast('dich_nam', 'doiquang', 28, 'bay'),
+  'enemy.khigai': () => new SpriteBeast('dich_nam', 'khigai', 46, 'nhun'),
+  'enemy.rebo': () => new SpriteBeast('dich_nam', 'rebo', 56, 'truon'),
+  'enemy.robotkhien': () => new SpriteBeast('dich_cat', 'robotkhien', 42, 'lach', 0),
+  'enemy.cuathep': () => new SpriteBeast('dich_cat', 'cuathep', 52, 'cua', 0),
+  'enemy.rancat': () => new SpriteBeast('dich_cat', 'rancat', 44, 'truon', 0),
+  'enemy.dronekhien': () => new SpriteBeast('dich_cat', 'dronekhien', 28, 'bay', 0),
+  'enemy.cotkhien': () => new SpriteBeast('dich_cat', 'cotkhien', 50, 'xich', 0),
+  'enemy.menam': () => new SpriteBeast('menam', 'menam', 118, 'nang'),
+  'enemy.cuaxac': () => new SpriteCuaXac(),
 };
 
 /** Mảnh vỏ khi nổ: bảng ảnh và cỡ. */
-export const BREAK: Record<string, { sheet: string; size: number; lift?: number; bio?: boolean }> = {
+export const BREAK: Record<string, { sheet: string; pre?: string; size: number; lift?: number; bio?: boolean }> = {
   'enemy.bogi': { sheet: 'bogi', size: 1 },
   'enemy.chuotmay': { sheet: 'chuotmay', size: 0.85 },
   'enemy.xeui': { sheet: 'xeui', size: 1.5 },
@@ -48,10 +67,22 @@ export const BREAK: Record<string, { sheet: string; size: number; lift?: number;
   'enemy.saumuoi': { sheet: 'saumuoi', size: 0.9, bio: true },
   'enemy.mayhan': { sheet: 'mayhan', size: 1.3 },
   'enemy.maygat': { sheet: 'maygat', size: 3 },
+  'enemy.baotu': { sheet: 'dich_nam', pre: 'baotu', size: 0.6, bio: true },
+  'enemy.namno': { sheet: 'dich_nam', pre: 'namno', size: 1.2, bio: true },
+  'enemy.doiquang': { sheet: 'dich_nam', pre: 'doiquang', size: 0.8, lift: 30, bio: true },
+  'enemy.khigai': { sheet: 'dich_nam', pre: 'khigai', size: 1.3, bio: true },
+  'enemy.rebo': { sheet: 'dich_nam', pre: 'rebo', size: 1.5, bio: true },
+  'enemy.robotkhien': { sheet: 'dich_cat', pre: 'robotkhien', size: 1.3 },
+  'enemy.cuathep': { sheet: 'dich_cat', pre: 'cuathep', size: 1.4 },
+  'enemy.rancat': { sheet: 'dich_cat', pre: 'rancat', size: 1.1 },
+  'enemy.dronekhien': { sheet: 'dich_cat', pre: 'dronekhien', size: 0.8, lift: 30 },
+  'enemy.cotkhien': { sheet: 'dich_cat', pre: 'cotkhien', size: 1.4 },
+  'enemy.menam': { sheet: 'menam', pre: 'menam', size: 3, bio: true },
+  'enemy.cuaxac': { sheet: 'cuaxac', pre: 'cuaxac', size: 3.4 },
 };
 
-const ATLASES = ['sungmay', 'frozen', 'drone', 'barrack', 'bogi', 'chuotmay', 'xeui', 'nguoi', 'chandung', 'tram', 'fx', 'fx2', 'fx3', 'ui', 'laser', 'ruoiquet', 'saumuoi', 'mayhan', 'maygat', 'tuabin'];
-const PICTURES = ['man_1.webp', 'man_2.webp', 'man_3.webp', 'man_4.webp', 'momay.webp', 'bandovung.webp', 'truyen0.webp', 'truyen1.webp', 'truyen2.webp', 'truyen3.webp'];
+const ATLASES = ['sungmay', 'frozen', 'drone', 'barrack', 'bogi', 'chuotmay', 'xeui', 'nguoi', 'chandung', 'tram', 'fx', 'fx2', 'fx3', 'ui', 'laser', 'ruoiquet', 'saumuoi', 'mayhan', 'maygat', 'tuabin', 'laserbeam', 'shockwave', 'tesla', 'dich_nam', 'dich_cat', 'menam', 'cuaxac', 'khung', 'vatthe', 'fx4'];
+const PICTURES = ['man_1.webp', 'man_2.webp', 'man_3.webp', 'man_4.webp', 'man_5.webp', 'man_6.webp', 'man_7.webp', 'man_8.webp', 'man_9.webp', 'man_10.webp', 'man_11.webp', 'man_12.webp', 'momay.webp', 'vietnam.webp', 'truyen0.webp', 'truyen1.webp', 'truyen2.webp', 'truyen3.webp'];
 const pictures = new Map<string, Texture>();
 
 export type UnitSpec = { height: number; hpBarY: number; hitRadius?: number; center?: number; attack?: { duration: number; impact: number }; fallSeconds?: number };
@@ -69,7 +100,7 @@ export const Art = {
   picture(name: string): Sprite { return new Sprite(pictures.get(`${name}.webp`) ?? Texture.WHITE); },
   tower(type: string, level: number, form = ''): TowerArt { return TOWERS[type]?.(level, form) ?? placeholderTower(type); },
   actor(id: string): ActorArt { return ACTORS[id]?.() ?? placeholderActor(id); },
-  death(id: string): FxArt { const b = BREAK[id] ?? BREAK['enemy.bogi']; return new RobotBreakFx(b.sheet, b.size); },
+  death(id: string): FxArt { const b = BREAK[id] ?? BREAK['enemy.bogi']; return new RobotBreakFx(b.sheet, b.size, b.pre, b.bio); },
   map(name: string, o: MapInput): MapArt { const p = PLANS[name] ?? PLANS.saltflat; return new SpriteMap(o, p, pictures.get(p.image) ?? Texture.WHITE); },
   icon(id: IconId, size = spec.icons.base, tint?: number): Container { const c = drawIcon(id, tint); c.scale.set(size / spec.icons.base); return c; },
   /** Hình tháp đứng yên cao đúng `size`, gốc ở giữa, làm biểu tượng nút xây. */

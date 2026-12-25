@@ -17,10 +17,12 @@ abstract class Robot implements ActorArt {
   protected sides: Record<'F' | 'B', Side>;
   protected cur: 'F' | 'B' = 'F';
   protected t = Math.random() * 6;
+  protected pre = '';
   protected hitT = 0; protected atkT = 0;
   private lx = NaN; private ly = NaN; private dir = 0;
 
-  constructor(protected sheet: string, shadowW: number, private halfEye = false) {
+  constructor(protected sheet: string, shadowW: number, private halfEye = false, pre = '') {
+    this.pre = pre;
     const sh = atlas('fx').sprite('bong', false, this.root); sh.scale.set(shadowW / 42, shadowW / 42 * 0.46); sh.alpha = 0.75;
     this.root.addChild(this.flip);
     this.sides = { F: this.make('F'), B: this.make('B') };
@@ -28,13 +30,13 @@ abstract class Robot implements ActorArt {
   }
   private make(h: 'F' | 'B'): Side {
     const a = atlas(this.sheet), box = new Container(), body = new Container(), legs: Side['legs'] = [], tinted: Sprite[] = [];
-    const joints = (a.meta[h] as any[]).filter(j => j.n) as { n: string; x: number; y: number }[];
+    const joints = ((a.meta[h] ?? []) as any[]).filter(j => j.n) as { n: string; x: number; y: number }[];
     const leg = (j: { n: string; x: number; y: number }, i: number) => { const s = a.sprite(`${h}.${j.n}`, false, box); s.position.set(j.x, j.y); legs.push({ s, x: j.x, y: j.y, ph: i * Math.PI * 0.8 }); tinted.push(s); };
     joints.filter(j => j.n.startsWith('xa')).forEach((j, i) => leg(j, i + 1));
     box.addChild(body);
-    tinted.push(a.sprite(`${h}.than`, false, body));
-    const white = a.sprite(`${h}.than`, false, body); white.blendMode = 'add'; white.visible = false;
-    const eye = a.sprite(`${h}.than.den`, this.halfEye, body); eye.blendMode = 'add';
+    tinted.push(a.sprite(`${this.pre}${h}.than`, false, body));
+    const white = a.sprite(`${this.pre}${h}.than`, false, body); white.blendMode = 'add'; white.visible = false;
+    const eye = a.sprite(`${this.pre}${h}.than.den`, this.halfEye, body); eye.blendMode = 'add';
     joints.filter(j => j.n.startsWith('gan')).forEach((j, i) => leg(j, i));
     this.flip.addChild(box);
     return { box, body, eye, white, tinted, legs };
@@ -86,6 +88,45 @@ export class SpriteXeUi extends Robot {
       smoke(this.bits, x * this.flipX, y, { size: 5, spread: 1, up: 22 });
     }
     this.bits.update(dt);
+  }
+}
+
+/** Cách đi của địch ảnh trọn: lạch bạch, nhún, bay, trườn, lăn xích, bò ngang. */
+type Gait = 'lach' | 'nhun' | 'bay' | 'truon' | 'xich' | 'cua' | 'nang';
+export class SpriteBeast extends Robot {
+  protected bits = new Bits(); protected leapT = 0; private cd = 0;
+  constructor(sheet: string, private id: string, shadowW: number, private gait: Gait, private glow = 0xc8ff4a) { super(sheet, shadowW, true, `${id}.`); this.root.addChild(this.bits.normal, this.bits.add); }
+  leap() { this.leapT = 0.45; }
+  protected animate(s: Side, dt: number) {
+    const w = this.moving ? 1 : 0.25, t = this.t, b = s.body, lunge = Math.sin(this.atkT / 0.3 * Math.PI) * 6;
+    b.scale.set(1); b.rotation = 0; let x = lunge, y = 0;
+    if (this.gait === 'lach') { const p = t * 9; y = -Math.abs(Math.sin(p)) * 2.4 * w; b.rotation = Math.sin(p) * 0.09 * w; b.scale.set(1 - 0.03 * Math.cos(p * 2) * w, 1 + 0.04 * Math.cos(p * 2) * w); }
+    else if (this.gait === 'nhun') { const p = t * 11, u = Math.abs(Math.sin(p)); y = -u * 3.4 * w; b.scale.set(1 + 0.07 * (1 - u) * w, 1 - 0.09 * (1 - u) * w); b.rotation = Math.sin(p * 2) * 0.035 * w; }
+    else if (this.gait === 'bay') { const f = Math.sin(t * (this.id === 'doiquang' ? 17 : 4)); y = -32 + Math.sin(t * 3.2) * 2.4; if (this.id === 'doiquang') { b.scale.set(1 - 0.16 * Math.max(0, f), 1 + 0.22 * f); y -= f * 2; } else b.rotation = Math.sin(t * 2.6) * 0.07; }
+    else if (this.gait === 'truon') { const u = Math.sin(t * 7); b.scale.set(1 + 0.08 * u * w, 1 - 0.07 * u * w); b.rotation = Math.sin(t * 7 + 1.2) * 0.05 * w; }
+    else if (this.gait === 'xich') { y = Math.sin(t * 34) * 0.3 * w; b.rotation = Math.sin(t * 6) * 0.01 * w; }
+    else if (this.gait === 'cua') { const p = t * 12; y = -Math.abs(Math.sin(p)) * 1.2 * w; b.rotation = Math.sin(p) * 0.045 * w; x += Math.sin(p * 0.5) * 1.2 * w; }
+    else { const p = t * 2.6; y = -Math.abs(Math.sin(p)) * 1.6 * w; b.rotation = Math.sin(p) * 0.022 * w; b.scale.set(1 + 0.012 * Math.sin(t * 2), 1 - 0.016 * Math.sin(t * 2)); }
+    if (this.leapT > 0) { this.leapT -= dt; y -= Math.sin(Math.max(0, this.leapT) / 0.45 * Math.PI) * 34; }
+    b.position.set(x, y);
+    this.cd -= dt;
+    if (this.cd <= 0 && dt > 0 && this.glow && this.gait !== 'xich') { this.cd = 0.5 + Math.random() * 0.8; if (this.glow === 0xc8ff4a) this.bits.put('fx', 'quang', (Math.random() - 0.5) * 24, y - 10 - Math.random() * 14, true, { life: 0.9, vy: -10, from: 0.05, to: 0.02, tint: this.glow, alpha: 0.7 }); }
+    this.bits.update(dt);
+  }
+}
+/** Cua Xác Tàu: K = chui ra khỏi vỏ, vỏ tàu nằm lại sau lưng. */
+export class SpriteCuaXac extends SpriteBeast {
+  private k: Sprite; private vo: Sprite; private open = 0;
+  constructor() {
+    super('cuaxac', 'cuaxac', 118, 'nang', 0);
+    const a = atlas('cuaxac'); this.k = a.sprite('cuaxac.K.than', false, this.flip); this.vo = new Sprite(); a.set(this.vo, 'cuaxac.V.than'); this.flip.addChildAt(this.vo, 0);
+    this.k.visible = this.vo.visible = false;
+  }
+  setBoss(_wind: number, open: boolean) { this.open = open ? 1 : 0; }
+  protected animate(s: Side, dt: number) {
+    super.animate(s, dt);
+    const on = this.open > 0; s.body.visible = !on; this.k.visible = this.vo.visible = on;
+    if (on) { this.vo.position.set(-34, -6); this.k.position.set(16, Math.sin(this.t * 13) * 0.8); this.k.tint = this.hitT > 0 ? 0xffd0a0 : 0xffffff; if (Math.random() < dt * 6) smoke(this.bits, 16 * this.flipX, -44, { size: 8, spread: 8, up: 22 }); }
   }
 }
 

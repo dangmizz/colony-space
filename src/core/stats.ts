@@ -3,7 +3,7 @@
 import type { Ctx, DamageGroup } from './data';
 
 export interface TowerStats {
-  group: DamageGroup; shot?: 'hitscan' | 'shell' | 'shard' | 'beam' | 'cone' | 'aura';
+  group: DamageGroup; shot?: 'hitscan' | 'shell' | 'shard' | 'beam' | 'cone' | 'aura' | 'ray' | 'net' | 'wave' | 'chain';
   damage: number; interval: number; range: number; air: boolean;
   splash: number; flight: number; slowPct: number; slowSeconds: number;
   bounces: number; factors: number[];
@@ -11,6 +11,9 @@ export interface TowerStats {
   /** Gatling: bắn liền tay thì nhanh thêm tới chừng này. */
   spin: number; pierceArmor: number; airMult: number; preferAir: boolean; shrapnel: number;
   focus: number; fireDps: number; second: number; execute: number; pierceLine: number; burnDps: number;
+  ramp: number; rampSeconds: number; keepHeat: number; netDps: number; nets: number;
+  push: number; after: number; tremor: number; mute: number; drain: number; hitStun: number;
+  jumps: number; storm: number; stunLead: number; charge: number; chargeDmg: number;
   freeze: number; brittle: number; droneCount: number; bombCount: number;
 }
 const cache = new WeakMap<Ctx, Map<string, TowerStats>>();
@@ -42,6 +45,9 @@ export function towerStats(ctx: Ctx, t: { type: string; level: number; form?: st
     respawn: (def.respawnSeconds ?? 10) - n('respawnCut'), engage: 1 + n('taunt'), blockAir: !!q.blockAir, stun: n('stun'),
     spin: n('spin'), pierceArmor: n('pierceArmor'), airMult: q.airMult ?? 1, preferAir: !!q.preferAir, shrapnel: n('shrapnel'),
     focus: n('focus'), fireDps: n('fireDps'), second: n('second'), execute: n('execute'), pierceLine: n('pierceLine'), burnDps: n('burnDps'),
+    ramp: (q.ramp ?? 0) + (form?.set.ramp === undefined ? def.ramp ?? 0 : 0), rampSeconds: q.rampSeconds ?? def.rampSeconds ?? 3, keepHeat: n('keepHeat'), netDps: n('netDps') * (1 + M.towerDamage), nets: n('nets'),
+    push: n('push'), after: n('after'), tremor: n('tremor'), mute: n('mute'), drain: n('drain'), hitStun: def.stunSeconds ?? 0,
+    jumps: q.jumps ?? def.jumps ?? 0, storm: n('storm'), stunLead: n('stunLead'), charge: n('charge'), chargeDmg: n('chargeDmg'),
     freeze: n('freeze'), brittle: n('brittle'), droneCount: drones, bombCount: bombs,
   };
   m.set(key, st);

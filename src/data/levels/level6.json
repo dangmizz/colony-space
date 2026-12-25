@@ -1,0 +1,129 @@
+{
+ "world": {
+  "width": 800,
+  "height": 450
+ },
+ "roadWidth": 44,
+ "slotOffset": 58,
+ "lives": 20,
+ "dropFromWave": 1,
+ "id": "level6",
+ "name": "Rừng Phát Sáng",
+ "chapter": 2,
+ "ults": true,
+ "map": "forest",
+ "paths": [
+  {
+   "points": [
+    [-110, 215],
+    [190, 368.0],
+    [470, 225.2],
+    [300, 138.5],
+    [420, 77.3],
+    [816, 279.3]
+   ]
+  },
+  {
+   "points": [
+    [-110, 72],
+    [330.2, 296.5],
+    [470, 225.2],
+    [300, 138.5],
+    [420, 77.3],
+    [816, 279.3]
+   ]
+  }
+ ],
+ "cornerRadius": 34,
+ "slots": [
+  { "x": 322, "y": 218, "lock": 120 },
+  { "x": 436, "y": 154 },
+  { "x": 184, "y": 282, "lock": 90 },
+  { "x": 748, "y": 298 },
+  { "x": 58, "y": 102 },
+  { "x": 688, "y": 146 },
+  { "x": 374, "y": 340 },
+  { "x": 262, "y": 86 },
+  { "x": 544, "y": 266 },
+  { "x": 40, "y": 214 }
+ ],
+ "heroes": [
+  { "id": "an", "x": 448, "y": 236 },
+  { "id": "vy", "x": 376, "y": 100 }
+ ],
+ "towers": [
+  "machinegun",
+  "barrack",
+  "drone",
+  "frozen",
+  "lasergun",
+  "tesla"
+ ],
+ "maxTowerLevel": 4,
+ "gold": 460,
+ "waveBonus": 34,
+ "reactions": [
+  "shatter",
+  "crack",
+  "conduct"
+ ],
+ "fog": {
+  "light": 112,
+  "clouds": [
+   { "x": 250, "y": 330, "r": 84 },
+   { "x": 385, "y": 185, "r": 80 },
+   { "x": 600, "y": 168, "r": 78 }
+  ]
+ },
+ "waves": [
+  [
+   { "enemy": "baotu", "count": 10 },
+   { "enemy": "baotu", "count": 8, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "chuotmay", "count": 10, "path": 1 },
+   { "enemy": "saumuoi", "count": 4, "delay": 3 }
+  ],
+  [
+   { "enemy": "namno", "count": 3 },
+   { "enemy": "doiquang", "count": 6, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "rebo", "count": 1 },
+   { "enemy": "bogi", "count": 12, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "khigai", "count": 3, "path": 1 },
+   { "enemy": "baotu", "count": 14, "delay": 4 }
+  ],
+  [
+   { "enemy": "doiquang", "count": 8 },
+   { "enemy": "saumuoi", "count": 7, "path": 1, "delay": 4 }
+  ],
+  [
+   { "enemy": "namno", "count": 5 },
+   { "enemy": "mayhan", "count": 2, "delay": 3 },
+   { "enemy": "chuotmay", "count": 12, "path": 1, "delay": 5 }
+  ],
+  [
+   { "enemy": "rebo", "count": 2 },
+   { "enemy": "khigai", "count": 4, "path": 1, "delay": 4 }
+  ],
+  [
+   { "enemy": "doiquang", "count": 10, "path": 1 },
+   { "enemy": "namno", "count": 6, "delay": 3 },
+   { "enemy": "baotu", "count": 18, "delay": 8 }
+  ],
+  [
+   { "enemy": "khigai", "count": 6 },
+   { "enemy": "saumuoi", "count": 9, "path": 1, "delay": 3 },
+   { "enemy": "mayhan", "count": 3, "path": 1, "delay": 5 }
+  ],
+  [
+   { "enemy": "rebo", "count": 3 },
+   { "enemy": "khigai", "count": 4, "path": 1, "delay": 3 },
+   { "enemy": "doiquang", "count": 11, "path": 1, "delay": 8 },
+   { "enemy": "namno", "count": 5, "delay": 13 }
+  ]
+ ]
+}

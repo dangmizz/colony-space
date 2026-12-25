@@ -1,0 +1,152 @@
+{
+ "world": {
+  "width": 800,
+  "height": 450
+ },
+ "roadWidth": 44,
+ "slotOffset": 58,
+ "lives": 20,
+ "dropFromWave": 1,
+ "id": "level7",
+ "name": "Hồ Axit",
+ "chapter": 2,
+ "ults": true,
+ "map": "acid",
+ "paths": [
+  {
+   "points": [
+    [-110, 143.7],
+    [70, 235.5],
+    [330, 102.9],
+    [639.8, 260.9],
+    [816, 171]
+   ]
+  },
+  {
+   "points": [
+    [-110, 143.7],
+    [178, 290.6],
+    [329, 213.6],
+    [530.7, 316.5],
+    [816, 171]
+   ]
+  },
+  {
+   "points": [
+    [-110, 143.7],
+    [379.8, 393.5],
+    [816, 171]
+   ]
+  }
+ ],
+ "cornerRadius": 34,
+ "slots": [
+  { "x": 214, "y": 218 },
+  { "x": 502, "y": 246, "lock": 100 },
+  { "x": 340, "y": 306 },
+  { "x": 310, "y": 174, "lock": 110 },
+  { "x": 760, "y": 122 },
+  { "x": 754, "y": 282 },
+  { "x": 532, "y": 390 },
+  { "x": 40, "y": 298 },
+  { "x": 502, "y": 114 },
+  { "x": 40, "y": 142 },
+  { "x": 658, "y": 198 }
+ ],
+ "heroes": [
+  { "id": "an", "x": 329, "y": 223 },
+  { "id": "vy", "x": 560, "y": 280 }
+ ],
+ "joined": [
+  "loi"
+ ],
+ "towers": [
+  "machinegun",
+  "barrack",
+  "drone",
+  "frozen",
+  "lasergun",
+  "tesla",
+  "shockwave"
+ ],
+ "maxTowerLevel": 4,
+ "gold": 480,
+ "waveBonus": 36,
+ "reactions": [
+  "shatter",
+  "crack",
+  "conduct"
+ ],
+ "gates": {
+  "every": 3,
+  "at": [
+   { "x": 140, "y": 200 },
+   { "x": 228, "y": 275 },
+   { "x": 250, "y": 327 }
+  ]
+ },
+ "waves": [
+  [
+   { "enemy": "baotu", "count": 7, "path": 0 },
+   { "enemy": "baotu", "count": 7, "path": 1, "delay": 2 },
+   { "enemy": "baotu", "count": 7, "path": 2, "delay": 4 }
+  ],
+  [
+   { "enemy": "saumuoi", "count": 3, "path": 0 },
+   { "enemy": "chuotmay", "count": 8, "path": 2, "delay": 3 }
+  ],
+  [
+   { "enemy": "ruoiquet", "count": 7, "path": 1 },
+   { "enemy": "namno", "count": 2, "path": 2, "delay": 3 },
+   { "enemy": "bogi", "count": 7, "path": 0, "delay": 4 }
+  ],
+  [
+   { "enemy": "khigai", "count": 2, "path": 0 },
+   { "enemy": "khigai", "count": 2, "path": 1, "delay": 4 },
+   { "enemy": "baotu", "count": 10, "path": 2, "delay": 3 }
+  ],
+  [
+   { "enemy": "rebo", "count": 1, "path": 1 },
+   { "enemy": "doiquang", "count": 5, "path": 0, "delay": 3 },
+   { "enemy": "saumuoi", "count": 4, "path": 2, "delay": 5 }
+  ],
+  [
+   { "enemy": "xeui", "count": 3, "path": 0 },
+   { "enemy": "xeui", "count": 3, "path": 2, "delay": 2 },
+   { "enemy": "mayhan", "count": 2, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "namno", "count": 3, "path": 0 },
+   { "enemy": "namno", "count": 3, "path": 1, "delay": 3 },
+   { "enemy": "chuotmay", "count": 12, "path": 2, "delay": 5 }
+  ],
+  [
+   { "enemy": "doiquang", "count": 7, "path": 0 },
+   { "enemy": "doiquang", "count": 7, "path": 2, "delay": 4 },
+   { "enemy": "khigai", "count": 3, "path": 1, "delay": 5 }
+  ],
+  [
+   { "enemy": "rebo", "count": 2, "path": 0 },
+   { "enemy": "rebo", "count": 1, "path": 2, "delay": 4 },
+   { "enemy": "saumuoi", "count": 7, "path": 1, "delay": 5 }
+  ],
+  [
+   { "enemy": "khigai", "count": 4, "path": 2 },
+   { "enemy": "mayhan", "count": 2, "path": 2, "delay": 2 },
+   { "enemy": "baotu", "count": 20, "path": 1, "delay": 4 },
+   { "enemy": "namno", "count": 3, "path": 0, "delay": 7 }
+  ],
+  [
+   { "enemy": "rebo", "count": 2, "path": 1 },
+   { "enemy": "khigai", "count": 4, "path": 0, "delay": 4 },
+   { "enemy": "doiquang", "count": 12, "path": 2, "delay": 6 }
+  ],
+  [
+   { "enemy": "rebo", "count": 2, "path": 0 },
+   { "enemy": "rebo", "count": 2, "path": 2, "delay": 3 },
+   { "enemy": "khigai", "count": 4, "path": 1, "delay": 5 },
+   { "enemy": "namno", "count": 5, "path": 1, "delay": 10 },
+   { "enemy": "chuotmay", "count": 13, "path": 0, "delay": 12 }
+  ]
+ ]
+}

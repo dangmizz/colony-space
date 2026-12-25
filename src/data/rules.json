@@ -3,33 +3,169 @@
   "tickRate": 30,
   "groundSquash": 0.7,
   "sellRefund": 0.7,
-  "upgradeCostMult": [1.4, 2, 2.8],
-  "levelDamageMult": [1, 2.1, 4.2, 8],
-  "levelSoldierHpMult": [1, 1.5, 2.2, 3],
+  "upgradeCostMult": [
+    1.4,
+    2,
+    2.8
+  ],
+  "levelDamageMult": [
+    1,
+    2.1,
+    4.2,
+    8
+  ],
+  "levelSoldierHpMult": [
+    1,
+    1.5,
+    2.2,
+    3
+  ],
   "buildDropSeconds": 0.45,
   "nextWaveDelay": 20,
   "earlyCallGoldPerSecond": 1,
-  "difficulty": [{ "name": "Tân Binh", "hp": 0.8 }, { "name": "Lính Dù", "hp": 1 }, { "name": "Cựu Binh", "hp": 1.2 }, { "name": "Huyền Thoại", "hp": 1.4 }],
-  "skillCostMult": [1.5, 2, 2.5],
+  "difficulty": [
+    {
+      "name": "Tân Binh",
+      "hp": 0.8,
+      "gold": 1.1,
+      "bounty": 1,
+      "elite": 0
+    },
+    {
+      "name": "Lính Dù",
+      "hp": 1,
+      "gold": 1,
+      "bounty": 1,
+      "elite": 0
+    },
+    {
+      "name": "Cựu Binh",
+      "hp": 1.2,
+      "gold": 0.92,
+      "bounty": 0.94,
+      "elite": 6
+    },
+    {
+      "name": "Huyền Thoại",
+      "hp": 1.4,
+      "gold": 0.85,
+      "bounty": 0.88,
+      "elite": 3
+    }
+  ],
+  "skillCostMult": [
+    1.5,
+    2,
+    2.5
+  ],
   "itemSlots": 3,
   "damage": {
     "electricArmorFactor": 0.6,
     "insulatedElectricMult": 0.5,
-    "shieldFactor": { "physical": 0.8, "laser": 0.5, "electric": 2, "cold": 1, "control": 1 }
+    "shieldFactor": {
+      "physical": 0.8,
+      "laser": 0.5,
+      "electric": 2,
+      "cold": 1,
+      "control": 1
+    }
   },
-  "melee": { "engageRadius": 36, "reach": 14, "soldierSpeed": 90, "formationRadius": 13, "soldierRegenPerSecond": 4 },
+  "melee": {
+    "engageRadius": 36,
+    "reach": 14,
+    "soldierSpeed": 90,
+    "formationRadius": 13,
+    "soldierRegenPerSecond": 4
+  },
   "heroIdleRegenDelay": 3,
   "enemyLaneSpread": 8,
-  "speedOptions": [0.5, 1, 2],
+  "speedOptions": [
+    0.5,
+    1,
+    2
+  ],
   "maxZoom": 1.6,
-  "stars": { "three": 18, "two": 6 },
-  "drop": { "soldiers": 2, "seconds": 15, "cooldown": 15, "hp": 60, "dps": 3, "radius": 60 },
+  "stars": {
+    "three": 18,
+    "two": 6
+  },
+  "drop": {
+    "soldiers": 2,
+    "seconds": 15,
+    "cooldown": 15,
+    "hp": 60,
+    "dps": 3,
+    "radius": 60
+  },
   "reactions": {
     "cooldown": 2,
-    "shatter": { "bonus": 0.3, "shrapnelRadius": 40, "shrapnelFraction": 0.4 },
-    "crack": { "armorMult": 0.5, "seconds": 4 }
+    "shatter": {
+      "bonus": 0.3,
+      "shrapnelRadius": 40,
+      "shrapnelFraction": 0.4
+    },
+    "crack": {
+      "armorMult": 0.5,
+      "seconds": 4
+    },
+    "conduct": {
+      "targets": 2,
+      "radius": 90,
+      "factor": 0.6
+    },
+    "overload": {
+      "radius": 58,
+      "factor": 0.35
+    }
   },
-  "reclaim": { "normal": [2, 3, 4], "boss": [4, 6, 8] },
-  "items": { "freezeSeconds": 4, "orbitalDamage": 300, "orbitalRadius": 75, "gold": 200, "lives": 3 },
-  "_note": "Phase 1B. Số tháp, địch, An theo Phụ lục A. Thả Dù, Vỡ Vụn, sao, tái chiếm theo phần Gameplay. Máu và sát thương lính dù là giá trị tạm."
+  "reclaim": {
+    "normal": [
+      2,
+      3,
+      4
+    ],
+    "boss": [
+      4,
+      6,
+      8
+    ]
+  },
+  "items": {
+    "freezeSeconds": 4,
+    "orbitalDamage": 300,
+    "orbitalRadius": 75,
+    "gold": 200,
+    "lives": 3
+  },
+  "_note": "Phase 1B. Số tháp, địch, An theo Phụ lục A. Thả Dù, Vỡ Vụn, sao, tái chiếm theo phần Gameplay. Máu và sát thương lính dù là giá trị tạm.",
+  "elite": {
+    "1": {
+      "bogi": "xeui",
+      "xeui": "mayhan",
+      "chuotmay": "bogi",
+      "saumuoi": "xeui"
+    },
+    "2": {
+      "bogi": "xeui",
+      "chuotmay": "saumuoi",
+      "ruoiquet": "doiquang",
+      "baotu": "namno",
+      "saumuoi": "khigai",
+      "namno": "khigai",
+      "khigai": "rebo",
+      "xeui": "mayhan"
+    },
+    "3": {
+      "bogi": "robotkhien",
+      "chuotmay": "rancat",
+      "ruoiquet": "dronekhien",
+      "xeui": "cuathep",
+      "mayhan": "cotkhien",
+      "rancat": "cuathep",
+      "robotkhien": "cotkhien",
+      "baotu": "namno",
+      "doiquang": "dronekhien"
+    }
+  },
+  "towerSlots": 5
 }

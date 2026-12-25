@@ -1,26 +1,225 @@
 {
   "_note": "Quy ước hình. Mọi bộ hình (vẽ bằng mã hôm nay, ảnh hoạ sĩ sau này) phải theo các số này. Đơn vị: điểm trên bản đồ (bản đồ 800×450). Gốc toạ độ của nhân vật và tháp là điểm chạm đất ở giữa chân. impact: giây tính từ lúc bắt đầu đòn tới khoảnh khắc trúng; phần hình chờ đúng chừng đó mới nháy địch trúng đòn.",
   "units": {
-    "hero.an":        { "height": 41, "hpBarY": -47, "hitRadius": 22, "attack": { "duration": 0.35, "impact": 0.13 } },
-    "hero.vy":        { "height": 38, "hpBarY": -44, "hitRadius": 22, "attack": { "duration": 0.3, "impact": 0.05 }, "muzzle": [22, -17] },
-    "soldier":        { "height": 31, "hpBarY": -35, "attack": { "duration": 0.3, "impact": 0.1 } },
-    "para":           { "height": 31, "hpBarY": -35, "attack": { "duration": 0.3, "impact": 0.1 }, "fallSeconds": 0.6 },
-    "enemy.bogi":     { "height": 26, "hpBarY": -32, "center": -12 },
-    "enemy.chuotmay": { "height": 24, "hpBarY": -27, "center": -9 },
-    "enemy.xeui":     { "height": 40, "hpBarY": -40, "center": -16 },
-    "hero.bao":       { "height": 42, "hpBarY": -48, "hitRadius": 22, "attack": { "duration": 0.2, "impact": 0.02 } },
-    "enemy.ruoiquet": { "height": 28, "hpBarY": -50, "center": -32 },
-    "enemy.saumuoi":  { "height": 26, "hpBarY": -28, "center": -9 },
-    "enemy.mayhan":   { "height": 42, "hpBarY": -42, "center": -13 },
-    "enemy.maygat":   { "height": 80, "hpBarY": -72, "center": -26 }
+    "hero.an": {
+      "height": 41,
+      "hpBarY": -47,
+      "hitRadius": 22,
+      "attack": {
+        "duration": 0.35,
+        "impact": 0.13
+      }
+    },
+    "hero.vy": {
+      "height": 38,
+      "hpBarY": -44,
+      "hitRadius": 22,
+      "attack": {
+        "duration": 0.3,
+        "impact": 0.05
+      },
+      "muzzle": [
+        22,
+        -17
+      ]
+    },
+    "soldier": {
+      "height": 31,
+      "hpBarY": -35,
+      "attack": {
+        "duration": 0.3,
+        "impact": 0.1
+      }
+    },
+    "para": {
+      "height": 31,
+      "hpBarY": -35,
+      "attack": {
+        "duration": 0.3,
+        "impact": 0.1
+      },
+      "fallSeconds": 0.6
+    },
+    "enemy.bogi": {
+      "height": 26,
+      "hpBarY": -32,
+      "center": -12
+    },
+    "enemy.chuotmay": {
+      "height": 24,
+      "hpBarY": -27,
+      "center": -9
+    },
+    "enemy.xeui": {
+      "height": 40,
+      "hpBarY": -40,
+      "center": -16
+    },
+    "hero.bao": {
+      "height": 42,
+      "hpBarY": -48,
+      "hitRadius": 22,
+      "attack": {
+        "duration": 0.2,
+        "impact": 0.02
+      }
+    },
+    "enemy.ruoiquet": {
+      "height": 28,
+      "hpBarY": -50,
+      "center": -32
+    },
+    "enemy.saumuoi": {
+      "height": 26,
+      "hpBarY": -28,
+      "center": -9
+    },
+    "enemy.mayhan": {
+      "height": 42,
+      "hpBarY": -42,
+      "center": -13
+    },
+    "enemy.maygat": {
+      "height": 80,
+      "hpBarY": -72,
+      "center": -26
+    },
+    "hero.han": {
+      "height": 41,
+      "hpBarY": -47,
+      "hitRadius": 22,
+      "attack": {
+        "duration": 0.3,
+        "impact": 0.05
+      }
+    },
+    "hero.loi": {
+      "height": 50,
+      "hpBarY": -72,
+      "hitRadius": 22,
+      "attack": {
+        "duration": 0.3,
+        "impact": 0.05
+      }
+    },
+    "hero.ven": {
+      "height": 32,
+      "hpBarY": -38,
+      "hitRadius": 22,
+      "attack": {
+        "duration": 0.3,
+        "impact": 0.13
+      }
+    },
+    "enemy.baotu": {
+      "height": 20,
+      "hpBarY": -24,
+      "center": -9
+    },
+    "enemy.namno": {
+      "height": 40,
+      "hpBarY": -40,
+      "center": -16
+    },
+    "enemy.doiquang": {
+      "height": 20,
+      "hpBarY": -50,
+      "center": -32
+    },
+    "enemy.khigai": {
+      "height": 40,
+      "hpBarY": -40,
+      "center": -15
+    },
+    "enemy.rebo": {
+      "height": 50,
+      "hpBarY": -48,
+      "center": -18
+    },
+    "enemy.robotkhien": {
+      "height": 44,
+      "hpBarY": -44,
+      "center": -18
+    },
+    "enemy.cuathep": {
+      "height": 33,
+      "hpBarY": -34,
+      "center": -13
+    },
+    "enemy.rancat": {
+      "height": 34,
+      "hpBarY": -34,
+      "center": -13
+    },
+    "enemy.dronekhien": {
+      "height": 17,
+      "hpBarY": -48,
+      "center": -32
+    },
+    "enemy.cotkhien": {
+      "height": 54,
+      "hpBarY": -54,
+      "center": -20
+    },
+    "enemy.menam": {
+      "height": 108,
+      "hpBarY": -96,
+      "center": -36
+    },
+    "enemy.cuaxac": {
+      "height": 100,
+      "hpBarY": -92,
+      "center": -34
+    }
   },
   "towers": {
-    "machinegun": { "height": 72, "aimY": -40, "aimSquash": 0.8 },
-    "drone":      { "height": 74, "aimY": -30, "aimSquash": 1 },
-    "barrack":    { "height": 60, "aimY": -20, "aimSquash": 1 },
-    "lasergun":   { "height": 74, "aimY": -40, "aimSquash": 0.8 },
-    "frozen":     { "height": 74, "aimY": -40, "aimSquash": 0.8 }
+    "machinegun": {
+      "height": 72,
+      "aimY": -40,
+      "aimSquash": 0.8
+    },
+    "drone": {
+      "height": 74,
+      "aimY": -30,
+      "aimSquash": 1
+    },
+    "barrack": {
+      "height": 60,
+      "aimY": -20,
+      "aimSquash": 1
+    },
+    "lasergun": {
+      "height": 74,
+      "aimY": -40,
+      "aimSquash": 0.8
+    },
+    "frozen": {
+      "height": 74,
+      "aimY": -40,
+      "aimSquash": 0.8
+    },
+    "laserbeam": {
+      "height": 74,
+      "aimY": -42,
+      "aimSquash": 0.8
+    },
+    "shockwave": {
+      "height": 74,
+      "aimY": -24,
+      "aimSquash": 0.8
+    },
+    "tesla": {
+      "height": 74,
+      "aimY": -40,
+      "aimSquash": 0.8
+    }
   },
-  "slot": { "radiusX": 28, "radiusY": 19, "tapRadius": 28 },
-  "icons": { "base": 40 }
+  "slot": {
+    "radiusX": 28,
+    "radiusY": 19,
+    "tapRadius": 28
+  },
+  "icons": {
+    "base": 40
+  }
 }

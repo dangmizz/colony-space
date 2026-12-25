@@ -8,7 +8,7 @@ import { atlas } from './sprite/atlas';
 export type IconId =
   | 'gold' | 'lives' | 'star' | 'star.empty' | 'drop' | 'wave' | 'lock' | 'upgrade' | 'sell' | 'rally' | 'pause' | 'check' | 'skip'
   | 'no' | 'ngam' | 'dan' | 'khien' | 'nhom' | 'set'
-  | 'bomlanh' | 'cuuthuong' | 'phao' | 'emp' | 'tiepte' | 'khientram' | 'loi' | 'wall' | 'strike' | 'rain';
+  | 'bomlanh' | 'cuuthuong' | 'phao' | 'emp' | 'tiepte' | 'khientram' | 'loi' | 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack';
 
 const TINT: Partial<Record<IconId, number>> = { gold: P.amberHi, lives: P.sand, star: P.amberHi, drop: 0xffffff, upgrade: P.amberHi };
 
@@ -42,6 +42,9 @@ export function drawIcon(id: IconId, tint?: number): Container {
   else if (id === 'wall') g.poly([-15, 10, -15, -8, -5, -13, 5, -13, 15, -8, 15, 10]).fill({ color: tint ?? P.ice, alpha: 0.35 }).stroke({ width: 3, color: tint ?? P.ice }).moveTo(-5, -12).lineTo(-5, 10).moveTo(5, -12).lineTo(5, 10).stroke({ width: 2, color: tint ?? P.ice });
   else if (id === 'strike') g.moveTo(9, -16).lineTo(-5, 9).stroke({ width: 5, color: tint ?? 0x6dffcf, cap: 'round' }).ellipse(-5, 10, 11, 5).stroke({ width: 2.5, color: tint ?? 0x6dffcf });
   else if (id === 'rain') { for (const [x, y] of [[-10, -8], [0, -13], [10, -6], [-5, 2], [6, 5]]) g.moveTo(x + 3, y - 4).lineTo(x - 2, y + 6); g.stroke({ width: 3.6, color: tint ?? P.amberHi, cap: 'round' }).ellipse(0, 13, 14, 3.5).stroke({ width: 2, color: P.amber }); }
+  else if (id === 'zero') { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3, x = Math.cos(a), y = Math.sin(a); g.moveTo(-x * 9, -y * 9).lineTo(x * 9, y * 9); } g.stroke({ width: 3, color: tint ?? 0xffffff, cap: 'round' }); g.circle(0, 0, 15).stroke({ width: 3, color: tint ?? P.ice }); }
+  else if (id === 'storm') g.poly([5, -17, -11, 3, -2, 3, -6, 17, 12, -5, 2, -5]).fill(tint ?? 0xc79bff).stroke({ width: 1.5, color: 0xffffff, alpha: 0.7 });
+  else if (id === 'pack') { for (const [x, y, r] of [[-11, -3, 4], [-4, -11, 4.2], [5, -11, 4.2], [12, -3, 4]]) g.circle(x, y, r); g.ellipse(0.5, 6, 9, 7.5); g.fill(tint ?? P.amberHi); }
   else if (id === 'check') g.moveTo(-10, 0).lineTo(-3, 8).lineTo(11, -8).stroke({ width: 5, color: col, cap: 'round', join: 'round' });
   return c;
 }

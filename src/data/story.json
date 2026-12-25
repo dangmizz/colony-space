@@ -1,71 +1,500 @@
 {
   "_note": "Thoại và chữ trong truyện. Giọng: ngắn, khô, có chút hài của lính. Không giọng quê, không bia rượu.",
-  "intro": { "tagline": "Năm 2184. Đội đổ bộ số 84." },
+  "intro": {
+    "tagline": "Năm 2184. Đội đổ bộ số 84."
+  },
   "comic": [
-    { "art": "ships",   "caption": "Năm 2184. Các trạm quỹ đạo cạn năng lượng.", "line": "Mười hai tàu đổ bộ rời quỹ đạo." },
-    { "art": "radar",   "caption": "Bốn phút sau.", "line": "Mười một tàu mất tín hiệu." },
-    { "art": "landing", "caption": "Tàu 84.", "line": "VY (bộ đàm): Mười hai tàu xuống, một tàu tới. Tỷ lệ đó gọi là gì?\nAN: Gọi là đủ." },
-    { "art": "hatch",   "caption": "Đồng bằng phía nam.", "line": "Báo cáo nói Trái Đất đã chết.\nNhưng mạ vẫn mọc." }
+    {
+      "art": "ships",
+      "caption": "Năm 2184. Các trạm quỹ đạo cạn năng lượng.",
+      "line": "Mười hai tàu đổ bộ rời quỹ đạo."
+    },
+    {
+      "art": "radar",
+      "caption": "Bốn phút sau.",
+      "line": "Mười một tàu mất tín hiệu."
+    },
+    {
+      "art": "landing",
+      "caption": "Tàu 84.",
+      "line": "VY (bộ đàm): Mười hai tàu xuống, một tàu tới. Tỷ lệ đó gọi là gì?\nAN: Gọi là đủ."
+    },
+    {
+      "art": "hatch",
+      "caption": "Đồng bằng phía nam.",
+      "line": "Báo cáo nói Trái Đất đã chết.\nNhưng mạ vẫn mọc."
+    }
   ],
-  "map": { "region": "Đồng Bằng Muối", "reclaim": "Tái chiếm", "bossHint": "Có thứ gì đó rất lớn trong nhà máy muối.", "challengeHint": "Báo Động Đỏ: mở ở bản sau" },
+  "map": {
+    "region": "Việt Nam, 2184",
+    "reclaim": "Tái chiếm",
+    "challengeHint": "Báo Động Đỏ: mở ở bản sau",
+    "regions": {
+      "1": {
+        "name": "Đồng Bằng Muối",
+        "boss": "Có thứ gì đó rất lớn trong nhà máy muối."
+      },
+      "2": {
+        "name": "Cao Nguyên Nấm",
+        "boss": "Mọi sợi nấm đều dẫn về một chỗ."
+      },
+      "3": {
+        "name": "Duyên Hải Cát",
+        "boss": "Bãi tàu đắm tự đổi chỗ mỗi đêm."
+      },
+      "4": {
+        "name": "Phương Bắc Đóng Băng",
+        "soon": true
+      },
+      "5": {
+        "name": "Sài Gòn Ngập",
+        "soon": true
+      }
+    }
+  },
   "levels": {
     "level1": {
       "before": [
-        { "who": "vy", "text": "An, nghe rõ không? Tàu tôi đáp lệch, cách anh mười cây." },
-        { "who": "an", "text": "Rõ. Tôi dựng trạm trước." },
-        { "who": "vy", "text": "Có thứ đang bò dọc quốc lộ. Mắt đỏ. Nhiều chân." },
-        { "who": "an", "text": "Vậy là có khách." }
+        {
+          "who": "vy",
+          "text": "An, nghe rõ không? Tàu tôi đáp lệch, cách anh mười cây."
+        },
+        {
+          "who": "an",
+          "text": "Rõ. Tôi dựng trạm trước."
+        },
+        {
+          "who": "vy",
+          "text": "Có thứ đang bò dọc quốc lộ. Mắt đỏ. Nhiều chân."
+        },
+        {
+          "who": "an",
+          "text": "Vậy là có khách."
+        }
       ],
       "after": [
-        { "who": "an", "text": "Trạm 84 có điện rồi." },
-        { "who": "vy", "text": "Tôi thấy đèn của anh. Gặp nhau ở kênh phía tây." }
+        {
+          "who": "an",
+          "text": "Trạm 84 có điện rồi."
+        },
+        {
+          "who": "vy",
+          "text": "Tôi thấy đèn của anh. Gặp nhau ở kênh phía tây."
+        }
       ]
     },
     "level2": {
       "before": [
-        { "who": "vy", "text": "Tới rồi. Hai con đường, một trạm lọc nước." },
-        { "who": "an", "text": "Mỗi người một đầu." },
-        { "who": "vy", "text": "Có năm chục con đang tới." },
-        { "who": "an", "text": "Vậy thì bên nó mới thiếu." }
+        {
+          "who": "vy",
+          "text": "Tới rồi. Hai con đường, một trạm lọc nước."
+        },
+        {
+          "who": "an",
+          "text": "Mỗi người một đầu."
+        },
+        {
+          "who": "vy",
+          "text": "Có năm chục con đang tới."
+        },
+        {
+          "who": "an",
+          "text": "Vậy thì bên nó mới thiếu."
+        }
       ],
       "after": [
-        { "who": "vy", "text": "Nước sạch. Lần đầu sau một trăm năm." },
-        { "who": "an", "text": "Báo lên quỹ đạo: Trái Đất chưa chết." }
+        {
+          "who": "vy",
+          "text": "Nước sạch. Lần đầu sau một trăm năm."
+        },
+        {
+          "who": "an",
+          "text": "Báo lên quỹ đạo: Trái Đất chưa chết."
+        }
       ]
     },
     "level3": {
       "before": [
-        { "who": "vy", "text": "Đồng tuabin. Chín cái cột, một cái còn quay." },
-        { "who": "an", "text": "Bọn nó bay được rồi." },
-        { "who": "vy", "text": "Vậy thì đừng chém. Để tôi bắn." }
+        {
+          "who": "vy",
+          "text": "Đồng tuabin. Chín cái cột, một cái còn quay."
+        },
+        {
+          "who": "an",
+          "text": "Bọn nó bay được rồi."
+        },
+        {
+          "who": "vy",
+          "text": "Vậy thì đừng chém. Để tôi bắn."
+        }
       ],
       "after": [
-        { "who": "vy", "text": "Bắt được sóng của đội mình. Có người còn sống, phía nhà máy muối." },
-        { "who": "an", "text": "Ai?" },
-        { "who": "vy", "text": "Nghe tiếng súng thì chỉ có một người bắn kiểu đó." }
+        {
+          "who": "vy",
+          "text": "Bắt được sóng của đội mình. Có người còn sống, phía nhà máy muối."
+        },
+        {
+          "who": "an",
+          "text": "Ai?"
+        },
+        {
+          "who": "vy",
+          "text": "Nghe tiếng súng thì chỉ có một người bắn kiểu đó."
+        }
       ]
     },
     "level4": {
       "before": [
-        { "who": "an", "text": "Nhà máy này bỏ hoang một trăm năm." },
-        { "who": "vy", "text": "Vậy ai đang xúc muối?" },
-        { "who": "an", "text": "Giữ hai lối. Rồi mình hỏi nó." }
+        {
+          "who": "an",
+          "text": "Nhà máy này bỏ hoang một trăm năm."
+        },
+        {
+          "who": "vy",
+          "text": "Vậy ai đang xúc muối?"
+        },
+        {
+          "who": "an",
+          "text": "Giữ hai lối. Rồi mình hỏi nó."
+        }
       ],
       "join": [
-        { "who": "bao", "text": "Ai bật đèn ở đây đấy? Tôi đang ngủ!" },
-        { "who": "vy", "text": "Bảo. Anh bắn suốt ba ngày à?" },
-        { "who": "bao", "text": "Bốn. Còn đạn thì còn bắn. Đứng tránh ra." }
+        {
+          "who": "bao",
+          "text": "Ai bật đèn ở đây đấy? Tôi đang ngủ!"
+        },
+        {
+          "who": "vy",
+          "text": "Bảo. Anh bắn suốt ba ngày à?"
+        },
+        {
+          "who": "bao",
+          "text": "Bốn. Còn đạn thì còn bắn. Đứng tránh ra."
+        }
       ],
       "after": [
-        { "who": "vy", "text": "Tôi đọc được bộ nhớ của nó. Chỉ có một dòng lệnh, lặp lại cả trăm năm." },
-        { "who": "bao", "text": "Lệnh gì? Giết người à?" },
-        { "who": "vy", "text": "\"Đang bảo tồn.\"" },
-        { "who": "an", "text": "Bảo tồn cái gì?" }
+        {
+          "who": "vy",
+          "text": "Tôi đọc được bộ nhớ của nó. Chỉ có một dòng lệnh, lặp lại cả trăm năm."
+        },
+        {
+          "who": "bao",
+          "text": "Lệnh gì? Giết người à?"
+        },
+        {
+          "who": "vy",
+          "text": "\"Đang bảo tồn.\""
+        },
+        {
+          "who": "an",
+          "text": "Bảo tồn cái gì?"
+        }
+      ]
+    },
+    "level5": {
+      "before": [
+        {
+          "who": "vy",
+          "text": "Lên cao nguyên rồi. Nhiệt độ giảm mười độ."
+        },
+        {
+          "who": "an",
+          "text": "Cây trà vẫn xanh. Ai tưới?"
+        },
+        {
+          "who": "bao",
+          "text": "Mấy cái nấm to bằng cái nhà kia kìa. Hỏi nó."
+        }
+      ],
+      "after": [
+        {
+          "who": "han",
+          "text": "Đừng bắn! Tôi là người. Phần lớn là vậy."
+        },
+        {
+          "who": "vy",
+          "text": "Phù hiệu đội 31. Tàu đó mất tín hiệu ngay phút thứ ba."
+        },
+        {
+          "who": "han",
+          "text": "Tiến sĩ Hàn. Tàu thì mất, tôi thì không. Cho tôi đi cùng, tôi có súng lạnh."
+        }
+      ]
+    },
+    "level6": {
+      "before": [
+        {
+          "who": "han",
+          "text": "Khu rừng này lọc nước ngầm. Tôi đã đo ba lần."
+        },
+        {
+          "who": "bao",
+          "text": "Nó cũng vừa cắn ủng tôi. Đo giùm luôn."
+        },
+        {
+          "who": "han",
+          "text": "Nó tự vệ. Anh dẫm lên nó trước."
+        }
+      ],
+      "after": [
+        {
+          "who": "han",
+          "text": "Đất dưới gốc nấm sạch. Một trăm năm trước chỗ này là bãi thải."
+        },
+        {
+          "who": "an",
+          "text": "Vậy bọn này đang dọn rác cho mình."
+        }
+      ]
+    },
+    "level7": {
+      "before": [
+        {
+          "who": "vy",
+          "text": "Nhà máy xử lý nước. Ba đường ống, ba cái cổng."
+        },
+        {
+          "who": "an",
+          "text": "Đóng một cái là chúng dồn sang hai cái kia."
+        },
+        {
+          "who": "bao",
+          "text": "Cuối cùng cũng có thứ biết nghe lời."
+        }
+      ],
+      "after": [
+        {
+          "who": "loi",
+          "text": "Tàu 84! Bay thấp vậy mà không ai bắn tôi, cảm ơn nhé."
+        },
+        {
+          "who": "vy",
+          "text": "Bộ giáp đó đời cũ mười năm. Anh thuộc đội nào?"
+        },
+        {
+          "who": "loi",
+          "text": "Lôi. Đội nào thì để sau. Cho tôi sạc nhờ đã."
+        }
+      ]
+    },
+    "level8": {
+      "before": [
+        {
+          "who": "han",
+          "text": "Đây là gốc. Mọi sợi nấm đều dẫn về nó."
+        },
+        {
+          "who": "an",
+          "text": "Hạ nó thì rừng chết?"
+        },
+        {
+          "who": "han",
+          "text": "Hạ nó thì mình sống. Rừng thì tôi giữ lại hạt."
+        }
+      ],
+      "after": [
+        {
+          "who": "han",
+          "text": "Tôi lấy được một túi bào tử. Trồng lại chỗ khác, ít răng hơn."
+        },
+        {
+          "who": "bao",
+          "text": "Lần đầu tôi đánh nhau xong mà phải làm vườn."
+        },
+        {
+          "who": "an",
+          "text": "Báo quỹ đạo: có thứ ở đây đáng giữ."
+        }
+      ]
+    },
+    "level9": {
+      "before": [
+        {
+          "who": "vy",
+          "text": "Biển. Tôi chưa từng thấy biển thật."
+        },
+        {
+          "who": "loi",
+          "text": "Đẹp ha? Cát ở đây biết đi đó. Đừng dựng lều."
+        },
+        {
+          "who": "vy",
+          "text": "Bọn robot này có khiên. Khiên đời mới."
+        }
+      ],
+      "after": [
+        {
+          "who": "ven",
+          "text": "Gâu."
+        },
+        {
+          "who": "bao",
+          "text": "Con chó sắt này theo mình từ nãy."
+        },
+        {
+          "who": "an",
+          "text": "Nó cắn đúng phe. Cho vào đội."
+        }
+      ]
+    },
+    "level10": {
+      "before": [
+        {
+          "who": "an",
+          "text": "Phố cổ. Không một ngọn đèn."
+        },
+        {
+          "who": "vy",
+          "text": "Có máy phát. Bật lên thì tháp mới nhìn xa được."
+        },
+        {
+          "who": "bao",
+          "text": "Bật lên thì chúng cũng thấy mình."
+        },
+        {
+          "who": "an",
+          "text": "Chúng thấy mình từ lâu rồi."
+        }
+      ],
+      "after": [
+        {
+          "who": "vy",
+          "text": "Tôi tháo được một cái khiên. Bên trong có dấu niêm phong."
+        },
+        {
+          "who": "loi",
+          "text": "Dấu của ai?"
+        },
+        {
+          "who": "vy",
+          "text": "Của quỹ đạo. Của mình."
+        }
+      ]
+    },
+    "level11": {
+      "before": [
+        {
+          "who": "loi",
+          "text": "Đèo này gió giật. Bay phải nghiêng ba mươi độ."
+        },
+        {
+          "who": "han",
+          "text": "Bom sẽ trôi theo gió. Tính giúp anh Bảo đi."
+        },
+        {
+          "who": "bao",
+          "text": "Tôi bắn nhiều là đủ bù rồi."
+        }
+      ],
+      "after": [
+        {
+          "who": "loi",
+          "text": "Tôi nói thật nhé. Đội 84 không phải đội đầu tiên. Mười năm trước có tụi tôi."
+        },
+        {
+          "who": "an",
+          "text": "Sao không ai nói?"
+        },
+        {
+          "who": "loi",
+          "text": "Vì tụi tôi tìm thấy thứ không nên thấy. Ở dưới bãi tàu kia."
+        }
+      ]
+    },
+    "level12": {
+      "before": [
+        {
+          "who": "vy",
+          "text": "Nghĩa địa tàu. Hàng tiếp tế từ quỹ đạo, chất thành núi."
+        },
+        {
+          "who": "bao",
+          "text": "Có người ở trên nuôi bọn sắt này."
+        },
+        {
+          "who": "loi",
+          "text": "Và có con gì đang mặc cả cái tàu."
+        }
+      ],
+      "after": [
+        {
+          "who": "vy",
+          "text": "Sổ giao hàng. Người ký nhận: Tổng Quản. Người gửi: Hội đồng quỹ đạo."
+        },
+        {
+          "who": "an",
+          "text": "Họ gửi mình xuống, rồi gửi khiên cho thứ bắn mình."
+        },
+        {
+          "who": "ven",
+          "text": "Gừ."
+        },
+        {
+          "who": "an",
+          "text": "Ừ. Đi về phía bắc."
+        }
       ]
     }
   },
   "unlocks": {
-    "level1": { "towers": ["drone", "frozen"], "heroes": ["vy"], "title": "Tiếp tế từ quỹ đạo" },
-    "level2": { "towers": ["lasergun"], "heroes": [], "title": "Tiếp tế từ quỹ đạo" }
+    "level1": {
+      "towers": [
+        "drone",
+        "frozen"
+      ],
+      "heroes": [
+        "vy"
+      ],
+      "title": "Tiếp tế từ quỹ đạo"
+    },
+    "level2": {
+      "towers": [
+        "lasergun"
+      ],
+      "heroes": [],
+      "title": "Tiếp tế từ quỹ đạo"
+    },
+    "level4": {
+      "towers": [
+        "tesla"
+      ],
+      "heroes": [],
+      "title": "Tiếp tế từ quỹ đạo"
+    },
+    "level5": {
+      "towers": [],
+      "heroes": [
+        "han"
+      ],
+      "title": ""
+    },
+    "level6": {
+      "towers": [
+        "shockwave"
+      ],
+      "heroes": [],
+      "title": "Tiếp tế từ quỹ đạo"
+    },
+    "level7": {
+      "towers": [],
+      "heroes": [
+        "loi"
+      ],
+      "title": ""
+    },
+    "level8": {
+      "towers": [
+        "laserbeam"
+      ],
+      "heroes": [],
+      "title": "Tiếp tế từ quỹ đạo"
+    },
+    "level9": {
+      "towers": [],
+      "heroes": [
+        "ven"
+      ],
+      "title": ""
+    }
   }
 }

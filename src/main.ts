@@ -70,7 +70,7 @@ async function boot() {
   app.ticker.add(t => screen.scene?.update(t.deltaMS));
   if (draft) { DATA.levels.thu = { ...JSON.parse(draft), id: 'thu', test: true }; startBattle('thu', false); }
   else toTitle();
-  (window as any).__db84 = { screen, app, startBattle, toMap, toTitle };
+  (window as any).__db84 = { screen, app, startBattle, toMap, toTitle, art: Art, loadMeta, saveMeta };
 }
 
 boot().catch(e => {

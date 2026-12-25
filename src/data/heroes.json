@@ -87,5 +87,120 @@
     "seconds": 2
    }
   }
+ },
+ "han": {
+  "name": "Hàn",
+  "title": "Tiến sĩ",
+  "hp": 180,
+  "speed": 95,
+  "attack": "ranged",
+  "damage": 6,
+  "interval": 1.1,
+  "range": 150,
+  "group": "cold",
+  "respawnSeconds": 30,
+  "regenPerSecond": 8,
+  "chill": {
+   "pct": 0.3,
+   "seconds": 1.6
+  },
+  "blurb": "Bắn lạnh, ném bom tuyết 9 giây một quả, vá máu cho người đứng gần. Đứng cạnh drone hay Tesla là nổ Phản Ứng liên tục.",
+  "ult": {
+   "name": "Không Độ",
+   "blurb": "Đóng băng mọi địch 3 giây (boss chỉ bị chậm).",
+   "cooldown": 75,
+   "kind": "zero",
+   "seconds": 3
+  },
+  "kit": {
+   "snow": {
+    "every": 9,
+    "damage": 22,
+    "radius": 58,
+    "seconds": 2.5
+   },
+   "mend": {
+    "every": 6,
+    "heal": 24,
+    "radius": 130
+   },
+   "frostSkin": 0.35
+  }
+ },
+ "loi": {
+  "name": "Lôi",
+  "title": "Mắt Bão",
+  "hp": 190,
+  "speed": 165,
+  "attack": "ranged",
+  "damage": 11,
+  "interval": 1,
+  "range": 128,
+  "group": "electric",
+  "respawnSeconds": 30,
+  "regenPerSecond": 8,
+  "flies": true,
+  "blurb": "Bay nhanh qua mọi địa hình nhưng không chặn đường. Giáng sét 8 giây một lần, tháp đứng gần bắn nhanh hơn.",
+  "ult": {
+   "name": "Mắt Bão",
+   "blurb": "Sét đánh 15 lần, ưu tiên địch có khiên.",
+   "cooldown": 65,
+   "kind": "storm",
+   "seconds": 3.6,
+   "damage": 46,
+   "strikes": 15
+  },
+  "kit": {
+   "smite": {
+    "every": 8,
+    "damage": 42,
+    "radius": 46,
+    "stun": 0.8
+   },
+   "charge": {
+    "radius": 105,
+    "haste": 0.15
+   }
+  }
+ },
+ "ven": {
+  "name": "Vện",
+  "title": "Chó Máy",
+  "hp": 200,
+  "speed": 185,
+  "attack": "melee",
+  "damage": 8,
+  "interval": 0.6,
+  "range": 0,
+  "group": "physical",
+  "respawnSeconds": 22,
+  "regenPerSecond": 12,
+  "blurb": "Nhanh nhất đội. Vồ, sủa cho địch khựng, đánh hơi ra thứ đang trốn, và nhặt thêm vàng quanh mình.",
+  "ult": {
+   "name": "Gọi Bầy",
+   "blurb": "Năm chó máy chạy ngược đường, cắn mọi thứ trên lối.",
+   "cooldown": 60,
+   "kind": "pack",
+   "seconds": 4.5,
+   "damage": 55,
+   "dogs": 5
+  },
+  "kit": {
+   "pounce": {
+    "every": 7,
+    "damage": 34,
+    "stun": 1
+   },
+   "bark": {
+    "every": 11,
+    "radius": 78,
+    "stun": 0.8
+   },
+   "sniff": 170,
+   "fetch": {
+    "radius": 130,
+    "gold": 1
+   }
+  }
  }
 }

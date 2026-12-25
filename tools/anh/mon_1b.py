@@ -165,7 +165,7 @@ def chan_dung(D):
     """Chân dung vuông của An và Vy cho nút hero, thoại bộ đàm: cắt từ hình đủ trong tấm nhân vật."""
     at = Atlas(512); S = 176
     for ten, (dx, dy, c) in D['chan_dung'].items():
-        r, v = D['tam'](D['nguoi'][ten]['tep']); r = bo_hong(r); nh, ks = khoi(v, 12); ds = [x for x in ks if x[1][0].start < r.shape[0] / 2 - 12]
+        r, v = D['tam'](D['nguoi'][ten]['tep'] if ten in D['nguoi'] else f'heroes/{ten}.png'); r = bo_hong(r); nh, ks = khoi(v, 12); ds = [x for x in ks if x[1][0].start < r.shape[0] / 2 - 12]
         m, x0, y0 = cat(r, nh, *ds[0]); w = m.shape[1]; o = np.zeros((c, c, 4), np.float32); x = int(w * dx - c / 2); h = min(c, m.shape[0] - dy)
         a, b = max(0, x), min(w, x + c); y = max(0, -dy); o[y:y + h, a - x:b - x] = m[max(0, dy):max(0, dy) + min(h, c - y), a:b]
         at.them(ten, thu(o, S / c), (S / 2, S / 2))
@@ -176,7 +176,7 @@ def man_hinh(D):
     """Ảnh màn mở máy, truyện tranh, bản đồ vùng, biểu tượng cài đặt."""
     S, RA = D['SRC'], D['RA']
     def luu(im, ten, q=84): im.convert('RGB').save(RA / f'{ten}.webp', quality=q, method=6); print(f'{ten}: {im.size}, {(RA / f"{ten}.webp").stat().st_size // 1024} KB')
-    luu(Image.open(S / 'ui/momay.png'), 'momay'); luu(Image.open(S / 'ui/bandovung.png'), 'bandovung')
+    luu(Image.open(S / 'ui/momay.png'), 'momay');
     im = Image.open(S / 'ui/truyen.png'); W, H = im.size; g = D['truyen_ria']
     toi = np.asarray(im.convert('L'))[:, g + 4:W // 2 - g].max(1) < 40; giua = [y for y in range(int(H * .4), int(H * .6)) if toi[y]]; hang = ((g, giua[0] - 3), (giua[-1] + 4, H - g))
     for i in range(4):

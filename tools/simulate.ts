@@ -126,7 +126,7 @@ for (const levelId of ['level1', 'level2']) {
   w.v = 1; delete w.mods; delete w.paras; delete w.drop; delete w.barge;
   const m = migrateWorld(w);
   for (let i = 0; i < 300; i++) { if (m.wave.phase === 'idle') applyCommand(m, ctx, { c: 'callWave' }); step(m, ctx); }
-  check('Trận lưu từ Phase 0 vẫn chạy tiếp', m.v === 6 && m.enemies.length > 0);
+  check('Trận lưu từ Phase 0 vẫn chạy tiếp', m.v === 7 && m.enemies.length > 0);
 }
 
 // Bản lưu trận Phase 1 (v2) có Tháp Pháo và đường cũ: mở được, thành Tháp Drone, chạy tiếp tới hết.
@@ -139,7 +139,7 @@ for (const levelId of ['level1', 'level2']) {
   old.v = 2; old.towers[0].type = 'cannon'; old.towers[0].rally = { x: 372, y: 225 }; old.heroes[0].x = 300; old.heroes[0].y = 160;
   const m = migrateWorld(old);
   for (let i = 0; i < 600; i++) step(m, ctx);
-  check('Trận lưu từ Phase 1 có Tháp Pháo vẫn chạy tiếp', m.v === 6 && m.towers[0].type === 'drone' && m.stats.kills > 0);
+  check('Trận lưu từ Phase 1 có Tháp Pháo vẫn chạy tiếp', m.v === 7 && m.towers[0].type === 'drone' && m.stats.kills > 0);
 }
 
 // Nâng cấp ngoài trận có tác dụng.
@@ -207,11 +207,11 @@ for (const levelId of ['level1', 'level2']) {
   check('Lưu giữa tuyệt chiêu rồi đọc lại', snapshot(back) === snapshot(a));
 }
 
-// Cây nâng cấp: đủ 24 nút, mua đúng thứ tự, nút cuối chọn một.
+// Cây nâng cấp: 28 nút, hai chỗ rẽ nhánh (bậc 2 và bậc 4) chọn một trong hai.
 {
   const { DATA, upgradeOpen } = await import('../src/core/data');
   const U = DATA.upgrades, by = (id: string) => U.find(u => u.id === id)!, first = U.filter(u => u.branch === 'Vũ Khí');
-  check('Cây nâng cấp', U.length === 24 && !upgradeOpen([], first[1]) && upgradeOpen(first.slice(0, 4).map(u => u.id), first[4]) && !upgradeOpen(first.slice(0, 5).map(u => u.id), first[5]) && by('ongngam').cost === 2 && Object.values(modsFrom(U.map(u => u.id))).every(v => v > 0));
+  check('Cây nâng cấp', U.length === 28 && !upgradeOpen([], first[1]) && [2, 5].every(i => { const have = first.filter(u => u.tier < first[i].tier).map(u => u.id); return first[i].tier === first[i + 1].tier && upgradeOpen(have, first[i]) && upgradeOpen(have, first[i + 1]) && !upgradeOpen([...have, first[i].id], first[i + 1]); }) && by('ongngam').cost === 2 && Object.values(modsFrom(U.map(u => u.id))).every(v => v > 0));
 }
 
 // Không ô tháp, lối ra nào nằm dưới hàng nút, trên mọi cỡ màn hình.

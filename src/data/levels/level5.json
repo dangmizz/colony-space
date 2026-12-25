@@ -1,0 +1,128 @@
+{
+ "world": {
+  "width": 800,
+  "height": 450
+ },
+ "roadWidth": 44,
+ "slotOffset": 58,
+ "lives": 20,
+ "dropFromWave": 1,
+ "id": "level5",
+ "name": "Dốc Sương",
+ "chapter": 2,
+ "ults": true,
+ "map": "slope",
+ "paths": [
+  {
+   "points": [
+    [-110, 330],
+    [300, 120.9],
+    [520, 233.1],
+    [330, 330.0],
+    [440, 386.1],
+    [816, 194.3]
+   ]
+  }
+ ],
+ "cornerRadius": 34,
+ "slots": [
+  { "x": 478, "y": 310 },
+  { "x": 382, "y": 250, "lock": 90 },
+  { "x": 568, "y": 262 },
+  { "x": 40, "y": 198 },
+  { "x": 274, "y": 70 },
+  { "x": 760, "y": 146 },
+  { "x": 266, "y": 340 },
+  { "x": 472, "y": 130 },
+  { "x": 760, "y": 278 }
+ ],
+ "heroes": [
+  { "id": "an", "x": 461, "y": 203 },
+  { "id": "vy", "x": 363, "y": 347 }
+ ],
+ "joined": [
+  "han"
+ ],
+ "towers": [
+  "machinegun",
+  "barrack",
+  "drone",
+  "frozen",
+  "lasergun",
+  "tesla"
+ ],
+ "maxTowerLevel": 4,
+ "gold": 430,
+ "waveBonus": 32,
+ "reactions": [
+  "shatter",
+  "crack",
+  "conduct"
+ ],
+ "slopes": [
+  {
+   "path": 0,
+   "from": 230,
+   "to": 460,
+   "mult": 0.7
+  },
+  {
+   "path": 0,
+   "from": 460,
+   "to": 707,
+   "mult": 1.5
+  },
+  {
+   "path": 0,
+   "from": 1044,
+   "to": 1304,
+   "mult": 0.7
+  }
+ ],
+ "waves": [
+  [
+   { "enemy": "baotu", "count": 12 },
+   { "enemy": "bogi", "count": 6, "delay": 4 }
+  ],
+  [
+   { "enemy": "baotu", "count": 10 },
+   { "enemy": "saumuoi", "count": 5, "delay": 3 }
+  ],
+  [
+   { "enemy": "ruoiquet", "count": 10 },
+   { "enemy": "baotu", "count": 12, "delay": 4 }
+  ],
+  [
+   { "enemy": "namno", "count": 2, "delay": 2 },
+   { "enemy": "chuotmay", "count": 12, "delay": 4 }
+  ],
+  [
+   { "enemy": "saumuoi", "count": 8 },
+   { "enemy": "doiquang", "count": 6, "delay": 4 }
+  ],
+  [
+   { "enemy": "xeui", "count": 6 },
+   { "enemy": "baotu", "count": 17, "delay": 3 }
+  ],
+  [
+   { "enemy": "namno", "count": 5 },
+   { "enemy": "mayhan", "count": 2, "delay": 3 },
+   { "enemy": "ruoiquet", "count": 10, "delay": 6 }
+  ],
+  [
+   { "enemy": "khigai", "count": 4 },
+   { "enemy": "chuotmay", "count": 17, "delay": 3 }
+  ],
+  [
+   { "enemy": "saumuoi", "count": 11 },
+   { "enemy": "namno", "count": 5, "delay": 4 },
+   { "enemy": "doiquang", "count": 10, "delay": 8 }
+  ],
+  [
+   { "enemy": "khigai", "count": 6 },
+   { "enemy": "xeui", "count": 6, "delay": 3 },
+   { "enemy": "baotu", "count": 26, "delay": 6 },
+   { "enemy": "mayhan", "count": 2, "delay": 5 }
+  ]
+ ]
+}

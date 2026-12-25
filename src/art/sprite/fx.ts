@@ -102,18 +102,25 @@ export function dust(b: Bits, x: number, y: number) {
 }
 
 /** Địch máy nổ (sheet = bảng ảnh có mảnh vỏ, size = cỡ so với Bọ Gỉ): loé, vòng sáng, tia lửa, khói, mảnh vỏ thật rơi và nảy. Vết cháy do cảnh tự vẽ. */
-export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces = true, sheet = 'bogi', size = 1, lift = 0) {
+export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces = true, sheet = 'bogi', size = 1, lift = 0, pre = '', bio = false) {
   const cy = y - 13 * size - lift;
-  glowAt(b, x, cy, 42 * size, 0.22, FIRE, 0.95); glowAt(b, x, cy, 17 * size, 0.18, 0xffffff, 1);
-  ring(b, x, y, 36 * size, 0.45);
-  sparks(b, x, cy, 22 * size, 230);
-  smoke(b, x, cy, { n: 6, size: 13, spread: 8, up: 18 });
+  if (bio) {
+    // Dị Thể không nổ lửa: vỡ thành đám bào tử xanh
+    glowAt(b, x, cy, 36 * size, 0.3, 0xc8ff4a, 0.8); ring(b, x, y, 32 * size, 0.45, 0xa8e63c, 0.8);
+    for (let i = many(9 * size); i > 0; i--) b.put('fx', 'khoi', x + R(-8, 8) * size, cy + R(-6, 6) * size, false, { life: R(0.7, 1.4), vx: R(-34, 34), vy: R(-34, 4), from: 0.4 * size, to: 1.1 * size, rot: R(0, 6), alpha: 0.42, tint: i % 2 ? 0xa9c65a : 0x7d8f58, drag: 2 });
+    sparks(b, x, cy, 12 * size, 120, 0xd6ff7a);
+  } else {
+    glowAt(b, x, cy, 42 * size, 0.22, FIRE, 0.95); glowAt(b, x, cy, 17 * size, 0.18, 0xffffff, 1);
+    ring(b, x, y, 36 * size, 0.45);
+    sparks(b, x, cy, 22 * size, 230);
+    smoke(b, x, cy, { n: 6, size: 13, spread: 8, up: 18 });
+  }
   if (!pieces) return;
-  const at = atlas(sheet).meta.manh as [number, number][];
+  const at = (pre ? atlas(sheet).meta.dich[pre].manh : atlas(sheet).meta.manh) as [number, number][];
   const n = Math.max(3, Math.round(at.length * Math.min(1, quality.amount + 0.2)));
   for (let i = 0; i < n; i++) {
     const [ox, oy] = at[i], a = Math.atan2(oy + 13, ox) + R(-0.4, 0.4), v = R(45, 120);
-    b.put(sheet, `manh${i}`, x + ox * flip, y + oy - lift, false, { life: R(1.5, 2.3), vx: Math.cos(a) * v * flip, vy: Math.sin(a) * v * 0.6 - R(40, 110), grav: 420, spin: R(-9, 9), ground: y + R(-6, 7), pow: 0.35 });
+    b.put(sheet, `${pre && pre + '.'}manh${i}`, x + ox * flip, y + oy - lift, false, { life: R(1.5, 2.3), vx: Math.cos(a) * v * flip, vy: Math.sin(a) * v * 0.6 - R(40, 110), grav: 420, spin: R(-9, 9), ground: y + R(-6, 7), pow: 0.35 });
   }
 }
 
@@ -165,6 +172,6 @@ export function saltCloud(b: Bits, x: number, y: number, r: number, n = 14) {
 export class RobotBreakFx implements FxArt {
   readonly root = new Container();
   private bits = new Bits();
-  constructor(sheet = 'bogi', size = 1) { this.root.addChild(this.bits.normal, this.bits.add); robotBreak(this.bits, 0, 0, 1, true, sheet, size); }
+  constructor(sheet = 'bogi', size = 1, pre = '', bio = false) { this.root.addChild(this.bits.normal, this.bits.add); robotBreak(this.bits, 0, 0, 1, true, sheet, size, 0, pre, bio); }
   update(dt: number) { this.bits.update(dt); return this.bits.count > 0; }
 }

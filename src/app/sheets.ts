@@ -6,7 +6,7 @@ import { Art } from '../art/registry';
 import { cut, IconId } from '../art/icons';
 import { audio } from '../audio/audio';
 import { DATA, UpgradeDef, upgradeOpen } from '../core/data';
-import { heroesOwned, Meta, saveMeta, starsTotal, teamFor } from '../save/save';
+import { chapterOf, heroesOwned, kitFor, Meta, saveMeta, starsTotal, teamFor } from '../save/save';
 import { C, makeButton, plain, txt } from './draw';
 
 export const SHEET = { w: 604, h: 336 };
@@ -51,14 +51,14 @@ export function drawUpgrades(h: SheetHost) {
     const ic = Art.icon(BRANCH[b], 26, C.gold); ic.position.set(L + 30, y - 6); h.box.addChild(ic);
     const nm = plain(b, 11, C.muted, { fontWeight: '700' }); nm.position.set(L + 30, y + 13); h.box.addChild(nm);
     list.forEach((u, i) => {
-      const x = L + 102 + i * 90 + (i === 5 ? 2 : 0), owned = m.upgrades.includes(u.id), open = upgradeOpen(m.upgrades, u), can = !owned && open && free >= u.cost;
+      const pair = i > 0 && list[i - 1].tier === u.tier, x = L + 100 + i * 77, owned = m.upgrades.includes(u.id), open = upgradeOpen(m.upgrades, u), can = !owned && open && free >= u.cost;
       if (i) {
-        const last = u.tier === 4 && i === 5, on = owned || open;
-        if (last) { const o = plain('hoặc', 9, C.muted); o.position.set(x - 45, y - 26); h.box.addChild(o); }
-        else h.box.addChildAt(new Graphics().rect(x - 52, y - 1, 14, 3).fill(on ? C.accent : C.line), 1);
+        const on = owned || open;
+        if (pair) { const o = plain('hoặc', 9, C.muted); o.position.set(x - 38.5, y - 26); h.box.addChild(o); }
+        else h.box.addChildAt(new Graphics().rect(x - 45, y - 1, 13, 3).fill(on ? C.accent : C.line), 1);
       }
-      const c = tile(h, x, y, 82, 42, picked === u.id ? 0xffffff : owned ? C.ice : can ? C.accent : C.line, owned ? 0x1d3136 : 0x262528, () => { picked = u.id; audio.play('tap'); h.redraw(); });
-      const t = plain(u.name, u.name.length > 12 ? 10 : 11, owned ? C.ice : open ? C.armor : C.muted, { fontWeight: '700', align: 'center', wordWrap: true, wordWrapWidth: 78 }); t.y = -7; c.addChild(t);
+      const c = tile(h, x, y, 70, 42, picked === u.id ? 0xffffff : owned ? C.ice : can ? C.accent : C.line, owned ? 0x1d3136 : 0x262528, () => { picked = u.id; audio.play('tap'); h.redraw(); });
+      const t = plain(u.name, u.name.length > 11 ? 9.5 : 10.5, owned ? C.ice : open ? C.armor : C.muted, { fontWeight: '700', align: 'center', wordWrap: true, wordWrapWidth: 68 }); t.y = -7; c.addChild(t);
       const p = plain(owned ? 'Đã có' : `${u.cost} sao`, 10.5, owned ? C.ice : can ? C.gold : C.muted); p.y = 11; c.addChild(p);
     });
   });
@@ -86,11 +86,12 @@ export function drawPrep(h: SheetHost, levelId: string, resumeWave: number | nul
   const k = plain(`MÀN ${n}${lv.boss ? ' · BOSS VÙNG' : ''}`, 12, C.accent, { letterSpacing: 1.5, fontWeight: '700' }); k.position.set(0, T + 17); h.box.addChild(k);
   const title = txt(lv.name, 22); title.position.set(0, T + 37); h.box.addChild(title);
   const team = teamFor(m, levelId), heroes = team ? '' : ' · ' + lv.heroes.map(x => DATA.heroes[x.id].name + (x.joinWave ? ` (đợt ${x.joinWave})` : '')).join(', ');
-  const info = plain(`${lv.waves.length} đợt · ${lv.paths.length > 1 ? 'hai lối vào' : 'một lối vào'}${heroes}${prog ? ` · kỷ lục ${prog.stars} sao, còn ${prog.bestLives} mạng` : ''}`, 12, C.muted); info.position.set(0, T + 60); h.box.addChild(info);
-  if (team) for (const c of [k, title, info]) c.x = -70;
-  if (team) heroesOwned(m).forEach((id, i) => {
-    const on = team.includes(id), c = tile(h, -L - 154 + i * 52, T + 38, 48, 48, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { if (on) return; m.team = [team[1], id]; saveMeta(m); h.redraw(); });
-    const p = Art.portrait('hero.' + id, 40, on ? C.accent : C.line); p.alpha = on ? 1 : 0.45; c.addChild(p);
+  const info = plain(`${lv.waves.length} đợt · ${roads(lv)}${heroes}${prog ? ` · kỷ lục ${prog.stars} sao, còn ${prog.bestLives} mạng` : ''}`, 12, C.muted); info.position.set(0, T + 60); h.box.addChild(info);
+  const own = heroesOwned(m), step = own.length > 4 ? 45 : 52;
+  if (team) for (const c of [k, title, info]) c.x = own.length > 4 ? -148 : -70;
+  if (team) own.forEach((id, i) => {
+    const on = team.includes(id), c = tile(h, -L - 46 - (own.length - 1 - i) * step, T + 38, step - 4, 48, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { if (on) return; m.team = [team[1], id]; saveMeta(m); h.redraw(); });
+    const p = Art.portrait('hero.' + id, step - 12, on ? C.accent : C.line); p.alpha = on ? 1 : 0.45; c.addChild(p);
   });
   left(h, 'Độ khó', L + 22, T + 84, 13, C.gold, 0, true);
   DATA.rules.difficulty.forEach((d, i) => {
@@ -98,10 +99,36 @@ export function drawPrep(h: SheetHost, levelId: string, resumeWave: number | nul
     const a = plain(d.name, 14, on ? 0x1d140a : C.armor, { fontWeight: '700' }); a.y = -7; c.addChild(a);
     const b = plain(`máu ${Math.round(d.hp * 100)}%${(prog?.diff ?? -1) >= i ? ' · đã thắng' : ''}`, 10.5, on ? 0x3a2408 : C.muted); b.y = 10; c.addChild(b);
   });
-  left(h, `Vật phẩm: mang tối đa ${DATA.rules.itemSlots}, dùng rồi mới mất`, L + 22, T + 150, 13, C.gold, 0, true);
+  const kit = kitFor(m, levelId), ch = chapterOf(m);
+  const byes = () => {
+  const by = -T - 26, go = prog?.wins ? 'Chơi lại' : 'Vào trận';
+  if (resumeWave !== null) {
+    button(h, 'Đóng', -190, by, 110, 38, C.panelHi, 14, () => h.close());
+    button(h, `Tiếp tục · đợt ${resumeWave}`, -20, by, 190, 38, C.panelHi, 15, () => play(true));
+    button(h, go, 170, by, 150, 38, C.accent, 16, () => play(false));
+  } else {
+    button(h, 'Đóng', -90, by, 130, 38, C.panelHi, 14, () => h.close());
+    button(h, go, 80, by, 170, 38, C.accent, 17, () => play(false));
+  }
+  };
+  if (kit) (['thap', 'vat'] as const).forEach((q, i) => button(h, q === 'thap' ? `Tháp ${kit.length}/${kit.length}` : 'Vật phẩm', L + 74 + i * 112, T + 149, 104, 26, gear === q ? C.accent : C.panelHi, 12, () => { gear = q; audio.play('tap'); h.redraw(); }));
+  if (kit && gear === 'thap') {
+    // mang năm tháp: chạm tháp ngoài bộ thì nó thế chỗ tháp chọn lâu nhất
+    left(h, 'Chọn 5 tháp mang vào trận', L + 250, T + 149, 12, C.muted);
+    const cur = m.kit.filter(id => kit.includes(id)), order = [...kit.filter(id => !cur.includes(id)), ...cur];
+    lv.towers.forEach((id, i) => {
+      const on = kit.includes(id), c = tile(h, L + 50 + i * 72, T + 207, 67, 80, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { kitPicked = id; if (!on) { m.kit = [...order.slice(1), id]; saveMeta(m); } audio.play('tap'); h.redraw(); });
+      const a = Art.towerIcon(id, 50); a.y = -10; a.alpha = on ? 1 : 0.5; c.addChild(a);
+      const nm = plain(DATA.towers[id].name, 9, on ? C.gold : C.muted, { fontWeight: '700', align: 'center', wordWrap: true, wordWrapWidth: 64 }); nm.y = 29; c.addChild(nm);
+      if (kitPicked === id) c.addChild(new Graphics().rect(-24, 37, 48, 2.5).fill(C.accent));
+    });
+    const t = DATA.towers[lv.towers.includes(kitPicked) ? kitPicked : kit[0]]; left(h, `${t.name}: ${t.blurb}`, L + 22, T + 256, 12, C.armor, 556);
+    byes(); return;
+  }
+  left(h, kit ? `Mang tối đa ${DATA.rules.itemSlots}` : `Vật phẩm: mang tối đa ${DATA.rules.itemSlots}, dùng rồi mới mất`, kit ? L + 250 : L + 22, T + 150, 13, kit ? C.muted : C.gold, 0, !kit);
   const lo = Art.icon('loi', 20); lo.position.set(-L - 70, T + 150); h.box.addChild(lo); left(h, `${m.cores} Lõi`, -L - 57, T + 150, 13, C.ice, 0, true);
   DATA.items.forEach((it, i) => {
-    const x = L + 62 + i * 96, y = T + 206, have = m.items[it.id] ?? 0, on = m.loadout.includes(it.id) && have > 0, locked = (it.fromChapter ?? 1) > 1;
+    const x = L + 62 + i * 96, y = T + 206, have = m.items[it.id] ?? 0, on = m.loadout.includes(it.id) && have > 0, locked = (it.fromChapter ?? 1) > ch;
     const c = tile(h, x, y, 90, 88, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => {
       itemPicked = it.id;
       if (!locked && have) { if (on) m.loadout = m.loadout.filter(q => q !== it.id); else { const cur = m.loadout.filter(q => (m.items[q] ?? 0) > 0); m.loadout = [...cur.slice(-DATA.rules.itemSlots + 1), it.id]; } saveMeta(m); }
@@ -112,7 +139,7 @@ export function drawPrep(h: SheetHost, levelId: string, resumeWave: number | nul
     const q = plain(locked ? 'Mở ở chương 2' : on ? `Mang theo · ${have}` : have ? `Có ${have}` : 'Chưa có', 10, on ? C.gold : C.muted); q.y = 22; c.addChild(q);
     if (itemPicked === it.id) c.addChild(new Graphics().rect(-30, 37, 60, 2.5).fill(C.accent));
   });
-  const it = DATA.items.find(i => i.id === itemPicked)!, locked = (it.fromChapter ?? 1) > 1;
+  const it = DATA.items.find(i => i.id === itemPicked)!, locked = (it.fromChapter ?? 1) > ch;
   left(h, `${it.name}: ${it.desc}`, L + 22, T + 270, 12);
   if (!locked) button(h, `Đổi ${it.cost} Lõi`, -L - 76, T + 270, 116, 30, C.panelHi, 12, () => {
     if (m.cores < it.cost) return;
@@ -120,16 +147,15 @@ export function drawPrep(h: SheetHost, levelId: string, resumeWave: number | nul
     if (!m.loadout.includes(it.id) && m.loadout.filter(q => (m.items[q] ?? 0) > 0).length < DATA.rules.itemSlots) m.loadout = [...m.loadout.filter(q => (m.items[q] ?? 0) > 0), it.id];
     saveMeta(m); audio.play('coin'); h.redraw();
   }, m.cores >= it.cost);
-  const by = -T - 26, go = prog?.wins ? 'Chơi lại' : 'Vào trận';
-  if (resumeWave !== null) {
-    button(h, 'Đóng', -190, by, 110, 38, C.panelHi, 14, () => h.close());
-    button(h, `Tiếp tục · đợt ${resumeWave}`, -20, by, 190, 38, C.panelHi, 15, () => play(true));
-    button(h, go, 170, by, 150, 38, C.accent, 16, () => play(false));
-  } else {
-    button(h, 'Đóng', -90, by, 130, 38, C.panelHi, 14, () => h.close());
-    button(h, go, 80, by, 170, 38, C.accent, 17, () => play(false));
-  }
+  byes();
 }
+/** Mô tả lối đi: số lối vào, số lối ra. */
+function roads(lv: (typeof DATA.levels)[string]) {
+  const n = (f: (p: number[][]) => number[]) => new Set(lv.paths.map(p => { const q = f((p as unknown as { points: number[][] }).points); return `${Math.round(q[0] / 30)},${Math.round(q[1] / 30)}`; })).size, so = ['', 'một', 'hai', 'ba'];
+  const a = n(p => p[0]), b = n(p => p[p.length - 1]);
+  return `${so[a]} lối vào${b > 1 ? `, ${so[b]} lối ra` : ''}`;
+}
+let gear: 'thap' | 'vat' = 'thap', kitPicked = 'laserbeam';
 let itemPicked = 'bomlanh';
 
 // ---------------- sổ tay ----------------
@@ -146,10 +172,10 @@ export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Co
   const known = tab === 'thap' ? new Set(open.flatMap(l => DATA.levels[l].towers)) : new Set(m.seen.filter(s => s.startsWith('enemy.')).map(s => s.slice(6)));
   const ids = Object.keys(tab === 'thap' ? DATA.towers : DATA.enemies);
   ids.forEach((id, i) => {
-    const on = page[tab] === id, c = tile(h, L + 52 + (i % 2) * 70, T + 86 + Math.floor(i / 2) * 64, 64, 58, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { page[tab] = id; form = ''; h.redraw(); });
+    const dich = tab === 'dich', on = page[tab] === id, c = tile(h, dich ? L + 38 + (i % 3) * 48 : L + 52 + (i % 2) * 70, dich ? T + 66 + Math.floor(i / 3) * 40 : T + 86 + Math.floor(i / 2) * 64, dich ? 45 : 64, dich ? 37 : 58, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { page[tab] = id; form = ''; h.redraw(); });
     if (!known.has(id)) { const q = txt('?', 26, C.muted); c.addChild(q); return; }
     if (tab === 'thap') { const a = Art.towerIcon(id, 48); c.addChild(a); }
-    else { const u = Art.unit('enemy.' + id), a = stage('enemy.' + id, 40 / Math.max(28, u.height)); a.y = 20 + (DATA.enemies[id].flying ? 30 * 40 / Math.max(28, u.height) : 0); c.addChild(a); }
+    else { const u = Art.unit('enemy.' + id), z = 29 / Math.max(28, u.height), a = stage('enemy.' + id, z); a.y = 14 + (DATA.enemies[id].flying ? 30 * z : 0); c.addChild(a); }
   });
   const id = page[tab], x = L + 172, w = -L - x - 22;
   h.box.addChild(new Graphics().poly(cut(w + 16, 268, 10, x + w / 2 - 2, T + 190)).fill({ color: 0x151417, alpha: 0.8 }).stroke({ width: 1.5, color: C.line }));
@@ -158,8 +184,8 @@ export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Co
     const e = DATA.enemies[id];
     left(h, e.name, x + 8, T + 78, 19, C.gold, 0, true);
     left(h, e.blurb ?? '', x + 8, T + 98, 13, C.armor, w - 16);
-    const rows: [string, string][] = [['Máu', `${e.hp}`], ['Giáp', e.armor ? `${Math.round(e.armor * 100)}%` : 'không'], ['Tốc độ', e.speed > 60 ? 'rất nhanh' : e.speed >= 45 ? 'nhanh' : e.speed >= 35 ? 'vừa' : 'chậm'], ['Lọt thì mất', `${e.lives} mạng`], ['Vàng', `${e.gold}`],
-      ['Kiểu', [e.flying ? 'bay' : 'đi bộ', e.insulated ? 'Dị Thể, cách điện' : 'robot', e.regen ? `hồi ${e.regen} máu/giây` : '', e.heal ? 'sửa đồng bọn' : ''].filter(Boolean).join(', ')]];
+    const rows: [string, string][] = [['Máu', `${e.hp}`], ['Giáp', (e.armor ? `${Math.round(e.armor * 100)}%` : 'không') + (e.shield ? ` · khiên ${e.shield}` : '')], ['Tốc độ', e.speed > 60 ? 'rất nhanh' : e.speed >= 45 ? 'nhanh' : e.speed >= 35 ? 'vừa' : 'chậm'], ['Lọt thì mất', `${e.lives} mạng`], ['Vàng', `${e.gold}`],
+      ['Kiểu', [e.flying ? 'bay' : 'đi bộ', e.insulated ? 'Dị Thể, cách điện' : 'robot', e.regen ? `hồi ${e.regen} máu/giây` : '', e.heal ? 'sửa đồng bọn' : '', e.leap ? 'nhảy qua người chặn' : '', e.burrow ? 'chui cát' : '', e.burst ? 'chết là nổ' : '', e.ward ? 'cấp khiên' : ''].filter(Boolean).join(', ')]];
     rows.forEach(([a, b], i) => { left(h, a, x + 8, T + 158 + i * 24, 13, C.muted); left(h, b, x + 110, T + 158 + i * 24, 13, C.armor, 0, true); });
     return;
   }

@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 from scipy.signal import fftconvolve
-import mon_1b, mon_2
+import ban_do, mon_1b, mon_2, mon_3
 from tach import Atlas, cat, den_nen, hsv, khoi, lop_den, tach_nen, thu
 
 O = Path(__file__).resolve().parent
@@ -176,20 +176,23 @@ def nen():
     ve_nen(san('maps/goc_muoi.png'), [T['duong']], T['boGoc'], T['rongDuong'], [T['thap']], T['be'], T['tram'], T['matDuong'], 'nen')
 
 
+MAT = {6: '#8F9A97', 7: '#9AA08E', 8: '#94879A', 9: '#B4A38C', 10: '#77809A', 11: '#B0A48F', 12: '#A3968A'}  # màu mặt đường theo màn
 LE = (100, 50)  # mép thêm quanh bản đồ 800×450, khớp BLEED trong src/art/sprite/maps.ts
 
 
 def nen_man(chi=None):
     """Nền các màn: đường và bãi đáp vẽ khớp src/data/levels/*.json. Đổi đường hoặc ô thì chạy lại: npm run anh -- nen_man3 (mỗi màn một phần, chạy song song)"""
-    for i, tep in ((1, 'maps/goc_muoi.png'), (2, 'maps/kenh_can.png'), (3, 'maps/tuabin_nen.png'), (4, 'maps/nhamay_nen.png')):
+    for i, tep in ((1, 'maps/goc_muoi.png'), (2, 'maps/kenh_can.png'), (3, 'maps/tuabin_nen.png'), (4, 'maps/nhamay_nen.png'), *((n, f'maps/man{n}.png') for n in range(5, 13))):
         if chi and i != chi: continue
         if not (SRC / tep).exists(): print(f'Thiếu {tep}, bỏ qua'); continue
-        L = json.loads((GOC / f'src/data/levels/level{i}.json').read_text('utf8')); s = san(tep)
+        L = json.loads((GOC / f'src/data/levels/level{i}.json').read_text('utf8')); s = san(tep) if i < 5 else np.asarray(Image.open(SRC / tep).convert('RGB').resize((3000, 1650), Image.LANCZOS)).astype(np.float32) / 255  # từ màn 5: ảnh phủ trọn cả mép
         if i == 2:  # nới lòng kênh thêm 14 điểm cho vừa xà lan
             yy, xx = np.mgrid[0:1350, 0:2400].astype(np.float32); v = yy - (322 - .52 * (xx / 3 - 617)) * 3
             goc = np.where(v < -30, yy, np.where(v < 72, yy - (v + 30) * 42 / 102, yy - 42)); s = np.dstack([ndimage.map_coordinates(s[..., c], [goc, xx], order=1, mode='nearest') for c in range(3)])
-        s = np.pad(s, ((LE[1] * 3,) * 2, (LE[0] * 3,) * 2, (0, 0)), mode='reflect')  # nối thêm mép: màn hình điện thoại dài hơn bản đồ
-        ve_nen(s, [p['points'] for p in L['paths']], L['cornerRadius'], L['roadWidth'], [(q['x'], q['y']) for q in L['slots'] if 'barge' not in q], 56, None, {str(i): '#A9A3A2'}, 'man', LE)
+        if i < 5: s = np.pad(s, ((LE[1] * 3,) * 2, (LE[0] * 3,) * 2, (0, 0)), mode='reflect')  # nối thêm mép: màn hình điện thoại dài hơn bản đồ
+        def cat_duoi(p):  # từ màn 5: đường vẽ dừng dưới chân trạm, khỏi lòi ra sau lưng nó
+            (x0, y0), (x1, y1) = p[-2:]; return p if i < 5 or x1 < 800 else p[:-1] + [[796, y0 + (y1 - y0) * (796 - x0) / (x1 - x0)]]
+        ve_nen(s, [cat_duoi(p['points']) for p in L['paths']], L['cornerRadius'], L['roadWidth'], [(q['x'], q['y']) for q in L['slots'] if 'barge' not in q], 56, None, {str(i): MAT.get(i, '#A9A3A2')}, 'man', LE)
 
 
 def ve_nen(san, cac_duong, R, rong_duong, cac_be, be, tram, mat_duong, ten_ra, le=(0, 0)):
@@ -262,9 +265,9 @@ def ve_nen(san, cac_duong, R, rong_duong, cac_be, be, tram, mat_duong, ten_ra, l
 
 
 D = {**C, 'tam': tam, 'ghi': ghi, 'dat_khop': dat_khop, 'SRC': SRC, 'RA': RA}
-PHAN = {'sungmay': lambda: thap('sungmay'), 'bogi': bogi, 'fx': fx, 'nen': nen, 'frozen': lambda: thap('frozen'), **{f'nen_man{i}': (lambda i=i: nen_man(i)) for i in range(1, 5)}, 'laser': lambda: thap('laser'),
+PHAN = {'sungmay': lambda: thap('sungmay'), 'bogi': bogi, 'fx': fx, 'nen': nen, 'frozen': lambda: thap('frozen'), **{f'nen_man{i}': (lambda i=i: nen_man(i)) for i in range(1, 13)}, 'laserbeam': lambda: thap('laserbeam'), 'shockwave': lambda: thap('shockwave'), 'tesla': lambda: thap('tesla'), 'laser': lambda: thap('laser'),
         **{t: (lambda t=t: getattr(mon_1b, t)(D)) for t in ('nguoi', 'dich', 'drone', 'barrack', 'tram', 'fx2', 'bieu_tuong', 'chan_dung', 'man_hinh')},
-        **{t: (lambda t=t: getattr(mon_2, t)(D)) for t in ('ruoiquet', 'fx3', 'dich2', 'tuabin')}}
+        **{t: (lambda t=t: getattr(mon_2, t)(D)) for t in ('ruoiquet', 'fx3', 'dich2', 'tuabin')}, **{t: (lambda t=t: getattr(mon_3, t)(D)) for t in ('dich3', 'khung', 'vatthe', 'fx4')}, 'vietnam': lambda: ban_do.ban_do(D)}
 if __name__ == '__main__':
     t0 = time.time(); chon = sys.argv[1:]
     if len(chon) == 1: PHAN[chon[0]]()
