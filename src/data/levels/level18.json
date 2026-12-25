@@ -82,7 +82,7 @@
  "rain": {
   "every": 2,
   "jumps": 1,
-  "laser": 0.75
+  "laser": 0.62
  },
  "waves": [
   [
@@ -105,7 +105,8 @@
    { "enemy": "ongnano", "count": 20, "path": 0, "delay": 6 }
   ],
   [
-   { "enemy": "casau", "count": 3, "path": 0 },
+   { "enemy": "casau", "count": 1, "path": 0 },
+   { "enemy": "khigai", "count": 6, "path": 0, "delay": 3 },
    { "enemy": "dronekhien", "count": 9, "path": 1, "delay": 4 }
   ],
   [
@@ -113,19 +114,23 @@
    { "enemy": "phasong", "count": 2, "path": 0, "delay": 3 }
   ],
   [
-   { "enemy": "vebinh", "count": 2, "path": 0 },
+   { "enemy": "vebinh", "count": 1, "path": 0 },
+   { "enemy": "cuathep", "count": 4, "path": 0, "delay": 3 },
    { "enemy": "robotkhien", "count": 7, "path": 1, "delay": 3 }
   ],
   [
-   { "enemy": "xetangco", "count": 2, "path": 1 },
+   { "enemy": "xetangco", "count": 1, "path": 1 },
+   { "enemy": "xeui", "count": 6, "path": 1, "delay": 2 },
    { "enemy": "ongnano", "count": 40, "path": 0, "delay": 4 }
   ],
   [
-   { "enemy": "casau", "count": 3, "path": 1 },
+   { "enemy": "casau", "count": 1, "path": 1 },
+   { "enemy": "khigai", "count": 6, "path": 1, "delay": 3 },
    { "enemy": "rebo", "count": 4, "path": 0, "delay": 3 }
   ],
   [
-   { "enemy": "vebinh", "count": 3, "path": 0 },
+   { "enemy": "vebinh", "count": 2, "path": 0 },
+   { "enemy": "robotkhien", "count": 4, "path": 0, "delay": 4 },
    { "enemy": "cotkhien", "count": 2, "path": 0, "delay": 2 },
    { "enemy": "soithep", "count": 8, "path": 1, "delay": 6 }
   ],
@@ -134,7 +139,8 @@
    { "enemy": "maybang", "count": 5, "path": 0, "delay": 3 }
   ],
   [
-   { "enemy": "casau", "count": 4, "path": 0 },
+   { "enemy": "casau", "count": 2, "path": 0 },
+   { "enemy": "khigai", "count": 7, "path": 0, "delay": 3 },
    { "enemy": "phasong", "count": 2, "path": 1, "delay": 3 }
   ],
   [

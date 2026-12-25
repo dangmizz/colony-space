@@ -4,6 +4,7 @@
 import { Container, Graphics, Text, TextStyleOptions } from 'pixi.js';
 import { cut } from '../art/icons';
 import { P } from '../art/palette';
+import { settings } from './screen';
 
 export const C = {
   armor: P.sand, accent: P.amber, ink: P.ink, gold: P.amberHi, red: P.red, ice: P.ice, hp: P.ice, dim: 0x000000,
@@ -13,7 +14,7 @@ export const HEAD = '"Chakra Petch", "Be Vietnam Pro", system-ui, sans-serif';
 export const BODY = '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif';
 
 /** Thang chữ: chữ nhỏ giữ nguyên, càng to càng thu lại để không lấn phần hình (54 → 36, 28 → 21, 22 → 18, 17 → 14,9). */
-export const sized = (n: number) => (n <= 12 ? n : 12 + (n - 12) * 0.58);
+export const sized = (n: number) => (n <= 12 ? n : 12 + (n - 12) * 0.58) * (settings.big ? (n <= 13 ? 1.2 : 1.13) : 1);
 
 /** Chữ. Từ cỡ 17 trở lên dùng phông tiêu đề. */
 export function txt(s: string, size: number, color: number = C.armor, opts: TextStyleOptions = {}): Text {
@@ -30,6 +31,9 @@ export function txt(s: string, size: number, color: number = C.armor, opts: Text
 }
 /** Chữ thường trên nền tấm: không viền. */
 export const plain = (s: string, size: number, color: number = C.armor, opts: TextStyleOptions = {}) => txt(s, size, color, { stroke: { width: 0, color: C.ink }, ...opts });
+
+/** Thu chữ lại cho vừa bề ngang. */
+export function fit<T extends Text>(t: T, w: number): T { t.scale.set(Math.min(1, w / t.width)); return t; }
 
 /** Thanh máu nhỏ trên đầu. */
 export function bar(g: Graphics, x: number, y: number, w: number, frac: number, color: number = C.hp) {
@@ -55,6 +59,7 @@ export function makeButton(label: string, w: number, h: number, fill: number = C
   bg.poly(cut(w, h, c)).stroke({ width: 2, color: main ? 0xffdc9a : C.line });
   if (!main) for (const s of [-1, 1]) bg.rect(s * (w / 2 - 2) - 1, -h * 0.16, 2, h * 0.32).fill(C.accent);
   const t = plain(label, size, main ? 0x1d140a : C.armor, { fontWeight: '700' });
+  t.scale.set(Math.min(1, (w - 12) / t.width));
   view.addChild(bg, t);
   return { view, bg, label: t };
 }

@@ -2,9 +2,10 @@
 // Có mã xuất để dán lại khi hệ thống dọn dữ liệu web.
 
 import { DATA } from '../core/data';
+import { TRIALS } from '../core/modes';
 import { migrateWorld, World } from '../core/sim';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface LevelProgress { stars: number; bestLives: number; wins: number; /** Độ khó cao nhất đã thắng (0–3), -1 nếu chưa rõ. */ diff: number }
 export interface Meta {
@@ -12,7 +13,8 @@ export interface Meta {
   plays: number;
   wins: number;
   bestLives: number;
-  settings: { speed: number; music: boolean; sfx: boolean; /** Tiết kiệm pin: vẽ 30 khung mỗi giây. */ eco: boolean };
+  settings: { speed: number; music: boolean; sfx: boolean; /** Tiết kiệm pin: vẽ 30 khung mỗi giây. */ eco: boolean;
+    /** Trợ năng: chữ lớn, giảm chớp, tắt rung, thêm ký hiệu bên cạnh màu. */ big: boolean; calm: boolean; still: boolean; marks: boolean };
   /** Đã xem mở đầu và truyện tranh. */
   seenIntro: boolean;
   levels: Record<string, LevelProgress>;
@@ -29,6 +31,10 @@ export interface Meta {
   team: string[];
   /** Năm tháp mang vào trận, chọn được từ khi có hơn năm. */
   kit: string[];
+  /** Thử thách đã xong ("level1.red"), thành tựu đã nhận, mảnh nhật ký đã nhặt (mã màn), số đợt giữ được ở Vô Tận theo bản đồ. */
+  trials: string[]; done: string[]; logs: string[]; endless: Record<string, number>;
+  /** Bộ đếm cộng dồn mọi trận, và các dạng tháp cấp 4 đã dùng. */
+  stat: Record<string, number>; forms: string[];
 }
 export interface BattleSave { v: number; savedAt: number; world: World }
 
@@ -75,6 +81,8 @@ const metaMigrations: Record<number, (m: any) => any> = {
   1: m => ({ ...m, v: 2, seenIntro: false, levels: {}, upgrades: [], seen: [] }),
   // Phase 1 → Phase 2: vật phẩm và độ khó. Sao đã có đổi thành Lõi, mỗi sao 2 Lõi.
   2: m => ({ ...m, v: 3, cores: 2 * Object.values<any>(m.levels ?? {}).reduce((a, p) => a + num(p?.stars, 0), 0), items: {}, loadout: [], difficulty: 1 }),
+  // Phase 4 → Phase 5: thử thách, thành tựu, nhật ký, Vô Tận. Trường mới có mặc định ở migrateMeta.
+  3: m => ({ ...m, v: 4 }),
 };
 
 export function migrateMeta(m: any): Meta {
@@ -89,6 +97,8 @@ export function migrateMeta(m: any): Meta {
   }
   const strs = (x: unknown) => (Array.isArray(x) ? x.filter(s => typeof s === 'string') : []);
   const items: Record<string, number> = {};
+  const nums = (x: any) => { const o: Record<string, number> = {}; if (x && typeof x === 'object') for (const [k, n] of Object.entries<any>(x)) if (num(n, 0) > 0) o[k] = Math.floor(n); return o; };
+  const once = (x: unknown) => [...new Set(strs(x))];
   if (cur.items && typeof cur.items === 'object') for (const [id, n] of Object.entries<any>(cur.items)) if (num(n, 0) > 0) items[id] = Math.min(99, Math.floor(n));
   return {
     v: SAVE_VERSION,
@@ -96,12 +106,15 @@ export function migrateMeta(m: any): Meta {
     settings: {
       speed: [0.5, 1, 2].includes(cur.settings?.speed) ? cur.settings.speed : 1,
       music: cur.settings?.music !== false, sfx: cur.settings?.sfx !== false, eco: cur.settings?.eco === true,
+      big: cur.settings?.big === true, calm: cur.settings?.calm === true, still: cur.settings?.still === true, marks: cur.settings?.marks === true,
     },
     seenIntro: cur.seenIntro === true,
     levels, upgrades: strs(cur.upgrades), seen: strs(cur.seen),
     cores: Math.max(0, Math.floor(num(cur.cores, 0))), items, loadout: strs(cur.loadout).slice(0, 3), difficulty: Math.max(0, Math.min(3, Math.round(num(cur.difficulty, 1)))),
     team: strs(cur.team).filter(id => DATA.heroes[id]).slice(0, 2),
     kit: strs(cur.kit).filter(id => DATA.towers[id]).slice(0, DATA.rules.towerSlots),
+    trials: once(cur.trials).filter(t => TRIALS.some(k => t.endsWith('.' + k)) && !!DATA.levels[t.split('.')[0]]), done: once(cur.done), logs: once(cur.logs).filter(id => !!DATA.levels[id]),
+    endless: nums(cur.endless), stat: nums(cur.stat), forms: once(cur.forms),
   };
 }
 function num(x: unknown, d: number) { return typeof x === 'number' && isFinite(x) ? x : d; }

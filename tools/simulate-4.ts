@@ -79,7 +79,7 @@ if (process.send) {
     const same = LV.map(l => { const run = (cut: boolean) => { const ctx = makeCtx(`level${l}`, modsFrom(['ongngam', 'conghuong'])); let w = createWorld(ctx, 11, { aid: [1, 2] }); w.gold = 1e5; w.lives = 1e5; const t = ctx.level.towers; ctx.slots.forEach((_, i) => { applyCommand(w, ctx, { c: 'unlock', slot: i }); applyCommand(w, ctx, { c: 'build', slot: i, type: t[i % t.length] }); }); for (let k = 0; k < ctx.level.waves.length && !w.result; k++) { applyCommand(w, ctx, { c: 'callWave' }); for (let i = 0; i < 300; i++) { step(w, ctx); w.events.length = 0; if (cut && i === 120) w = JSON.parse(snapshot(w)); } } return snapshot(w); }; return run(false) === run(true); });
     check(`Lưu giữa trận rồi đọc lại, màn 13–20 ${same.every(Boolean) ? '' : LV.filter((_, i) => !same[i]).join()}`, same.every(Boolean));
     const { ctx, w } = start('level12'); applyCommand(w, ctx, { c: 'callWave' }); go(w, ctx, 8); const old: any = JSON.parse(snapshot(w)); old.v = 7; delete old.aid; for (const k of ['stage', 'railAt', 'rain', 'aid']) delete old.map[k];
-    const m = migrateWorld(old); let died = ''; try { go(m, ctx, 40); } catch (e) { died = String(e); } check(`Trận lưu từ Phase 3 (v7) vẫn chạy tiếp ${died}`, m.v === 8 && !died);
+    const m = migrateWorld(old); let died = ''; try { go(m, ctx, 40); } catch (e) { died = String(e); } check(`Trận lưu từ Phase 3 (v7) vẫn chạy tiếp ${died}`, m.v === 9 && !died);
   }
   { // truyện liền mạch
     const S = story as any, ids = Array.from({ length: 20 }, (_, i) => `level${i + 1}`);

@@ -107,7 +107,7 @@
    { "enemy": "rancat", "count": 5, "delay": 4 }
   ],
   [
-   { "enemy": "dronekhien", "count": 10 },
+   {"enemy": "dronekhien", "count": 6}, {"enemy": "xeui", "count": 4, "delay": 2},
    { "enemy": "robotkhien", "count": 4, "delay": 4 },
    { "enemy": "ruoiquet", "count": 9, "delay": 9 }
   ],
@@ -118,7 +118,7 @@
   ],
   [
    { "enemy": "rancat", "count": 10 },
-   { "enemy": "robotkhien", "count": 6, "delay": 4 },
+   {"enemy": "xeui", "count": 8, "delay": 4},
    { "enemy": "dronekhien", "count": 7, "delay": 8 }
   ],
   [
@@ -127,7 +127,7 @@
    { "enemy": "dronekhien", "count": 9, "delay": 6 }
   ],
   [
-   { "enemy": "robotkhien", "count": 9 },
+   {"enemy": "robotkhien", "count": 5}, {"enemy": "cuathep", "count": 3, "delay": 2},
    { "enemy": "rancat", "count": 8, "delay": 4 },
    { "enemy": "mayhan", "count": 4, "delay": 6 }
   ],

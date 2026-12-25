@@ -10,6 +10,8 @@ import { loadBattle, loadMeta } from '../save/save';
 import { C, plain, txt } from './draw';
 import { showBackup } from './modal';
 import type { Screen } from './screen';
+import { settingsCard } from './settings';
+import { MODES } from '../core/modes';
 import { UiScene } from './ui-scene';
 import story from '../data/story.json';
 import { DATA } from '../core/data';
@@ -73,12 +75,13 @@ export class Title extends UiScene {
     let y = 52;
     this.box.y = this.screen.LH * (battle ? 0.55 : 0.61); // thêm một hàng nút thì dời cả cụm lên
     if (battle) {
-      const lvl = DATA.levels[battle.world.levelId]?.name ?? '';
+      const lvl = battle.world.mode ? MODES[battle.world.mode].name : DATA.levels[battle.world.levelId]?.name ?? '';
       this.button(this.box, `Tiếp tục: ${lvl} · đợt ${Math.max(1, battle.world.wave.started)}`, 0, y, 236, 40, C.panelHi, 13, () => { audio.unlock(); this.go.resume(); });
       y += 47;
     }
-    this.button(this.box, 'Sao lưu', -61, y, 114, 40, C.panelHi, 13, () => showBackup(() => { this.layout(); this.overlay.card({ title: 'Đã nạp bản lưu', text: this.where(), buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true }); }));
-    this.button(this.box, 'Nhảy màn', 61, y, 114, 40, C.panelHi, 13, () => this.askJump());
+    this.button(this.box, 'Cài đặt', -80, y, 76, 40, C.panelHi, 13, () => settingsCard(this.overlay, loadMeta(), () => { this.overlay.close(); this.layout(); }));
+    this.button(this.box, 'Sao lưu', 0, y, 76, 40, C.panelHi, 13, () => showBackup(() => { this.layout(); this.overlay.card({ title: 'Đã nạp bản lưu', text: this.where(), buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true }); }));
+    this.button(this.box, 'Nhảy màn', 80, y, 76, 40, C.panelHi, 13, () => this.askJump());
     const top = topLevel(meta), stale = top > Math.max(0, fileTop());
     const ver = plain(`${top ? `Tới màn ${top}${stale ? ' · chưa lưu ra tệp' : ' · đã lưu ra tệp'}` : 'Chưa thắng màn nào'} · bản ${__APP_VERSION__}`, 10, stale && top ? C.gold : C.muted);
     ver.position.set(0, y + 31);

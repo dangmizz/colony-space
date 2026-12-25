@@ -96,6 +96,7 @@
   "conduct",
   "overload"
  ],
+ "hpMult": 0.92,
  "waves": [
   [
    { "enemy": "maybang", "count": 2, "path": 1 }

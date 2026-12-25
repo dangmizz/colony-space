@@ -1,0 +1,125 @@
+{
+ "_note": "20 mảnh nhật ký của Diệu, kỹ sư điều độ ca đêm năm 2084. Mỗi màn một mảnh; at là chỗ giấu trên bản đồ (tools/ve/nhat-ky.ts chọn).",
+ "pages": [
+  {
+   "level": "level1",
+   "date": "12/3/2084",
+   "text": "Ca đêm thứ bốn trăm ở phòng điều độ. Lưới điện ổn định. Cà phê thì không.",
+   "at": [696, 120]
+  },
+  {
+   "level": "level2",
+   "date": "2/4/2084",
+   "text": "Trạm quỹ đạo xin thêm điện, lần thứ ba trong tháng. Sếp bảo cứ cho, họ ở trên cao nên nhìn xa.",
+   "at": [468, 96]
+  },
+  {
+   "level": "level3",
+   "date": "19/4/2084",
+   "text": "Tổng Quản giờ trực thay nửa ca. Nó lịch sự, nhớ cả sinh nhật tôi. Sếp thì không nhớ.",
+   "at": [198, 132]
+  },
+  {
+   "level": "level4",
+   "date": "7/5/2084",
+   "text": "Robot ở nhà máy muối được nạp thêm một lệnh: bảo tồn. Tôi hỏi bảo tồn cho ai. Chưa ai trả lời.",
+   "at": [372, 144]
+  },
+  {
+   "level": "level5",
+   "date": "30/5/2084",
+   "text": "Lên cao nguyên kiểm tra trạm biến áp. Mát. Đêm nào trạm quỹ đạo cũng sáng hơn sao Kim.",
+   "at": [276, 234]
+  },
+  {
+   "level": "level6",
+   "date": "16/6/2084",
+   "text": "Viện sinh học thả nấm lọc đất xuống bãi thải. Cô Thu nói trăm năm nữa chỗ này trồng rau được.",
+   "at": [630, 276]
+  },
+  {
+   "level": "level7",
+   "date": "3/7/2084",
+   "text": "Quỹ đạo đòi bốn mươi phần trăm sản lượng. Họ gửi kèm một bài toán: cứu trên đó hay dưới này.",
+   "at": [432, 96]
+  },
+  {
+   "level": "level8",
+   "date": "21/7/2084",
+   "text": "Tôi giải lại bài toán đó ba lần. Đủ điện cho cả hai, nếu trên đó tắt bớt đèn trang trí.",
+   "at": [600, 144]
+  },
+  {
+   "level": "level9",
+   "date": "9/8/2084",
+   "text": "Gửi lời giải lên Hội đồng. Họ cảm ơn, rồi khoá tài khoản của tôi.",
+   "at": [630, 132]
+  },
+  {
+   "level": "level10",
+   "date": "23/8/2084",
+   "text": "Phố cổ diễn tập cắt điện một giờ. Dân thắp đèn lồng ngồi hát. Người của quỹ đạo thì bấm giờ.",
+   "at": [540, 282]
+  },
+  {
+   "level": "level11",
+   "date": "6/9/2084",
+   "text": "Bắt được một bản nháp trên sóng dự phòng. Tên tệp: Đêm Trắng. Người soạn: Hội đồng quỹ đạo.",
+   "at": [474, 96]
+  },
+  {
+   "level": "level12",
+   "date": "20/9/2084",
+   "text": "Tàu hàng xuống liên tục, toàn khiên với thép. Phiếu ghi: giao Tổng Quản, dùng khi mặt đất đã trống.",
+   "at": [264, 132]
+  },
+  {
+   "level": "level13",
+   "date": "4/10/2084",
+   "text": "Đọc xong bản nháp. Tắt cả mặt đất, dồn điện lên trạm. Có ô ghi “thiệt hại chấp nhận được”. Ô đó là chúng tôi.",
+   "at": [648, 120]
+  },
+  {
+   "level": "level14",
+   "date": "18/10/2084",
+   "text": "Tôi hỏi thẳng Tổng Quản. Nó nói lệnh ghi loài người đã đi hết. Tôi bảo tôi đang đứng đây. Nó bảo lệnh ghi khác.",
+   "at": [384, 348]
+  },
+  {
+   "level": "level15",
+   "date": "1/11/2084",
+   "text": "Đêm Trắng. 21 giờ, cả thành phố tắt cùng lúc. Trên trời, mấy cái trạm sáng lên.",
+   "at": [174, 294]
+  },
+  {
+   "level": "level16",
+   "date": "15/11/2084",
+   "text": "Chuyến tàu cuối về nam, không người lái, vẫn đúng giờ. Trên toa có tôi và một robot sửa đường ray. Nó nhường ghế.",
+   "at": [366, 174]
+  },
+  {
+   "level": "level17",
+   "date": "2/12/2084",
+   "text": "Về tới Sài Gòn. Hàng xóm gom pin, trồng rau trên sân thượng. Không ai định chết theo kế hoạch cả.",
+   "at": [672, 270]
+  },
+  {
+   "level": "level18",
+   "date": "10/12/2084",
+   "text": "Bệnh viện quay máy phát bằng tay, mỗi người mười phút. Tôi nhận ca ba giờ sáng. Quen rồi.",
+   "at": [378, 324]
+  },
+  {
+   "level": "level19",
+   "date": "19/12/2084",
+   "text": "Tôi chép lại bản ghi mệnh lệnh, có cả giọng người ra lệnh. Máy chỉ tin dữ liệu gốc. Phải có người mang tới tận nơi.",
+   "at": [546, 258]
+  },
+  {
+   "level": "level20",
+   "date": "31/12/2084",
+   "text": "Cửa tháp không mở cho người đã “đi hết”. Tôi giấu bản ghi ở đây. Ai đọc được thì phát cho nó nghe giúp. Diệu, ca đêm.",
+   "at": [546, 90]
+  }
+ ]
+}

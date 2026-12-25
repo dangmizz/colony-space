@@ -2,6 +2,7 @@
 // Trạng thái World là JSON thuần để lưu/đọc lại giữa trận.
 
 import { Ctx, DamageGroup, DATA, diffOf, groundDist, makeCtx, Mods, nearestOnPaths, NO_MODS } from './data';
+import type { Mode } from './modes';
 import { towerStats, TowerStats } from './stats';
 
 export interface Enemy {
@@ -140,8 +141,10 @@ export interface MapState { unlocked: number[]; spores: { slot: number; until: n
 const newMap = (): MapState => ({ unlocked: [], spores: [], closed: -1, gateFrom: 0, route: 0, lamps: [], wind: 1, craneAt: 0, stage: 0, railAt: 0, rain: false, aid: [] });
 
 export interface World {
-  v: 8;
+  v: 9;
   levelId: string;
+  /** Thử thách hoặc Vô Tận; không có là màn thường. */
+  mode?: Mode;
   mods: Mods;
   /** Hai hero người chơi chọn; null = đội có sẵn của màn, kể cả người tới giữa trận. */
   team: string[] | null;
@@ -157,7 +160,7 @@ export interface World {
   zones: Zone[]; items: string[]; hpMult: number;
   paras: Para[]; drop: { readyAt: number }; barge: number; turbine: { readyAt: number; sweepAt: number };
   result: null | 'win' | 'lose';
-  stats: { kills: number; leaked: number; built: number; earlyCalls: number; reactions: number; drops: number };
+  stats: { kills: number; leaked: number; built: number; earlyCalls: number; reactions: number; drops: number; /** Từ v9, để tính thành tựu. */ ults: number; sold: number; bosses: number; heroDeaths: number; jams: number; trains: number; most: number; forms: string[] };
   events: GameEvent[];
 }
 
@@ -184,15 +187,19 @@ export type CmdResult = { ok: true } | { ok: false; reason: string };
 
 // ---------- khởi tạo ----------
 
+const MORE_STATS = { ults: 0, sold: 0, bosses: 0, heroDeaths: 0, jams: 0, trains: 0, most: 0 };
+
 export function createWorld(ctx: Ctx, seed = 84, o: { items?: string[]; hpMult?: number; team?: string[] | null; kit?: string[] | null; diff?: number; aid?: number[] } = {}): World {
   const diff = o.diff ?? 1, D = diffOf(ctx.level, diff);
   const w: World = {
-    v: 8, levelId: ctx.level.id, mods: { ...ctx.mods }, team: o.team?.length ? [...o.team] : null, kit: o.kit?.length ? [...o.kit] : null, diff, map: newMap(), aid: [...(o.aid ?? [])], tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
+    v: 9, levelId: ctx.level.id, ...(ctx.level.mode ? { mode: ctx.level.mode } : {}), mods: { ...ctx.mods }, team: o.team?.length ? [...o.team] : null, kit: o.kit?.length ? [...o.kit] : null, diff, map: newMap(), aid: [...(o.aid ?? [])], tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
     gold: Math.round(ctx.level.gold * D.gold) + ctx.mods.startGold, lives: ctx.level.lives,
     wave: { started: 0, phase: 'idle', countdown: 0, spawns: [] },
-    enemies: [], towers: [], heroes: [], projectiles: [], zones: [], items: [...(o.items ?? [])], hpMult: o.hpMult ?? D.hp, paras: [], drop: { readyAt: 0 }, barge: 0, turbine: { readyAt: 0, sweepAt: 0 }, result: null,
-    stats: { kills: 0, leaked: 0, built: 0, earlyCalls: 0, reactions: 0, drops: 0 }, events: [],
+    enemies: [], towers: [], heroes: [], projectiles: [], zones: [], items: [...(o.items ?? [])], hpMult: (o.hpMult ?? D.hp) * (ctx.level.hpMult ?? 1), paras: [], drop: { readyAt: 0 }, barge: 0, turbine: { readyAt: 0, sweepAt: 0 }, result: null,
+    stats: { kills: 0, leaked: 0, built: 0, earlyCalls: 0, reactions: 0, drops: 0, ...MORE_STATS, forms: [] }, events: [],
   };
+  // thử thách: mặt trận nào tính mở từ đợt 1 thì xây được ngay từ đầu
+  if (ctx.level.mode) w.map.stage = ctx.level.stages?.filter(s => s.wave <= 1).length ?? 0;
   ctx.level.heroes.forEach((h, i) => { if (!h.joinWave) addHero(w, ctx, i); });
   return w;
 }
@@ -266,7 +273,9 @@ export function migrateWorld(raw: any): World {
     w.diff = DATA.rules.difficulty.reduce((b, d, i) => Math.abs(d.hp - w.hpMult) < Math.abs(DATA.rules.difficulty[b].hp - w.hpMult) ? i : b, 1);
   }
   // v7: bản đồ mở thêm mặt trận, tàu chạy qua, mưa axit, viện binh.
-  if ((w as any).v === 7) { w.v = 8; w.map = { ...newMap(), ...w.map }; w.aid = []; }
+  if ((w as any).v === 7) { (w as any).v = 8; w.map = { ...newMap(), ...w.map }; w.aid = []; }
+  // v8: thử thách, Vô Tận và bộ đếm cho thành tựu.
+  if ((w as any).v === 8) { w.v = 9; w.stats = { ...MORE_STATS, ...w.stats, most: w.towers.length, forms: w.towers.filter(t => t.form).map(t => `${t.type}.${t.form}`) }; }
   return w;
 }
 
@@ -373,6 +382,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
       if (slotStage(w, ctx, cmd.slot)) return { ok: false, reason: 'Khu này chưa mở' };
       if (slotLock(w, ctx, cmd.slot)) return { ok: false, reason: 'Ô đang khoá' };
       if (spored(w, cmd.slot)) return { ok: false, reason: 'Bào tử phủ ô này, chạm để dọn' };
+      if (ctx.level.maxTowers && w.towers.length >= ctx.level.maxTowers) return { ok: false, reason: `Chỉ được ${ctx.level.maxTowers} tháp` };
       const cost = buildCost(ctx, cmd.type);
       if (w.gold < cost) return { ok: false, reason: 'Không đủ vàng' };
       w.gold -= cost;
@@ -385,7 +395,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
         t.soldiers.push({ id: w.nextId++, hp: 0, maxHp: 0, x: s.x, y: s.y, px: s.x, py: s.y, target: 0, respawnAt: t.activeAt, slotIdx: i });
       }
       w.towers.push(t);
-      w.stats.built++;
+      w.stats.built++; w.stats.most = Math.max(w.stats.most, w.towers.length);
       w.events.push({ k: 'build', slot: cmd.slot, type: cmd.type });
       return { ok: true };
     }
@@ -397,7 +407,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
       const cost = upgradeCost(ctx, t);
       if (w.gold < cost) return { ok: false, reason: 'Không đủ vàng' };
       w.gold -= cost; t.spent += cost; t.level++; t.heat = 0; t.run = null;
-      if (t.level === 4) { t.form = cmd.form!; w.events.push({ k: 'form', slot: cmd.slot, form: t.form }); }
+      if (t.level === 4) { t.form = cmd.form!; w.stats.forms.push(`${t.type}.${t.form}`); w.events.push({ k: 'form', slot: cmd.slot, form: t.form }); }
       refitSoldiers(ctx, t);
       w.events.push({ k: 'upgrade', slot: cmd.slot });
       return { ok: true };
@@ -422,7 +432,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
       w.gold += refund;
       for (const s of t.soldiers) releaseBlocked(w, s.id);
       w.towers = w.towers.filter(x => x !== t);
-      w.events.push({ k: 'sell', slot: cmd.slot, refund });
+      w.stats.sold++; w.events.push({ k: 'sell', slot: cmd.slot, refund });
       return { ok: true };
     }
     case 'rally': {
@@ -477,7 +487,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
       if (!e) return { ok: false, reason: 'Lưỡi gặt chưa quay' };
       const R = ctx.enemies[e.type].reap!;
       e.boss!.reapAt = 0; e.boss!.nextReap = w.time + R.every; e.boss!.jammedUntil = w.time + R.jam; e.stunUntil = w.time + R.jam;
-      w.events.push({ k: 'jam', id: e.id, seconds: R.jam });
+      w.stats.jams++; w.events.push({ k: 'jam', id: e.id, seconds: R.jam });
       return { ok: true };
     }
     case 'unlock': {
@@ -639,7 +649,7 @@ function updateWaves(w: World, ctx: Ctx) {
   while (wv.spawns.length && wv.spawns[0].at <= w.time + 1e-9) {
     const s = wv.spawns.shift()!;
     const def = ctx.enemies[s.type];
-    const hp = def.hp * w.hpMult;
+    const G = ctx.level.hpGrowth, hp = def.hp * w.hpMult * (G ? Math.pow(1 + G.rate, Math.max(0, wv.started - G.from)) : 1);
     const lane = (rand(w) * 2 - 1) * ctx.rules.enemyLaneSpread;
     let path = Math.min(s.path < 0 ? w.map.route : s.path ?? 0, ctx.paths.length - 1);
     if (path === w.map.closed) path = (path + 1 + (w.nextId % (ctx.paths.length - 1))) % ctx.paths.length;
@@ -657,7 +667,7 @@ function updateWaves(w: World, ctx: Ctx) {
 
 function spawn(w: World, ctx: Ctx, type: string, path: number, dist: number, lane: number, hp: number) {
   // Đoàn tàu: đầu tàu kéo theo các toa, mỗi toa là một con riêng
-  if (ctx.enemies[type].tail) { lane = 0; ctx.enemies[type].tail!.forEach((c, i) => spawn(w, ctx, c, path, dist - (i + 1) * ctx.enemies[type].gap!, 0, ctx.enemies[c].hp * w.hpMult)); }
+  if (ctx.enemies[type].tail) { lane = 0; ctx.enemies[type].tail!.forEach((c, i) => spawn(w, ctx, c, path, dist - (i + 1) * ctx.enemies[type].gap!, 0, ctx.enemies[c].hp * hp / ctx.enemies[type].hp)); }
   const def = ctx.enemies[type], p = ctx.paths[path].at(dist);
   w.enemies.push({
     id: w.nextId++, type, hp, maxHp: hp, shield: def.shield ?? 0, maxShield: def.shield ?? 0, path, dist, lane,
@@ -961,7 +971,7 @@ function updateRail(w: World, ctx: Ctx) {
   if (!R || !at) return;
   const now = (t: number) => w.time >= t - ctx.dt / 2 && w.time < t + ctx.dt / 2; // nửa nhịp hai bên: sai số cộng dồn không làm báo hai lần
   if (now(at - R.warn)) w.events.push({ k: 'railWarn', seconds: R.warn });
-  if (now(at)) w.events.push({ k: 'rail' });
+  if (now(at)) { w.stats.trains++; w.events.push({ k: 'rail' }); }
   if (w.time < at + 0.4) return;
   w.map.railAt = at + R.every;
   const [x, y] = R.from, [tx, ty] = R.to, L = Math.hypot(tx - x, ty - y), dx = (tx - x) / L, dy = (ty - y) / L;
@@ -1074,7 +1084,7 @@ function hurtAlly(w: World, ctx: Ctx, b: BlockerRef, amount: number) {
   if (b.kind === 'hero') {
     const h = b.obj as Hero;
     h.respawnAt = w.time + ctx.heroes[h.type].respawnSeconds - ctx.mods.heroRespawn;
-    w.events.push({ k: 'heroDie', hero: h.id });
+    w.stats.heroDeaths++; w.events.push({ k: 'heroDie', hero: h.id });
   } else if (b.kind === 'soldier') {
     const s = b.obj as Soldier;
     s.respawnAt = w.time + towerStats(ctx, b.owner!).respawn;
@@ -1381,7 +1391,7 @@ function castUlt(w: World, ctx: Ctx, id: number, x: number, y: number): CmdResul
     const d = Math.hypot(x - h.x, y - h.y); if (d < 12) return { ok: false, reason: 'Chọn hướng chém' };
     const tx = h.x + (x - h.x) / d * U.half!, ty = h.y + (y - h.y) / d * U.half!;
     h.facing = tx >= h.x ? 1 : -1; h.ultAt = w.time + ultCooldown(ctx, h.type); if (ctx.mods.ultHeal) h.hp = h.maxHp;
-    w.events.push({ k: 'ult', hero: h.id, kind: 'line', x: h.x, y: h.y }, { k: 'slash', hero: h.id, x: h.x, y: h.y, tx, ty, big: true });
+    w.stats.ults++; w.events.push({ k: 'ult', hero: h.id, kind: 'line', x: h.x, y: h.y }, { k: 'slash', hero: h.id, x: h.x, y: h.y, tx, ty, big: true });
     slashLine(w, ctx, h.x, h.y, tx, ty, U.radius!, U.damage! * (1 + ctx.mods.heroSkill));
     return { ok: true };
   }
@@ -1396,7 +1406,7 @@ function castUlt(w: World, ctx: Ctx, id: number, x: number, y: number): CmdResul
     }
     h.ultAt = w.time + ultCooldown(ctx, h.type);
     if (ctx.mods.ultHeal && h.respawnAt === 0) h.hp = h.maxHp;
-    w.events.push({ k: 'ult', hero: h.id, kind: U.kind, x: h.x, y: h.y });
+    w.stats.ults++; w.events.push({ k: 'ult', hero: h.id, kind: U.kind, x: h.x, y: h.y });
     return { ok: true };
   }
   if (U.kind !== 'rain' && n.dist > ctx.level.roadWidth) return { ok: false, reason: `${U.name} phải đặt trên đường` };
@@ -1410,7 +1420,7 @@ function castUlt(w: World, ctx: Ctx, id: number, x: number, y: number): CmdResul
   else zone(w, { kind: 'rain', x, y, r: U.radius!, dps: U.dps! * k, until: w.time + U.seconds });
   h.ultAt = w.time + ultCooldown(ctx, h.type);
   if (ctx.mods.ultHeal && h.respawnAt === 0) h.hp = h.maxHp;
-  w.events.push({ k: 'ult', hero: h.id, kind: U.kind, x: U.kind === 'rain' ? x : n.x, y: U.kind === 'rain' ? y : n.y });
+  w.stats.ults++; w.events.push({ k: 'ult', hero: h.id, kind: U.kind, x: U.kind === 'rain' ? x : n.x, y: U.kind === 'rain' ? y : n.y });
   return { ok: true };
 }
 
@@ -1621,7 +1631,7 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
     const bonus = w.heroes.reduce((n, h) => { const F = ctx.heroes[h.type].kit?.fetch; return n + (F && h.respawnAt === 0 && groundDist(ctx, h.x - e.x, h.y - e.y) <= F.radius ? F.gold : 0); }, 0);
     const gold = Math.max(1, Math.round(def.gold * diffOf(ctx.level, w.diff).bounty)) + (react ? ctx.mods.reactionGold : 0) + bonus;
     w.gold += gold;
-    w.stats.kills++;
+    w.stats.kills++; if (def.boss) w.stats.bosses++;
     w.events.push({ k: 'die', x: e.x, y: e.y, type: e.type, gold, id: e.id });
     releaseBlockedBy(w, e);
     if (def.burst) { w.events.push({ k: 'burst', x: e.x, y: e.y, r: def.burst.radius }); dazeAllies(w, ctx, e.x, e.y, def.burst.radius, def.burst.damage, def.burst.daze); }

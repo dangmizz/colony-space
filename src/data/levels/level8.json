@@ -5,7 +5,7 @@
  },
  "roadWidth": 44,
  "slotOffset": 58,
- "lives": 20,
+ "lives": 20, "hpMult": 0.86,
  "dropFromWave": 1,
  "id": "level8",
  "name": "Lòng Chảo Nấm",

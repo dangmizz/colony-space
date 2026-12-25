@@ -7,7 +7,11 @@ import { cut, IconId } from '../art/icons';
 import { audio } from '../audio/audio';
 import { DATA, diffOf, UpgradeDef, upgradeOpen } from '../core/data';
 import { chapterOf, heroesOwned, kitFor, Meta, saveMeta, starsTotal, teamFor } from '../save/save';
-import { C, makeButton, plain, txt } from './draw';
+import { Mode, MODES, TRIALS, tuneOf } from '../core/modes';
+import type { World } from '../core/sim';
+import { ACHIEVEMENTS, progressOf } from '../save/progress';
+import diary from '../data/diary.json';
+import { C, fit, makeButton, plain, txt } from './draw';
 
 export const SHEET = { w: 604, h: 336 };
 export interface SheetHost {
@@ -58,7 +62,7 @@ export function drawUpgrades(h: SheetHost) {
         else h.box.addChildAt(new Graphics().rect(x - 45, y - 1, 13, 3).fill(on ? C.accent : C.line), 1);
       }
       const c = tile(h, x, y, 70, 42, picked === u.id ? 0xffffff : owned ? C.ice : can ? C.accent : C.line, owned ? 0x1d3136 : 0x262528, () => { picked = u.id; audio.play('tap'); h.redraw(); });
-      const t = plain(u.name, u.name.length > 11 ? 9.5 : 10.5, owned ? C.ice : open ? C.armor : C.muted, { fontWeight: '700', align: 'center', wordWrap: true, wordWrapWidth: 68 }); t.y = -7; c.addChild(t);
+      const t = fit(plain(u.name, 10.5, owned ? C.ice : open ? C.armor : C.muted, { fontWeight: '700' }), 70); t.y = -7; c.addChild(t);
       const p = plain(owned ? 'Đã có' : `${u.cost} sao`, 10.5, owned ? C.ice : can ? C.gold : C.muted); p.y = 11; c.addChild(p);
     });
   });
@@ -81,28 +85,54 @@ function blocked(owned: string[], u: UpgradeDef) {
 
 // ---------------- chuẩn bị trận ----------------
 
-export function drawPrep(h: SheetHost, levelId: string, resumeWave: number | null, play: (resume: boolean) => void) {
-  const m = h.meta, lv = DATA.levels[levelId], prog = m.levels[levelId], n = DATA.levelOrder.indexOf(levelId) + 1;
-  const k = plain(`MÀN ${n}${lv.boss ? ' · BOSS VÙNG' : ''}`, 12, C.accent, { letterSpacing: 1.5, fontWeight: '700' }); k.position.set(0, T + 17); h.box.addChild(k);
-  const title = txt(lv.name, 22); title.position.set(0, T + 37); h.box.addChild(title);
+/** Kiểu trận đang chọn trong bảng: thường, hai thử thách, hoặc Vô Tận (kèm bản đồ đang chọn). */
+let mode: Mode | undefined, arena = '';
+export function prepMode(m?: Mode) { mode = m; arena = ''; }
+
+export function drawPrep(h: SheetHost, first: string, saved: World | null, start: (levelId: string, resume: boolean, mode?: Mode) => void) {
+  const m = h.meta, deep = mode === 'endless', levelId = deep && arena ? arena : first, lv = DATA.levels[levelId], prog = m.levels[levelId], n = DATA.levelOrder.indexOf(levelId) + 1;
+  const play = (resume: boolean) => start(levelId, resume, mode), resumeWave = saved?.levelId === levelId && saved.mode === mode ? Math.max(1, saved.wave.started) : null;
+  const k = plain(deep ? 'SAU TRẬN CUỐI' : `MÀN ${n}${lv.boss ? ' · BOSS VÙNG' : ''}`, 12, C.accent, { letterSpacing: 1.5, fontWeight: '700' }); k.position.set(0, T + 17); h.box.addChild(k);
+  const title = txt(deep ? MODES.endless.name : lv.name, 22); title.position.set(0, T + 37); h.box.addChild(title);
   const team = teamFor(m, levelId), heroes = team ? '' : ' · ' + lv.heroes.map(x => DATA.heroes[x.id].name + (x.joinWave ? ` (đợt ${x.joinWave})` : '')).join(', ');
-  const info = plain(`${lv.waves.length} đợt · ${roads(lv)}${heroes}${prog ? ` · kỷ lục ${prog.stars} sao, còn ${prog.bestLives} mạng` : ''}`, 12, C.muted); info.position.set(0, T + 60); h.box.addChild(info);
+  const info = plain(deep ? 'Địch không dừng. Trụ được mấy đợt?' : `${lv.waves.length} đợt · ${roads(lv)}${heroes}${prog ? (team ? ` · ${prog.stars} sao` : ` · kỷ lục ${prog.stars} sao, còn ${prog.bestLives} mạng`) : ''}`, 12, C.muted); info.position.set(0, T + 60); h.box.addChild(info);
   const own = heroesOwned(m), step = own.length > 4 ? 45 : 52;
   if (team) for (const c of [k, title, info]) c.x = own.length > 6 ? -182 : own.length > 4 ? -148 : -70;
+  if (team) { const room = own.length * step + 34, w = SHEET.w - room; info.scale.set(Math.min(1, w / info.width)); fit(title, w); fit(k, w); for (const c of [k, title, info]) c.x = L + 14 + w / 2; }
   if (team) own.forEach((id, i) => {
     const on = team.includes(id), c = tile(h, -L - 46 - (own.length - 1 - i) * step, T + 38, step - 4, 48, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { if (on) return; m.team = [team[1], id]; saveMeta(m); h.redraw(); });
     const p = Art.portrait('hero.' + id, step - 12, on ? C.accent : C.line); p.alpha = on ? 1 : 0.45; c.addChild(p);
   });
-  left(h, 'Độ khó', L + 22, T + 84, 13, C.gold, 0, true);
-  DATA.rules.difficulty.forEach((_, i) => {
-    const d = diffOf(lv, i);
-    const on = m.difficulty === i, c = tile(h, L + 90 + i * 141, T + 114, 134, 40, on ? 0xffdc9a : C.line, on ? 0xf09a1e : 0x262528, () => { m.difficulty = i; saveMeta(m); h.redraw(); });
-    const a = plain(d.name, 14, on ? 0x1d140a : C.armor, { fontWeight: '700' }); a.y = -7; c.addChild(a);
-    const b = plain(`máu ${Math.round(d.hp * 100)}%${(prog?.diff ?? -1) >= i ? ' · đã thắng' : ''}`, 10.5, on ? 0x3a2408 : C.muted); b.y = 10; c.addChild(b);
+  left(h, deep ? 'Bản đồ' : mode ? 'Luật chơi' : 'Độ khó', L + 22, T + 82, 13, C.gold, 0, true);
+  if (deep) MODES.endless.maps.forEach((id, i) => {
+    const on = id === levelId, c = tile(h, L + 76 + i * 113, T + 114, 108, 40, on ? 0xffdc9a : C.line, on ? 0xf09a1e : 0x262528, () => { arena = id; audio.play('tap'); h.redraw(); });
+    const a = plain(DATA.levels[id].name, 12, on ? 0x1d140a : C.armor, { fontWeight: '700' }); a.scale.set(Math.min(1, 100 / a.width)); a.y = -7; c.addChild(a);
+    const b = plain(m.endless[id] ? `kỷ lục ${m.endless[id]} đợt` : 'chưa thử', 10.5, on ? 0x3a2408 : C.muted); b.y = 10; c.addChild(b);
   });
+  else {
+    // ba sao thì mở hai thử thách, chọn ngay trên hàng này
+    if ((prog?.stars ?? 0) >= 3) [undefined, ...TRIALS].forEach((md, i) => {
+      const on = mode === md, c = tile(h, L + 218 + i * 144, T + 81, 138, 24, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528), won = md && m.trials.includes(`${levelId}.${md}`);
+      h.hit(c, 138, 32, () => { mode = md; audio.play('tap'); h.redraw(); });
+      if (md) { const ic = Art.icon(md, 16); ic.x = -56; ic.alpha = won ? 1 : 0.55; c.addChild(ic); }
+      const t = fit(plain(md ? MODES[md].name : 'Trận thường', 12, on ? C.gold : C.armor, { fontWeight: '700' }), md ? 92 : 126); t.x = md ? 2 : 0; c.addChild(t);
+      if (won) { const ck = Art.icon('check', 13); ck.x = 58; c.addChild(ck); }
+    });
+    else { const t = left(h, prog ? 'Đạt 3 sao để mở hai thử thách' : '', 0, T + 82, 12, C.muted); t.anchor.set(1, 0.5); t.x = -L - 22; }
+    if (mode) {
+      const md = mode as 'red' | 'ration', won = m.trials.includes(`${levelId}.${md}`), M = MODES[md], c = tile(h, 0, T + 114, 560, 40, C.line, 0x262528), tw = tuneOf(levelId, md).towers;
+      const ic = Art.icon(md, 30); ic.x = -256; c.addChild(ic);
+      const t = plain(`${M.rule}${tw ? ` Tối đa ${tw} tháp.` : ''} ${won ? `Đã xong, chơi lại được ${M.again} Lõi.` : `Thưởng ${M.cores} Lõi và huy hiệu.`}`, 12, C.armor, { wordWrap: true, wordWrapWidth: 500, lineHeight: 16 }); t.anchor.set(0, 0.5); t.x = -230; c.addChild(t);
+    } else DATA.rules.difficulty.forEach((_, i) => {
+      const d = diffOf(lv, i);
+      const on = m.difficulty === i, c = tile(h, L + 90 + i * 141, T + 114, 134, 40, on ? 0xffdc9a : C.line, on ? 0xf09a1e : 0x262528, () => { m.difficulty = i; saveMeta(m); h.redraw(); });
+      const a = plain(d.name, 14, on ? 0x1d140a : C.armor, { fontWeight: '700' }); a.y = -7; c.addChild(a);
+      const b = fit(plain(`máu ${Math.round(d.hp * 100)}%${(prog?.diff ?? -1) >= i ? ' · đã thắng' : ''}`, 10.5, on ? 0x3a2408 : C.muted), 122); b.y = 10; c.addChild(b);
+    });
+  }
   const kit = kitFor(m, levelId), ch = chapterOf(m);
   const byes = () => {
-  const by = -T - 26, go = prog?.wins ? 'Chơi lại' : 'Vào trận';
+  const by = -T - 26, go = !mode && prog?.wins ? 'Chơi lại' : 'Vào trận';
   if (resumeWave !== null) {
     button(h, 'Đóng', -190, by, 110, 38, C.panelHi, 14, () => h.close());
     button(h, `Tiếp tục · đợt ${resumeWave}`, -20, by, 190, 38, C.panelHi, 15, () => play(true));
@@ -112,15 +142,21 @@ export function drawPrep(h: SheetHost, levelId: string, resumeWave: number | nul
     button(h, go, 80, by, 170, 38, C.accent, 17, () => play(false));
   }
   };
-  if (kit) (['thap', 'vat'] as const).forEach((q, i) => button(h, q === 'thap' ? `Tháp ${kit.length}/${kit.length}` : 'Vật phẩm', L + 74 + i * 112, T + 149, 104, 26, gear === q ? C.accent : C.panelHi, 12, () => { gear = q; audio.play('tap'); h.redraw(); }));
-  if (kit && gear === 'thap') {
+  // thử thách và Vô Tận không mang vật phẩm
+  if (mode && !kit) {
+    left(h, 'Tháp dùng được', L + 22, T + 149, 12, C.muted);
+    lv.towers.forEach((id, i) => { const c = tile(h, L + 50 + i * 72, T + 207, 67, 80, C.line, 0x262528), a = Art.towerIcon(id, 50), nm = fit(plain(DATA.towers[id].name, 9.5, C.armor, { fontWeight: '700' }), 61); a.y = -10; nm.y = 27; c.addChild(a, nm); });
+    byes(); return;
+  }
+  if (kit && !mode) (['thap', 'vat'] as const).forEach((q, i) => button(h, q === 'thap' ? `Tháp ${kit.length}/${kit.length}` : 'Vật phẩm', L + 74 + i * 112, T + 149, 104, 26, gear === q ? C.accent : C.panelHi, 12, () => { gear = q; audio.play('tap'); h.redraw(); }));
+  if (kit && (mode || gear === 'thap')) {
     // mang năm tháp: chạm tháp ngoài bộ thì nó thế chỗ tháp chọn lâu nhất
-    left(h, 'Chọn 5 tháp mang vào trận', L + 250, T + 149, 12, C.muted);
+    left(h, 'Chọn 5 tháp mang vào trận', L + (mode ? 22 : 250), T + 149, 12, C.muted);
     const cur = m.kit.filter(id => kit.includes(id)), order = [...kit.filter(id => !cur.includes(id)), ...cur];
     lv.towers.forEach((id, i) => {
       const on = kit.includes(id), c = tile(h, L + 50 + i * 72, T + 207, 67, 80, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { kitPicked = id; if (!on) { m.kit = [...order.slice(1), id]; saveMeta(m); } audio.play('tap'); h.redraw(); });
       const a = Art.towerIcon(id, 50); a.y = -10; a.alpha = on ? 1 : 0.5; c.addChild(a);
-      const nm = plain(DATA.towers[id].name, 9, on ? C.gold : C.muted, { fontWeight: '700', align: 'center', wordWrap: true, wordWrapWidth: 64 }); nm.y = 29; c.addChild(nm);
+      const nm = fit(plain(DATA.towers[id].name, 9.5, on ? C.gold : C.muted, { fontWeight: '700' }), 61); nm.y = 27; c.addChild(nm);
       if (kitPicked === id) c.addChild(new Graphics().rect(-24, 37, 48, 2.5).fill(C.accent));
     });
     const t = DATA.towers[lv.towers.includes(kitPicked) ? kitPicked : kit[0]]; left(h, `${t.name}: ${t.blurb}`, L + 22, T + 256, 12, C.armor, 556);
@@ -136,7 +172,7 @@ export function drawPrep(h: SheetHost, levelId: string, resumeWave: number | nul
       h.redraw();
     });
     const ic = Art.icon(it.id as IconId, 32); ic.y = -20; ic.alpha = locked ? 0.35 : 1; c.addChild(ic);
-    const nm = plain(it.name, 10.5, locked ? C.muted : C.armor, { fontWeight: '700' }); nm.y = 7; c.addChild(nm);
+    const nm = fit(plain(it.name, 10.5, locked ? C.muted : C.armor, { fontWeight: '700' }), 82); nm.y = 7; c.addChild(nm);
     const q = plain(locked ? 'Mở ở chương 2' : on ? `Mang theo · ${have}` : have ? `Có ${have}` : 'Chưa có', 10, on ? C.gold : C.muted); q.y = 22; c.addChild(q);
     if (itemPicked === it.id) c.addChild(new Graphics().rect(-30, 37, 60, 2.5).fill(C.accent));
   });
@@ -161,17 +197,28 @@ let itemPicked = 'bomlanh';
 
 // ---------------- sổ tay ----------------
 
-let tab: 'thap' | 'dich' = 'thap', page: Record<string, string> = { thap: 'machinegun', dich: 'bogi' }, form = '';
+type Tab = 'thap' | 'dich' | 'nhatky' | 'thanhtuu';
+const TABS: [Tab, string][] = [['thap', 'Tháp'], ['dich', 'Địch'], ['nhatky', 'Nhật ký'], ['thanhtuu', 'Thành tựu']];
+let leaf = -1, sheetNo = 0, foePage = 0;
+let tab: Tab = 'thap', page: Record<string, string> = { thap: 'machinegun', dich: 'bogi' }, form = '';
 const GROUP: Record<string, string> = { physical: 'Vật lý', laser: 'Laser', electric: 'Điện', control: 'Khống chế' };
 
 export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Container) {
   const m = h.meta;
-  const title = txt('Sổ tay', 22); title.position.set(0, T + 24); h.box.addChild(title);
-  (['thap', 'dich'] as const).forEach((t, i) => button(h, t === 'thap' ? 'Tháp' : 'Địch', L + 64 + i * 96, T + 26, 90, 32, tab === t ? C.accent : C.panelHi, 13, () => { tab = t; form = ''; h.redraw(); }));
+  TABS.forEach(([t, n], i) => button(h, n, L + 64 + i * 98, T + 26, 92, 32, tab === t ? C.accent : C.panelHi, 13, () => { tab = t; form = ''; h.redraw(); }));
   button(h, 'Xong', -L - 62, T + 26, 90, 32, C.panelHi, 13, () => h.close());
+  if (tab === 'nhatky') { drawDiary(h); return; }
+  if (tab === 'thanhtuu') { drawAchievements(h); return; }
   const open = DATA.levelOrder.filter((_, i) => i === 0 || m.levels[DATA.levelOrder[i - 1]]?.wins);
   const known = tab === 'thap' ? new Set(open.flatMap(l => DATA.levels[l].towers)) : new Set(m.seen.filter(s => s.startsWith('enemy.')).map(s => s.slice(6)));
-  const ids = Object.keys(tab === 'thap' ? DATA.towers : DATA.enemies);
+  // địch nhiều hơn một trang thì lật
+  const all = Object.keys(tab === 'thap' ? DATA.towers : DATA.enemies), PER = 18, pages = Math.ceil(all.length / PER); foePage = tab === 'dich' ? Math.min(foePage, pages - 1) : foePage;
+  const ids = tab === 'dich' ? all.slice(foePage * PER, foePage * PER + PER) : all;
+  if (tab === 'dich') {
+    button(h, '«', L + 42, -T - 26, 52, 30, C.panelHi, 15, () => { foePage = Math.max(0, foePage - 1); h.redraw(); }, foePage > 0);
+    const pg = plain(`${foePage + 1}/${pages}`, 12, C.muted); pg.position.set(L + 86, -T - 26); h.box.addChild(pg);
+    button(h, '»', L + 130, -T - 26, 52, 30, C.panelHi, 15, () => { foePage = Math.min(pages - 1, foePage + 1); h.redraw(); }, foePage < pages - 1);
+  }
   ids.forEach((id, i) => {
     const dich = tab === 'dich', on = page[tab] === id, c = tile(h, dich ? L + 38 + (i % 3) * 48 : L + 52 + (i % 2) * 70, dich ? T + 66 + Math.floor(i / 3) * 40 : T + 86 + Math.floor(i / 2) * 64, dich ? 45 : 64, dich ? 37 : 58, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { page[tab] = id; form = ''; h.redraw(); });
     if (!known.has(id)) { const q = txt('?', 26, C.muted); c.addChild(q); return; }
@@ -212,4 +259,38 @@ export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Co
     left(h, 'Cấp 4:', x + 8, T + 294, 12, C.muted);
     Object.entries(t.forms).forEach(([k, o], i) => button(h, o.name, x + 138 + i * 174, T + 294, 166, 30, form === k ? C.accent : C.panelHi, 12, () => { form = form === k ? '' : k; h.redraw(); }));
   }
+}
+
+/** Nhật ký năm 2084: hai mươi trang, trang nào nhặt được thì đọc lại ở đây. */
+function drawDiary(h: SheetHost) {
+  const m = h.meta, P = diary.pages, has = (i: number) => m.logs.includes(P[i].level);
+  if (leaf < 0) leaf = Math.max(0, P.findIndex((_, i) => has(i)));
+  P.forEach((p, i) => {
+    const on = leaf === i, c = tile(h, L + 48 + (i % 4) * 56, T + 78 + Math.floor(i / 4) * 50, 51, 45, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { leaf = i; audio.play('tap'); h.redraw(); });
+    if (has(i)) { const ic = Art.icon('page', 24); ic.y = -5; c.addChild(ic); }
+    const t = plain(has(i) ? p.date.slice(0, -5) : '?', has(i) ? 10 : 18, has(i) ? C.gold : C.muted); t.y = has(i) ? 14 : 0; c.addChild(t);
+  });
+  const x = L + 256, w = -L - x - 22, p = P[leaf], lv = DATA.levels[p.level], n = leaf + 1, open = leaf === 0 || !!m.levels[P[leaf - 1].level]?.wins;
+  h.box.addChild(new Graphics().poly(cut(w + 16, 246, 10, x + w / 2, T + 177)).fill({ color: has(leaf) ? 0x2a251c : 0x151417, alpha: 0.9 }).stroke({ width: 1.5, color: C.line }));
+  if (has(leaf)) {
+    left(h, p.date, x + 10, T + 78, 19, C.gold, 0, true); left(h, `Nhặt ở màn ${n} · ${lv.name}`, x + 10, T + 98, 12, C.muted);
+    left(h, p.text, x + 10, T + 116, 15, 0xf0e4c8, w - 24);
+  } else { left(h, `Trang ${n}`, x + 10, T + 78, 19, C.muted, 0, true); left(h, open ? `Còn giấu ở màn ${n}, ${lv.name}. Để ý chỗ thỉnh thoảng loé sáng trên bản đồ, chạm vào để nhặt.` : 'Thắng thêm màn để biết nó giấu ở đâu.', x + 10, T + 98, 14, C.armor, w - 24); }
+  left(h, `${m.logs.length}/${P.length} trang`, L + 24, -T - 18, 12, C.muted);
+}
+
+/** Bốn mươi thành tựu, mười hai món một trang. */
+function drawAchievements(h: SheetHost) {
+  const m = h.meta, per = 12, pages = Math.ceil(ACHIEVEMENTS.length / per); sheetNo = Math.min(sheetNo, pages - 1);
+  ACHIEVEMENTS.slice(sheetNo * per, sheetNo * per + per).forEach((a, i) => {
+    const got = m.done.includes(a.id), now = Math.min(a.n, progressOf(m, a)), x = (i % 2 ? 1 : -1) * 144, y = T + 68 + Math.floor(i / 2) * 39, c = tile(h, x, y, 282, 36, got ? C.gold : C.line, got ? 0x3a2b14 : 0x232225);
+    const nm = plain(a.name, 13, got ? C.gold : C.armor, { fontWeight: '700' }); nm.anchor.set(0, 0.5); nm.position.set(-132, -7); c.addChild(nm);
+    const ds = plain(a.desc, 10.5, C.muted); ds.anchor.set(0, 0.5); ds.scale.set(Math.min(1, 208 / ds.width)); ds.position.set(-132, 9); c.addChild(ds);
+    if (got) { const ck = Art.icon('check', 20); ck.x = 118; c.addChild(ck); }
+    else { const q = plain(a.n > 1 && a.k !== 'few' ? `${now.toLocaleString('vi-VN')}/${a.n.toLocaleString('vi-VN')}` : `+${a.cores} Lõi`, 11, C.armor, { fontWeight: '700' }); q.anchor.set(1, 0.5); q.x = 132; c.addChild(q); }
+  });
+  left(h, `Đã nhận ${m.done.length}/${ACHIEVEMENTS.length}`, L + 24, -T - 24, 13, C.gold, 0, true);
+  button(h, '«', 180, -T - 24, 60, 32, C.panelHi, 16, () => { sheetNo = Math.max(0, sheetNo - 1); h.redraw(); }, sheetNo > 0);
+  const pg = plain(`${sheetNo + 1}/${pages}`, 12, C.muted); pg.position.set(224, -T - 24); h.box.addChild(pg);
+  button(h, '»', 266, -T - 24, 60, 32, C.panelHi, 16, () => { sheetNo = Math.min(pages - 1, sheetNo + 1); h.redraw(); }, sheetNo < pages - 1);
 }

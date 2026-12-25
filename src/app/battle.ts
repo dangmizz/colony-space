@@ -6,8 +6,7 @@ import { Ctx, DATA, makeCtx, modsFrom, starsFor } from '../core/data';
 import {
   applyCommand, buildCost, canCallWave, Command, createWorld, dropCooldown, dropReady, dropUnlocked, earlyBonus, GameEvent, sellValue, skillCost, slotPos, step, strikeAt,
   towerAt, ultCooldown, upgradeCost, World,
-  hidden, netPoints, ReactionKind, towerKit,
-} from '../core/sim';
+  hidden, netPoints, ReactionKind, towerKit, defenceOf } from '../core/sim';
 import { towerStats } from '../core/stats';
 import { aidFrom, clearBattle, kitFor, loadMeta, teamFor, Meta, saveBattle, saveMeta } from '../save/save';
 import { Art, BREAK } from '../art/registry';
@@ -22,7 +21,11 @@ import { baseScale, itemX, ROW_H, ROW_Y, rowLift, slotX, strips, UNIT_Z } from '
 import { BLEED } from '../art/sprite/maps';
 import { LESSONS, LessonView } from './lessons';
 import { MapAct, MapFx } from './mapfx';
-import { Scene, Screen, settings } from './screen';
+import { buzz, Scene, Screen, settings } from './screen';
+import { settingsCard } from './settings';
+import { Mode, MODES, Trial } from '../core/modes';
+import { addBattle, claim } from '../save/progress';
+import diary from '../data/diary.json';
 import story from '../data/story.json';
 import tutorial from '../data/tutorial.json';
 
@@ -52,8 +55,8 @@ const TOWER_Z = art1a.sizes[0] / art1a.heightLevel1;
 const MAX_SHAKE = 3;
 interface Tip { id: string; show: string; done: string; point: string | null; text: string; drag?: boolean }
 
-export interface BattleResult { levelId: string; won: boolean; stars: number; firstWin: boolean; prevStars: number }
-export interface BattleDeps { screen: Screen; levelId: string; toMap: (r?: BattleResult) => void; restart: () => void }
+export interface BattleResult { levelId: string; won: boolean; stars: number; firstWin: boolean; prevStars: number; mode?: Mode }
+export interface BattleDeps { screen: Screen; levelId: string; mode?: Mode; toMap: (r?: BattleResult) => void; restart: () => void; /** Dựng lại cảnh trận từ bản vừa lưu (đổi cỡ chữ). */ reload: () => void }
 
 const VOLT = 0xb98cff, SHIELD = 0x6fd8ff, SPORE = 0xc8ff4a;
 
@@ -157,17 +160,23 @@ export class Battle implements Scene {
   private onHidden = () => { if (document.hidden) { this.pauseAndSave(); audio.suspend(true); } else audio.suspend(false); };
   private onPageHide = () => this.pauseAndSave();
 
+  private mode?: Mode; private markG = new Graphics();
+  /** Mảnh nhật ký còn giấu trên bản đồ này. */
+  private page?: (typeof diary.pages)[number]; private pageG = new Graphics(); private pageT = 0;
+
   constructor(private deps: BattleDeps, restored?: World) {
     this.meta = loadMeta();
     const levelId = restored?.levelId ?? deps.levelId;
-    this.ctx = makeCtx(levelId, restored?.mods ?? modsFrom(this.meta.upgrades));
-    this.world = restored ?? createWorld(this.ctx, (Date.now() % 100000) | 0, { items: this.meta.loadout.filter(id => (this.meta.items[id] ?? 0) > 0), team: teamFor(this.meta, levelId), kit: kitFor(this.meta, levelId), diff: this.meta.difficulty, aid: this.ctx.level.finale ? aidFrom(this.meta) : [] });
+    const mode = restored ? restored.mode : deps.mode; this.mode = mode;
+    this.ctx = makeCtx(levelId, restored?.mods ?? modsFrom(this.meta.upgrades), mode);
+    this.world = restored ?? createWorld(this.ctx, (Date.now() % 100000) | 0, { items: mode ? [] : this.meta.loadout.filter(id => (this.meta.items[id] ?? 0) > 0), team: teamFor(this.meta, levelId), kit: kitFor(this.meta, levelId), diff: mode ? 1 : this.meta.difficulty, aid: this.ctx.level.finale ? aidFrom(this.meta) : [] });
     this.world.events = [];
     this.lastPhase = this.world.wave.phase;
     this.camX = this.ctx.level.world.width / 2; this.camY = this.ctx.level.world.height / 2;
     this.speed = this.meta.settings.speed;
     if (!restored) { this.meta.plays++; saveMeta(this.meta); }
-    this.tips = ((tutorial as any)[levelId] ?? []) as Tip[];
+    this.tips = (mode ? [] : (tutorial as any)[levelId] ?? []) as Tip[];
+    this.page = diary.pages.find(p => p.level === levelId && !mode && !this.ctx.level.test && !this.meta.logs.includes(levelId));
     this.overlay = new Overlay(deps.screen);
 
     const L = this.ctx.level;
@@ -184,9 +193,9 @@ export class Battle implements Scene {
     this.beamG.blendMode = 'add'; this.zoneAir.blendMode = 'add';
     for (const m of this.map.standing ?? []) { m.view.zIndex = m.y; this.ents.addChild(m.view); }
     this.live = new MapFx(this.ctx, this.ents, i => this.slotViewPos(i));
-    this.worldC.addChild(this.map.root, this.live.ground, this.decals, this.rangeG, this.dangerG, this.zoneG, this.ents, this.bits.normal, this.shots, this.shieldG, this.beamG, this.zoneAir, this.bits.add, this.airC, this.live.sky, this.fxC, this.map.over, this.overlayW);
+    this.worldC.addChild(this.map.root, this.live.ground, this.decals, this.rangeG, this.dangerG, this.zoneG, this.ents, this.bits.normal, this.shots, this.shieldG, this.beamG, this.zoneAir, this.bits.add, this.airC, this.live.sky, this.fxC, this.map.over, this.markG, this.overlayW);
     this.bossHint.visible = false;
-    this.overlayW.addChild(this.bossHint, this.tipWorld, this.heroDragG, this.ringG, this.ringC, this.waveTip);
+    this.overlayW.addChild(this.pageG, this.bossHint, this.tipWorld, this.heroDragG, this.ringG, this.ringC, this.waveTip);
     this.root.addChild(this.worldC, this.ui, this.tipUi, this.overlay.root);
     this.buildWaveButtons();
     this.buildHud();
@@ -197,8 +206,9 @@ export class Battle implements Scene {
     if (restored) { this.intro = false; this.paused = true; this.showPause(); }
     else {
       // thoại trước trận, rồi mới cho chơi
-      const lines = (story.levels as any)[levelId]?.before ?? [];
-      this.banner(L.name);
+      const lines = mode ? [] : (story.levels as any)[levelId]?.before ?? [];
+      this.banner(mode ? MODES[mode].name : L.name);
+      if (mode && mode !== 'endless') setTimeout(() => { if (!this.dead) this.toast(MODES[mode].short.replace('ít tháp', `${L.maxTowers} tháp`)); }, 1700);
       setTimeout(() => {
         if (this.ended) return;
         this.overlay.dialogue(lines, () => this.lessons(true, () => { this.intro = false; this.trigger('start'); }));
@@ -363,7 +373,7 @@ export class Battle implements Scene {
   }
   private updateSpeedLabel() { this.speedLbl.text = this.speed === 0.5 ? '½×' : `${this.speed}×`; }
 
-  private bump(n: number) { this.shake = Math.max(this.shake, Math.min(MAX_SHAKE, n)); }
+  private bump(n: number) { if (!settings.still) this.shake = Math.max(this.shake, Math.min(MAX_SHAKE, n)); }
   private toast(msg: string) { this.toastT.text = msg; this.toastLife = 1.8; }
   private banner(msg: string) { this.bannerT.text = msg; this.bannerLife = 1.6; }
 
@@ -637,12 +647,28 @@ export class Battle implements Scene {
       if (this.cmd({ c: 'turbine' })) this.trigger('turbine');
       return true;
     }
+    if (this.page && this.sel.k === 'none' && Math.hypot(this.page.at[0] - x, this.page.at[1] - y) < 26) { this.takePage(); return true; }
     if (['none', 'hero', 'slot', 'tower', 'act'].includes(this.sel.k) && !this.ring.some(b => Math.hypot(b.x - x, b.y - y) <= b.r + 4)) {
       const act = this.live.tap(this.world, x, y);
       if (act?.ask) { this.sel = this.sel.k === 'act' && this.sel.act.x === act.x ? { k: 'none' } : { k: 'act', act }; audio.play('tap'); return true; }
       if (act) { if (this.cmd(act.cmd)) this.trigger(act.cmd.c); return true; }
     }
     return false;
+  }
+
+  /** Nhặt mảnh nhật ký: ghi ngay vào tiến trình rồi cho đọc. */
+  private takePage() {
+    const p = this.page!, m = this.meta; this.page = undefined; this.pageG.clear();
+    m.logs.push(p.level); saveMeta(m); audio.play('card'); glowAt(this.bits, p.at[0], p.at[1], 40, 0.6, C.gold, 1);
+    this.overlay.card({ kicker: `NHẬT KÝ · MẢNH ${diary.pages.indexOf(p) + 1}/${diary.pages.length}`, title: p.date, text: p.text, buttons: [{ label: 'Cất vào Sổ tay', onTap: () => this.overlay.close() }], tapAnywhere: true });
+  }
+  /** Tờ giấy kẹt dưới đất, cứ mấy giây lại loé một cái cho người để ý thấy. */
+  private drawPage(dt: number) {
+    if (!this.page) return;
+    this.pageT += dt; const g = this.pageG.clear(), [x, y] = this.page.at, u = this.pageT % 4;
+    g.poly([x - 10, y - 6, x + 6, y - 10, x + 11, y + 5, x - 5, y + 9]).fill({ color: 0x0c0a08, alpha: 0.7 }).poly([x - 10, y - 8, x + 6, y - 12, x + 11, y + 3, x - 5, y + 7]).fill(0xe9dcbc);
+    for (const k of [0, 1, 2]) g.moveTo(x - 5 + k * 1.3, y - 5.5 + k * 3.6).lineTo(x + 5 + k * 1.3, y - 8 + k * 3.6); g.stroke({ width: 1, color: 0x7d6c50 });
+    if (u < 0.7) { const r = Math.sin(u / 0.7 * Math.PI) * 13; for (const [a, b] of [[r, 1.6], [1.6, r]]) g.poly([x + 7 - a, y - 10, x + 7, y - 10 - b, x + 7 + a, y - 10, x + 7, y - 10 + b]); g.fill({ color: 0xfff0c0, alpha: 0.95 }); }
   }
 
   private tapWorld(x: number, y: number) {
@@ -754,6 +780,7 @@ export class Battle implements Scene {
     }
     const fdt = blocked || this.freeze > 0 ? 0 : dt * this.speed;
     const alpha = blocked ? 1 : Math.min(1, this.acc / tick);
+    this.drawPage(this.paused ? 0 : dt);
     this.map.update(this.paused ? 0 : dt); this.live.update(this.world, this.paused ? 0 : dt);
     this.sync(alpha, fdt);
     this.updateFx(fdt, dt);
@@ -881,7 +908,7 @@ export class Battle implements Scene {
         ringBits(this.bits, e.x, e.y, 90, 0.5, e.kind === 'wall' || e.kind === 'zero' ? C.ice : e.kind === 'strike' ? C.laser : e.kind === 'storm' ? VOLT : C.accent, 1);
         if (e.kind === 'zero') { const W = this.ctx.level.world; ringBits(this.bits, h.x, h.y, W.width, 0.9, C.ice, 1); for (const q of this.enemyViews.values()) frostHit(this.bits, q.lx, q.ly - 14); audio.play('shatter'); }
         this.bump(3); audio.play(e.kind === 'wall' ? 'bash' : e.kind === 'strike' ? 'beam' : e.kind === 'zero' ? 'frost' : e.kind === 'storm' ? 'zap' : e.kind === 'pack' ? 'bark' : e.kind === 'line' ? 'saber' : e.kind === 'over' ? 'lamp' : 'boom');
-        try { navigator.vibrate?.(35); } catch { /* */ }
+        buzz(35);
         break;
       }
       case 'grenade': { const v = this.heroViews.get(e.hero); if (v) glowAt(this.bits, v.lx, v.ly - 24, 14, 0.15, 0xffb347, 0.9); break; }
@@ -919,7 +946,7 @@ export class Battle implements Scene {
         const v = this.enemyViews.get(e.id);
         if (v) { sparks(this.bits, v.lx, v.ly - 14, 16, 220, 0xffe0a0); this.textFx(v.lx, v.ly - 84, 'KẸT LƯỠI!', C.gold, 20); }
         audio.play('jam'); this.freeze = Math.max(this.freeze, 0.08); this.bump(3);
-        try { navigator.vibrate?.(40); } catch { /* */ }
+        buzz(40);
         break;
       }
       case 'salt': {
@@ -1012,7 +1039,7 @@ export class Battle implements Scene {
         if (e.type === 'xeui') this.freeze = Math.max(this.freeze, 0.04);
         break;
       }
-      case 'leak': this.bump(3); this.livesT.scale.set(1.6); audio.play('leak'); try { navigator.vibrate?.(30); } catch { /* */ } break;
+      case 'leak': this.bump(3); this.livesT.scale.set(1.6); audio.play('leak'); buzz(30); break;
       case 'build': {
         audio.play('build');
         this.trigger('build');
@@ -1117,7 +1144,7 @@ export class Battle implements Scene {
         const v = this.enemyViews.get(e.id), P = this.ctx.enemies.tongquan.phases![e.phase];
         this.banner(P.name.toUpperCase()); this.bump(3); this.freeze = Math.max(this.freeze, 0.12); audio.play('reapWarn'); audio.play('boom');
         if (v) { ringBits(this.bits, v.lx, v.ly - 40, 200, 0.8, e.phase > 1 ? SPORE : 0xff3420, 1); smoke(this.bits, v.lx, v.ly - 50, { n: 12, size: 20, spread: 40 }); sparks(this.bits, v.lx, v.ly - 50, 30, 240); }
-        const lines = (story.levels as any)[this.ctx.level.id]?.phases?.[e.phase - 1]; if (lines) this.pendingCards.push(() => this.overlay.dialogue(lines, () => {}));
+        const lines = (story.levels as any)[this.ctx.level.id]?.phases?.[e.phase - 1]; if (lines && !this.mode) this.pendingCards.push(() => this.overlay.dialogue(lines, () => {}));
         break;
       }
       case 'aid': {
@@ -1282,7 +1309,7 @@ export class Battle implements Scene {
         v.landed = true;
         this.bump(3);
         audio.play('land');
-        try { navigator.vibrate?.(18); } catch { /* iPhone không rung được từ web */ }
+        buzz(18);
       }
       const blind = w.time < t.blindUntil;
       v.c.tint = blind ? 0xb9b4ad : 0xffffff;
@@ -1300,7 +1327,7 @@ export class Battle implements Scene {
     });
 
     // địch
-    const seenE = new Set<number>(); this.shieldG.clear();
+    const seenE = new Set<number>(); this.shieldG.clear(); this.markG.clear();
     for (const e of w.enemies) {
       if (e.hp <= 0) continue;
       seenE.add(e.id);
@@ -1340,6 +1367,7 @@ export class Battle implements Scene {
       if (w.time < e.burnUntil && Math.random() < fdt * 9) this.bits.put('fx', 'quang', x + (Math.random() - 0.5) * 14, y + (spec.center ?? -12) * UNIT_Z + 4, true, { life: 0.45, vy: -34, from: 0.16, to: 0.04, tint: 0xff8a2c, alpha: 0.9 });
       if (w.time < e.crackUntil && Math.random() < fdt * 5) sparks(this.bits, x, y + (spec.center ?? -12) * UNIT_Z, 1, 60, 0xa8ffe4);
       this.showBar(v.hp, x, y + spec.hpBarY * UNIT_Z, Math.max(20, spec.height * 0.8), e.hp / e.maxHp, 0xff7a3d, !e.boss);
+      if (settings.marks && !out) this.drawMarks(e, x, y + spec.hpBarY * UNIT_Z - 9);
     }
     for (const [id, v] of this.enemyViews) if (!seenE.has(id)) { v.art.root.destroy({ children: true }); v.hp.g.destroy(); this.enemyViews.delete(id); }
 
@@ -1771,7 +1799,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       const idx = w.wave.started;
       const groups = this.ctx.level.waves[idx];
       if (!groups) return;
-      const lines = [`Đợt ${idx + 1}/${this.ctx.level.waves.length}`];
+      const lines = [this.waveName(idx + 1)];
       for (const gr of groups) lines.push(`${gr.count} ${this.ctx.enemies[gr.enemy].name}${this.ctx.paths.length > 1 && !this.ctx.level.shift && !this.ctx.level.crane ? ` · lối ${this.live.roadName(gr.path ?? 0)}` : ''}`);
       const bonus = earlyBonus(this.ctx, w);
       lines.push(bonus > 0 ? `Chạm lần nữa: gọi sớm, +${bonus} vàng` : 'Chạm lần nữa để gọi');
@@ -1811,6 +1839,18 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     c.position.set((L + R) / 2, low ? s.safe.t + 8 + (busy ? 62 * k : 0) + H / 2 * q : s.LH - s.safe.b - 8 - H / 2 * q);
   }
 
+  /** Trợ năng: trạng thái của địch bằng hình thay vì chỉ bằng màu. Vuông là giáp, tròn là khiên, lục giác là cách điện; dấu hoa thị là lạnh, ngọn lửa là cháy, chữ V là nứt giáp. */
+  private drawMarks(e: World['enemies'][number], x: number, y: number) {
+    const w = this.world, d = defenceOf(this.ctx, e), g = this.markG, on: ((cx: number) => void)[] = [], ink = { width: 1, color: C.ink }, white = 0xffffff;
+    if (d.armor >= 0.2) on.push(c => g.rect(c - 4.6, y - 4.6, 9.2, 9.2).fill(white).stroke(ink));
+    if (e.shield > 0) on.push(c => g.circle(c, y, 4.6).fill(C.ink).stroke({ width: 2.4, color: white }));
+    if (d.insulated) on.push(c => g.poly([c - 5.6, y, c - 2.8, y - 4.9, c + 2.8, y - 4.9, c + 5.6, y, c + 2.8, y + 4.9, c - 2.8, y + 4.9]).fill(white).stroke(ink));
+    if (w.time < e.slowUntil || w.time < e.freezeUntil) on.push(c => { for (const o of [{ width: 4, color: C.ink }, { width: 1.9, color: white }]) { for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + Math.PI / 6; g.moveTo(c - Math.cos(a) * 5.8, y - Math.sin(a) * 5.8).lineTo(c + Math.cos(a) * 5.8, y + Math.sin(a) * 5.8); } g.stroke(o); } });
+    if (w.time < e.burnUntil) on.push(c => g.poly([c, y - 7, c + 4.8, y + 1.2, c + 2.8, y + 5.2, c - 2.8, y + 5.2, c - 4.8, y + 1.2]).fill(white).stroke(ink));
+    if (w.time < e.crackUntil) on.push(c => { for (const o of [{ width: 4.4, color: C.ink }, { width: 2.2, color: white }]) g.moveTo(c - 5, y - 4.5).lineTo(c, y + 4.5).lineTo(c + 5, y - 4.5).stroke(o); });
+    on.forEach((f, i) => f(x + (i - (on.length - 1) / 2) * 13));
+  }
+
   // ---------------- hiệu ứng ----------------
 
   private ringFx(x: number, y: number, r: number, color: number) { ringBits(this.bits, x, y, r * 1.6, 0.35, color, 0.9); }
@@ -1822,6 +1862,8 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
   private spawnMarker(x: number, y: number) { this.ringFx(x, y, 16, C.accent); }
 
   private updateFx(dt: number, realDt: number) {
+    // giảm chớp: mọi lớp sáng cộng dồn chỉ còn một phần ba
+    const soft = settings.calm ? 0.33 : 1; for (const c of [this.bits.add, this.live.bits.add, this.zoneAir]) c.alpha = soft; this.beamG.alpha = settings.calm ? 0.55 : 1;
     // chữ chạy theo giờ thật để còn thấy khi trận khựng lại
     this.fx = this.fx.filter(f => {
       f.life -= realDt;
@@ -1851,12 +1893,15 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     this.bits.update(this.ended ? realDt : dt);
   }
 
+  /** "Đợt 3/10"; Vô Tận thì không có số cuối. */
+  private waveName(n: number) { return this.mode === 'endless' ? `Đợt ${n}` : `Đợt ${n}/${this.ctx.level.waves.length}`; }
+
   private updateHud(dt: number) {
     const w = this.world;
     if (this.portraits.length < w.heroes.length) this.syncPortraits();
     this.livesT.text = `${w.lives}`;
-    this.goldT.text = `${w.gold}`;
-    this.waveT.text = `Đợt ${Math.max(1, w.wave.started)}/${this.ctx.level.waves.length}`;
+    this.goldT.text = `${w.gold}`; this.goldT.scale.set(1); if (this.goldT.width > 44) this.goldT.scale.set(44 / this.goldT.width);
+    this.waveT.text = this.ctx.level.maxTowers ? `Tháp ${w.towers.length}/${this.ctx.level.maxTowers}` : this.waveName(Math.max(1, w.wave.started));
     if (this.livesT.scale.x > 1) this.livesT.scale.set(Math.max(1, this.livesT.scale.x - dt * 2));
     for (const p of this.portraits) {
       const h = w.heroes.find(x => x.id === p.id)!;
@@ -1920,11 +1965,11 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     this.keep();
     const m = this.meta;
     this.overlay.card({
-      title: 'Tạm dừng', text: `${this.ctx.level.name} · đợt ${Math.max(1, this.world.wave.started)}/${this.ctx.level.waves.length} · đã lưu`,
+      title: 'Tạm dừng', text: `${this.mode ? MODES[this.mode].name + ' · ' : ''}${this.ctx.level.name} · ${this.waveName(Math.max(1, this.world.wave.started)).toLowerCase()} · đã lưu`,
       buttons: [
         { label: 'Tiếp tục', onTap: () => { this.overlay.close(); this.paused = false; audio.suspend(false); } },
-        { label: `Nhạc: ${m.settings.music ? 'bật' : 'tắt'} · Tiếng: ${m.settings.sfx ? 'bật' : 'tắt'}`, color: C.panelHi, onTap: () => this.toggleSound() },
-        { label: `Tiết kiệm pin: ${m.settings.eco ? 'bật' : 'tắt'}`, color: C.panelHi, onTap: () => { m.settings.eco = settings.eco = !m.settings.eco; saveMeta(m); this.showPause(); } },
+        { label: 'Cài đặt', color: C.panelHi, onTap: () => { const big = m.settings.big; settingsCard(this.overlay, m, () => { if (m.settings.big !== big && !this.ctx.level.test) { this.keep(); this.deps.reload(); } else this.showPause(); }); } },
+        ...(this.mode === 'endless' ? [{ label: 'Rút quân, tính điểm', color: C.panelHi, onTap: () => { this.overlay.close(); this.paused = false; this.finish('lose'); } }] : []),
         ...(this.lessonIds().length ? [{ label: 'Xem lại cơ chế', color: C.panelHi, onTap: () => this.lessons(false, () => this.showPause()) }] : []),
         { label: 'Chơi lại', color: C.panelHi, onTap: () => { clearBattle(); this.deps.restart(); } },
         { label: 'Về bản đồ', color: C.panelHi, onTap: () => { this.keep(); this.deps.toMap(); } },
@@ -1932,44 +1977,44 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     });
   }
 
-  private toggleSound() {
-    const s = this.meta.settings;
-    // bật cả hai → tắt nhạc → tắt cả hai → bật cả hai
-    if (s.music && s.sfx) s.music = false;
-    else if (!s.music && s.sfx) s.sfx = false;
-    else { s.music = true; s.sfx = true; }
-    saveMeta(this.meta);
-    audio.setMusic(s.music); audio.setSfx(s.sfx);
-    this.showPause();
-  }
-
   // ---------------- kết thúc: chấm sao ----------------
 
   private resultSpec: { won: boolean; stars: number; t: number; shown: number; btns: Btn[]; root: Container; starViews: Container[]; reclaim: number } | null = null;
   private result: BattleResult | null = null;
 
-  private cores = 0;
+  private cores = 0; private held = 0; private newBest = false;
+  private fresh: { name: string; cores: number }[] = [];
   private finish(res: 'win' | 'lose') {
     if (this.ended) return;
     this.ended = true;
     this.sel = { k: 'none' };
     this.tip = null; this.refreshTip();
     clearBattle();
-    const id = this.ctx.level.id, test = this.ctx.level.test;
-    const stars = res === 'win' ? starsFor(this.ctx.rules, this.world.lives) : 0;
-    const prev = this.meta.levels[id] ?? { stars: 0, bestLives: 0, wins: 0, diff: -1 };
-    const firstWin = res === 'win' && prev.wins === 0;
+    const id = this.ctx.level.id, test = this.ctx.level.test, m = this.meta, mode = this.mode;
+    this.world.result ??= res;
+    const stars = res === 'win' && !mode ? starsFor(this.ctx.rules, this.world.lives) : 0;
+    const prev = m.levels[id] ?? { stars: 0, bestLives: 0, wins: 0, diff: -1 };
+    const firstWin = res === 'win' && !mode && prev.wins === 0;
     const diff = this.world.diff;
-    // Lõi Năng Lượng: 2 mỗi sao mới, thắng lại thì 1
-    this.cores = res === 'win' && !test ? Math.max(1, (stars - prev.stars) * 2) : 0;
-    if (res === 'win' && !test) {
-      this.meta.cores += this.cores;
-      this.meta.wins++;
-      this.meta.bestLives = Math.max(this.meta.bestLives, this.world.lives);
-      this.meta.levels[id] = { stars: Math.max(prev.stars, stars), bestLives: Math.max(prev.bestLives, this.world.lives), wins: prev.wins + 1, diff: Math.max(prev.diff, diff) };
+    if (!test && mode === 'endless') {
+      // số đợt đã dọn xong; mỗi năm đợt một Lõi
+      this.held = Math.max(0, this.world.wave.started - (res === 'win' ? 0 : 1)); this.newBest = this.held > (m.endless[id] ?? 0);
+      if (this.newBest) m.endless[id] = this.held;
+      this.cores = Math.floor(this.held / MODES.endless.coresEvery);
+    } else if (!test && mode && mode !== 'endless' && res === 'win') {
+      const key = `${id}.${mode}`, fresh = !m.trials.includes(key);
+      this.cores = fresh ? MODES[mode].cores : MODES[mode].again;
+      if (fresh) m.trials.push(key);
+    } else if (!test && res === 'win') {
+      // Lõi Năng Lượng: 2 mỗi sao mới, thắng lại thì 1
+      this.cores = Math.max(1, (stars - prev.stars) * 2);
+      m.wins++;
+      m.bestLives = Math.max(m.bestLives, this.world.lives);
+      m.levels[id] = { stars: Math.max(prev.stars, stars), bestLives: Math.max(prev.bestLives, this.world.lives), wins: prev.wins + 1, diff: Math.max(prev.diff, diff) };
     }
+    if (!test) { m.cores += this.cores; addBattle(m, this.world, this.ctx.level); this.fresh = claim(m); }
     if (!test) saveMeta(this.meta);
-    this.result = { levelId: id, won: res === 'win', stars, firstWin, prevStars: prev.stars };
+    this.result = { levelId: id, won: res === 'win', stars, firstWin, prevStars: prev.stars, ...(mode ? { mode } : {}) };
     if (res === 'win') { this.map.lightBeacon(); audio.play('win'); }
     else audio.play('lose');
     audio.music('off');
@@ -1990,12 +2035,17 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     const dim = new Graphics().rect(0, 0, s.LW, s.LH).fill({ color: 0x000000, alpha: 0.5 });
     const box = new Container();
     box.scale.set(k); box.position.set(s.LW / 2, s.LH / 2);
-    const w = 300, h = r.won ? 232 : 190;
+    const deep = this.mode === 'endless', trial = this.mode && !deep, got = this.fresh.length, w = got ? 330 : 300, h = (deep ? 176 : trial && r.won ? 196 : r.won ? 232 : 190) + (got ? 24 : 0);
     box.addChild(panel(w, h, 0x1c1b1e, r.won ? C.accent : C.red));
-    const title = txt(r.won ? 'Giữ được trạm!' : 'Mất trạm', 28, r.won ? C.gold : C.armor);
+    const title = txt(deep ? `Giữ được ${this.held} đợt` : r.won ? (trial ? 'Xong thử thách!' : 'Giữ được trạm!') : 'Mất trạm', 28, r.won ? C.gold : C.armor);
     title.position.set(0, -h / 2 + 30);
     box.addChild(title);
-    if (r.won) {
+    if (deep || trial && r.won) {
+      const best = this.meta.endless[this.ctx.level.id] ?? 0;
+      const a = txt(deep ? `Hạ ${this.world.stats.kills} địch · ${this.newBest ? 'kỷ lục mới' : `kỷ lục ${best} đợt`}` : `${MODES[this.mode as Trial].name} · ${this.ctx.level.name}`, 14, deep && this.newBest ? C.gold : C.armor); a.position.set(0, -h / 2 + 66); box.addChild(a);
+      if (!deep) { const bd = Art.icon(this.mode as Trial, 44); bd.position.set(0, -h / 2 + 98); box.addChild(bd); }
+      const c = txt(this.cores ? `+${this.cores} Lõi Năng Lượng` : `Mỗi ${MODES.endless.coresEvery} đợt được 1 Lõi Năng Lượng`, 15, C.ice); c.position.set(0, -h / 2 + (deep ? 94 : 132)); box.addChild(c);
+    } else if (r.won) {
       for (let i = 0; i < 3; i++) {
         const slot = Art.icon('star.empty', 52);
         slot.position.set((i - 1) * 58, -h / 2 + 82 - (i === 1 ? 8 : 0));
@@ -2018,6 +2068,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       hint.position.set(0, -h / 2 + 94);
       box.addChild(hint);
     }
+    if (got) { const t = txt(`Thành tựu: ${this.fresh.slice(0, 2).map(a => a.name).join(', ')}${got > 2 ? ` và ${got - 2} món nữa` : ''} · +${this.fresh.reduce((a, q) => a + q.cores, 0)} Lõi`, 12, C.gold); t.scale.set(Math.min(1, (w - 24) / t.width)); t.position.set(0, h / 2 - 62); box.addChild(t); }
     const ready = !r.won || r.shown >= r.stars;
     if (ready) {
       const labels = r.won ? [['Tiếp tục', C.accent], ['Chơi lại', C.panelHi]] : [['Thử lại', C.accent], ['Về bản đồ', C.panelHi]];
@@ -2034,6 +2085,8 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
   private loseHint() {
     const w = this.world;
     const boss = w.enemies.find(e => e.boss); if (boss) return (tutorial.lose as Record<string, string>)[boss.type];
+    if (this.mode === 'ration') return `Mẹo: chỉ ${this.ctx.level.maxTowers} tháp nên dồn vàng nâng cấp, đừng dàn mỏng.`;
+    if (this.mode === 'red') return 'Mẹo: có sẵn nhiều vàng, dựng đủ tháp rồi mới gọi đợt đầu.';
     const map = (tutorial.lose as Record<string, string>)[this.ctx.level.id]; if (map && Math.random() < 0.6) return map;
     if (w.towers.length < 3) return 'Mẹo: xây thêm tháp ở các khúc cua, nơi địch đi qua lâu nhất.';
     if (!w.stats.drops && dropUnlocked(w, this.ctx)) return 'Mẹo: Thả Dù chặn địch vài giây, đủ để tháp bắn thêm.';
@@ -2047,7 +2100,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       r.shown++;
       audio.play('star');
       this.bump(3);
-      try { navigator.vibrate?.(25); } catch { /* */ }
+      buzz(25);
       this.layoutResult();
       const st = r.starViews[r.shown - 1];
       st.scale.set(4.4); st.alpha = 0;
@@ -2071,7 +2124,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     r.root.destroy({ children: true });
     this.resultSpec = null;
     const id = this.ctx.level.id;
-    const after = (story.levels as any)[id]?.after ?? [];
+    const after = this.mode ? [] : (story.levels as any)[id]?.after ?? [];
     this.overlay.dialogue(after, () => {
       const un = (story.unlocks as any)[id];
       if (this.result!.firstWin && un && (un.towers.length || un.heroes.length)) this.unlockCards(un, () => this.deps.toMap(this.result!));

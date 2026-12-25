@@ -4,6 +4,7 @@ import { fork } from 'node:child_process';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { makeCtx, modsFrom, nearestOnPaths } from '../src/core/data';
+import type { Mode } from '../src/core/modes';
 import { alleyHeld, applyCommand, createWorld, dropReady, gateReady, slotLock, slotStage, step, towerAt, World } from '../src/core/sim';
 
 export interface Team { kit: string[]; slots: Record<number, string>; forms: Record<string, string>; heroes: string[] }
@@ -19,20 +20,20 @@ export function randomTeam(level: number, seed: number): Team {
   const ctx = makeCtx(`level${level}`), kit = pick(ctx.level.towers, 3 + Math.floor(rnd() * 3)), slots: Record<number, string> = {}, forms: Record<string, string> = {};
   ctx.slots.forEach((_, i) => { slots[i] = kit[Math.floor(rnd() * kit.length)]; });
   for (const k of kit) forms[k] = rnd() < 0.5 ? 'a' : 'b';
-  return { kit, slots, forms, heroes: pick(HEROES[level], 2) };
+  return { kit, slots, forms, heroes: level < 3 ? ['an', 'vy'] : pick(HEROES[level] ?? HEROES[5], 2) };
 }
 
-export function play(level: number, team: Team, diff = 1, seed = 84, lazy = false): World {
-  const ctx = makeCtx(`level${level}`, modsFrom(upsFor(level))), w = createWorld(ctx, seed, { diff, team: team.heroes, aid: level === 20 ? [1, 2, 3] : [] });
+export function play(level: number, team: Team, diff = 1, seed = 84, lazy = false, mode?: Mode): World {
+  const ctx = makeCtx(`level${level}`, modsFrom(upsFor(level)), mode), w = createWorld(ctx, seed, { diff, team: team.heroes, aid: level === 20 && !mode ? [1, 2, 3] : [] });
   const order = Object.keys(team.slots).map(Number), L = ctx.level;
-  while (!w.result && w.tick < 30 * 60 * 40) {
+  while (!w.result && w.tick < 30 * 60 * (mode === 'endless' ? 90 : 40)) {
     const act = w.tick % 15 === 0;
     if (w.wave.phase === 'idle') applyCommand(w, ctx, { c: 'callWave' });
     if (act) {
       for (const s of [...w.map.spores]) if (w.time > s.until - 9.5) applyCommand(w, ctx, { c: 'clean', slot: s.slot });
       const built = w.towers.length;
       // xây trước bốn tháp, rồi xen kẽ nâng và xây
-      const next = order.find(i => !towerAt(w, i) && !slotStage(w, ctx, i) && (built >= 4 || !slotLock(w, ctx, i)));
+      const next = built >= (L.maxTowers ?? 99) ? undefined : order.find(i => !towerAt(w, i) && !slotStage(w, ctx, i) && (built >= 4 || !slotLock(w, ctx, i)));
       const low = lazy ? undefined : [...w.towers].filter(t => t.level < 4).sort((a, b) => a.level - b.level || order.indexOf(a.slot) - order.indexOf(b.slot))[0];
       if (next !== undefined && (built < 4 || !low || low.level >= (built < 7 ? 3 : 4))) { if (slotLock(w, ctx, next)) applyCommand(w, ctx, { c: 'unlock', slot: next }); applyCommand(w, ctx, { c: 'build', slot: next, type: team.slots[next] }); }
       else if (low) applyCommand(w, ctx, { c: 'upgrade', slot: low.slot, form: team.forms[low.type] });

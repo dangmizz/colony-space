@@ -29,7 +29,8 @@
       "hp": 0.8,
       "gold": 1.1,
       "bounty": 1,
-      "elite": 0
+      "elite": 0,
+      "late": { "hp": 0.74, "gold": 1.15 }
     },
     {
       "name": "Lính Dù",

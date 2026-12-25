@@ -28,6 +28,7 @@ import level18 from '../data/levels/level18.json';
 import level19 from '../data/levels/level19.json';
 import level20 from '../data/levels/level20.json';
 import { Path, Vec } from './path';
+import { Mode, variant } from './modes';
 
 export type DamageGroup = 'physical' | 'laser' | 'electric' | 'cold' | 'control';
 
@@ -166,6 +167,8 @@ export interface LevelDef {
   rain?: { every: number; jumps: number; laser: number };
   /** Màn kết truyện. */
   finale?: boolean;
+  /** Thử thách hoặc Vô Tận dựng từ màn này (modes.ts): nhân máu địch, máu tăng theo đợt, số tháp tối đa. */
+  mode?: Mode; hpMult?: number; hpGrowth?: { from: number; rate: number }; maxTowers?: number;
   waves: WaveGroup[][];
 }
 export interface UpgradeDef { id: string; branch: string; tier: number; name: string; desc: string; cost: number; effect: Record<string, number> }
@@ -230,9 +233,9 @@ export interface Ctx {
   dt: number;
 }
 
-export function makeCtx(levelId: string, mods: Mods = NO_MODS): Ctx {
-  const level = DATA.levels[levelId];
-  if (!level) throw new Error('Không có màn ' + levelId);
+export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode): Ctx {
+  if (!DATA.levels[levelId]) throw new Error('Không có màn ' + levelId);
+  const level = variant(DATA.levels[levelId], mode);
   const paths = level.paths.map(p => new Path(p.points, level.cornerRadius));
   const place = (s: { x?: number; y?: number; at?: number; side?: number; path?: number }) => {
     if (s.x !== undefined && s.y !== undefined) return { x: s.x, y: s.y };

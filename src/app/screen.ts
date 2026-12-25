@@ -19,7 +19,9 @@ export interface Scene {
 }
 
 /** Cài đặt đọc mỗi khung hình. */
-export const settings = { eco: false };
+export const settings = { eco: false, big: false, calm: false, still: false, marks: false };
+/** Rung máy, trừ khi người chơi tắt rung. */
+export function buzz(ms: number) { if (!settings.still) try { navigator.vibrate?.(ms); } catch { /* iPhone không rung được từ web */ } }
 
 export class Screen {
   readonly root = new Container();

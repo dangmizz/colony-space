@@ -10,7 +10,9 @@ import { DATA } from '../core/data';
 import { loadBattle, loadMeta, Meta, saveMeta, starsTotal } from '../save/save';
 import type { BattleResult } from './battle';
 import { Btn, C, HEAD, panel, txt, hitRect } from './draw';
-import { drawCodex, drawPrep, drawUpgrades, freeStars, SHEET, SheetHost } from './sheets';
+import { drawCodex, drawPrep, prepMode, drawUpgrades, freeStars, SHEET, SheetHost } from './sheets';
+import { Mode, MODES, TRIALS } from '../core/modes';
+import { claim } from '../save/progress';
 import type { Screen } from './screen';
 import { UiScene } from './ui-scene';
 import story from '../data/story.json';
@@ -66,7 +68,7 @@ export class WorldMap extends UiScene {
   private sheet: { c: Container; draw: (h: SheetHost) => void } | null = null;
   private sheetBtns: Btn[] = [];
 
-  constructor(screen: Screen, private go: { play: (levelId: string, resume: boolean) => void; title: () => void }, result?: BattleResult) {
+  constructor(screen: Screen, private go: { play: (levelId: string, resume: boolean, mode?: Mode) => void; title: () => void }, result?: BattleResult) {
     super(screen);
     this.meta = loadMeta();
     this.land.width = MW; this.land.height = MH;
@@ -75,6 +77,8 @@ export class WorldMap extends UiScene {
     this.mountOverlay();
     audio.music('menu');
     this.makeFog();
+    // bản lưu cũ đã đủ điều kiện thì nhận thành tựu ngay
+    const got = claim(this.meta); if (got.length) saveMeta(this.meta);
     const r = reclaimOf(this.meta);
     this.reclaimShown = r;
     for (const i of RIDS) this.clear[i] = this.clearTo(i);
@@ -94,6 +98,7 @@ export class WorldMap extends UiScene {
       this.meta.seen.push('map.pan'); saveMeta(this.meta);
     }
     this.drawLand();
+    if (got.length) this.overlay.card({ kicker: 'THÀNH TỰU', title: got.length > 1 ? `${got.length} thành tựu mới` : got[0].name, text: `${got.slice(0, 4).map(a => a.name).join(', ')}${got.length > 4 ? '…' : ''}\n+${got.reduce((a, q) => a + q.cores, 0)} Lõi Năng Lượng. Xem ở Sổ tay.`, buttons: [{ label: 'Nhận', onTap: () => { this.overlay.close(); this.layout(); } }], tapAnywhere: true });
   }
 
   private full(r: number) { return levelsOf(r).reduce((a, id) => a + reclaimGain(id, 3), 0) || 1; }
@@ -133,6 +138,7 @@ export class WorldMap extends UiScene {
     if (this.region) this.button(left, '« Cả nước', 64, -26, 120, 44, C.panelHi, 14, () => this.goTo(0));
     else this.button(left, 'Màn chính', 64, -26, 120, 44, C.panelHi, 14, () => this.go.title());
     this.button(left, 'Sổ tay', 184, -26, 100, 44, C.panelHi, 14, () => this.openCodex());
+    if (this.endless) this.button(left, 'Vô Tận', 292, -26, 100, 44, 0x3a1512, 14, () => this.openEndless());
     if (!this.region) this.regionList(corner(s.safe.l + 10, s.safe.t + 10 + 62 * k), s.LH - s.safe.t - s.safe.b - (62 + 10 + 62) * k);
     this.updateHudValues();
     if (this.panT < 0) this.cam = this.view(this.region);
@@ -148,7 +154,7 @@ export class WorldMap extends UiScene {
       const T = TEXT[r], ids = levelsOf(r), open = ids.length > 0 && this.unlocked(ids[0]), here = open && ids.some(id => !this.meta.levels[id]?.wins);
       const v = new Container(); v.position.set(W / 2, h * i + H / 2);
       v.addChild(new Graphics().poly(cut(W, H, 9)).fill({ color: here ? 0x3a2b14 : 0x1c1b1e, alpha: 0.92 }).stroke({ width: 2, color: here ? C.accent : C.line }));
-      const n = txt(T.name, 14.5, open ? C.armor : C.muted, { fontFamily: HEAD, fontWeight: '700' }); n.anchor.set(0, 0.5); n.position.set(-W / 2 + 14, 0); v.addChild(n);
+      const n = txt(T.name, 14.5, open ? C.armor : C.muted, { fontFamily: HEAD, fontWeight: '700' }); n.anchor.set(0, 0.5); n.scale.set(Math.min(1, 158 / n.width)); n.position.set(-W / 2 + 14, 0); v.addChild(n);
       if (open) {
         const st = Art.icon('star', 17); st.position.set(W / 2 - 56, 0);
         const t = txt(`${ids.reduce((a, id) => a + (this.meta.levels[id]?.stars ?? 0), 0)}/${ids.length * 3}`, 13); t.anchor.set(0, 0.5); t.position.set(W / 2 - 44, 0); v.addChild(st, t);
@@ -203,7 +209,7 @@ export class WorldMap extends UiScene {
     }
     // chữ không nằm dưới khung điều khiển ở bốn góc
     const u = s.ui, R = s.LW - s.safe.r - 10, B = s.LH - s.safe.b - 10, L = s.safe.l + 10, T = s.safe.t + 10;
-    const taken = [{ x: L, y: T, w: 284 * u, h: 58 * u }, { x: R - 98 * u, y: T, w: 98 * u, h: 42 * u }, { x: R - 148 * u, y: B - 54 * u, w: 148 * u, h: 54 * u }, { x: L, y: B - 50 * u, w: 236 * u, h: 50 * u }];
+    const taken = [{ x: L, y: T, w: 284 * u, h: 58 * u }, { x: R - 98 * u, y: T, w: 98 * u, h: 42 * u }, { x: R - 148 * u, y: B - 54 * u, w: 148 * u, h: 54 * u }, { x: L, y: B - 50 * u, w: (this.endless ? 344 : 236) * u, h: 50 * u }];
     for (const m of this.ranked) {
       if (!m.c.visible) continue;
       const b = m.box!, r = { x: m.c.x + b.x, y: m.c.y + b.y, w: b.w, h: b.h };
@@ -299,11 +305,11 @@ export class WorldMap extends UiScene {
     c.addChild(tag);
     if (!open) { const lk = Art.icon('lock', 24); lk.y = -10; c.addChild(lk); }
     else for (let i = 0; i < 3; i++) { const sr = Art.icon(i < (prog?.stars ?? 0) ? 'star' : 'star.empty', 17); sr.position.set(tag.x + (i - 1) * 19, 15); c.addChild(sr); }
-    // thử thách khó hơn ở màn 1, khoá tới bản sau
-    if (id === 'level1' && this.meta.levels.level2?.wins) {
-      const b = new Graphics().poly(cut(24, 24, 6)).fill(0x3a1512).stroke({ width: 2, color: C.red }).poly([0, -8, 9, 7, -9, 7]).fill(C.red).rect(-1, -3.5, 2, 5.5).fill(0x1d0a08).rect(-1, 3, 2, 2).fill(0x1d0a08);
-      b.position.set(tag.x + side * (tw / 2 + 16), -8); c.addChild(b);
-    }
+    // đủ ba sao: hai thử thách, xong thì huy hiệu sáng
+    if ((prog?.stars ?? 0) >= 3) TRIALS.forEach((t, i) => {
+      const won = this.meta.trials.includes(`${id}.${t}`), b = new Container(); b.addChild(new Graphics().poly(cut(20, 20, 5)).fill({ color: won ? (t === 'red' ? 0x5a1a12 : 0x3d4a1a) : 0x1c1b1e, alpha: 0.95 }).stroke({ width: 1.6, color: won ? C.gold : C.line }));
+      const ic = Art.icon(t, 15); ic.alpha = won ? 1 : 0.45; b.addChild(ic); b.position.set(tag.x + side * (tw / 2 + 13 + i * 22), -8); c.addChild(b);
+    });
     return out;
   }
 
@@ -360,9 +366,11 @@ export class WorldMap extends UiScene {
       this.overlay.card({ title: L.name, text: `Thắng "${DATA.levels[DATA.levelOrder[DATA.levelOrder.indexOf(id) - 1]].name}" để mở.`, buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true });
       return;
     }
-    const b = loadBattle();
-    this.openSheet(h => drawPrep(h, id, b?.world.levelId === id ? Math.max(1, b.world.wave.started) : null, resume => this.go.play(id, resume)));
+    this.openPrep(id);
   }
+  private openPrep(id: string, mode?: Mode) { const b = loadBattle()?.world ?? null; prepMode(mode); this.openSheet(h => drawPrep(h, id, b, (lv, resume, md) => this.go.play(lv, resume, md))); }
+  private get endless() { return !!this.meta.levels[MODES.endless.opens]?.wins; }
+  private openEndless() { const m = this.meta.endless, maps = MODES.endless.maps; this.openPrep([...maps].sort((a, b) => (m[b] ?? 0) - (m[a] ?? 0))[0], 'endless'); }
 
   // ---------------- bảng lớn: nâng cấp, chuẩn bị trận, sổ tay ----------------
 

@@ -4,6 +4,8 @@ import * as backup from './save/backup';
 import tutorial from './data/tutorial.json';
 import { Application } from 'pixi.js';
 import { Screen, settings } from './app/screen';
+import { applySettings } from './app/settings';
+import type { Mode } from './core/modes';
 import { Title } from './app/title';
 import { Comic, Page } from './app/comic';
 import story from './data/story.json';
@@ -35,7 +37,7 @@ async function boot() {
   ]);
   load.remove();
   const screen = new Screen(app);
-  const meta = loadMeta(); settings.eco = meta.settings.eco;
+  const meta = loadMeta(); applySettings(meta);
   audio.setMusic(meta.settings.music);
   audio.setSfx(meta.settings.sfx);
 
@@ -51,7 +53,7 @@ async function boot() {
   const toTitle = () => change(['momay.webp'], () => new Title(screen, { start: onStart, resume: () => resumeBattle() }));
   /** Thắng trận cuối: chiếu cảnh kết rồi mới về bản đồ. */
   const ending = (r: BattleResult) => { const pages: Page[] = story.ending[trueEnding(loadMeta()) ? 'true' : 'open']; return change(pages.map(p => `${p.art}.webp`), () => new Comic(screen, () => { change(['vietnam.webp'], () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); }, pages)); };
-  const toMap = (r?: BattleResult) => { if (r) void autoCopy(); if (r?.won && DATA.levels[r.levelId]?.finale) return ending(r); return draft ? startBattle('thu', false) : change(['vietnam.webp'], () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); };
+  const toMap = (r?: BattleResult) => { if (r) void autoCopy(); if (r?.won && !r.mode && DATA.levels[r.levelId]?.finale) return ending(r); return draft ? startBattle('thu', false) : change(['vietnam.webp'], () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); };
   function onStart() {
     requestPersist();
     const m = loadMeta();
@@ -62,16 +64,16 @@ async function boot() {
   function resumeBattle() {
     const b = loadBattle();
     if (!b) { toMap(); return; }
-    startBattle(b.world.levelId, true);
+    startBattle(b.world.levelId, true, b.world.mode);
   }
-  function startBattle(levelId: string, resume: boolean) {
+  function startBattle(levelId: string, resume: boolean, mode?: Mode): Promise<void> {
     requestPersist(); void autoCopy();
     let restored = undefined;
     if (resume) {
       const b = loadBattle();
-      if (b && b.world.levelId === levelId) restored = b.world;
+      if (b && b.world.levelId === levelId && b.world.mode === mode) restored = b.world;
     } else clearBattle();
-    const deps = { screen, levelId, toMap, restart: () => startBattle(levelId, false) };
+    const deps = { screen, levelId, mode, toMap, restart: () => { startBattle(levelId, false, mode); }, reload: () => { startBattle(levelId, true, mode); } };
     return change([Art.mapFile(DATA.levels[levelId].map)], () => {
       try { return new Battle(deps, restored); } catch (e) {
         // Bản lưu trận hỏng hoặc không khớp dữ liệu: bỏ và mở trận mới.
