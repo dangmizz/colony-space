@@ -14,6 +14,10 @@ import { BoGiArt, ChuotMayArt, RobotDebris, XeUiArt } from './enemies';
 import { CanalMap, MapInput, SaltFlatMap } from './map';
 import { drawIcon, IconId, portraitFrame } from './icons';
 import { P } from './palette';
+import { Atlas, atlas, loadAtlas } from './sprite/atlas';
+import { SpriteMachineGun } from './sprite/tower';
+import { SpriteBoGi } from './sprite/bogi';
+import { RobotBreakFx } from './sprite/fx';
 
 const TOWERS: Record<string, (level: number) => TowerArt> = {
   machinegun: l => new MachineGunArt(l),
@@ -47,6 +51,14 @@ export type UnitSpec = { height: number; hpBarY: number; hitRadius?: number; cen
 export type TowerSpec = { height: number; aimY: number; aimSquash: number };
 
 export const Art = {
+  /** Phase 1A: nạp ảnh rồi thay Súng Máy và Bọ Gỉ bằng hình mới. Chưa gọi thì game vẫn dùng hình vẽ bằng mã. */
+  async useSprites(): Promise<void> {
+    await Promise.all(['sungmay', 'bogi', 'fx'].map(loadAtlas));
+    TOWERS.machinegun = l => new SpriteMachineGun(l);
+    ACTORS['enemy.bogi'] = () => new SpriteBoGi();
+    DEATHS['enemy.bogi'] = () => new RobotBreakFx();
+  },
+  sheet(name: string): Atlas { return atlas(name); },
   tower(type: string, level: number): TowerArt { return TOWERS[type]?.(level) ?? placeholderTower(type); },
   actor(id: string): ActorArt { return ACTORS[id]?.() ?? placeholderActor(id); },
   death(id: string): FxArt { return (DEATHS[id] ?? (() => new RobotDebris(1)))(); },

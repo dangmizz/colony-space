@@ -1,0 +1,11 @@
+{
+  "_note": "Màn thử Phase 1A. Số tháp và địch vẫn lấy từ towers.json, enemies.json; ở đây chỉ có phần riêng của màn thử. levelMult cấp 3 là số tạm.",
+  "levelMult": [1, 2.1, 4.2],
+  "spawnEvery": 1.3,
+  "crowd": 80,
+  "crowdHpMult": 8,
+  "heightLevel1": 67.4,
+  "sizes": [72, 62],
+  "states": { "drop": 0.45, "upgrade": 0.6, "sell": 0.5, "flash": 0.07, "recoil": 0.11, "recoilPoints": 2.6, "heatAfter": 3, "maxTwist": 33, "twistShown": 0.75, "turnSpeed": 11, "tracer": 0.09 },
+  "quality": { "cao": { "particles": 300, "amount": 1, "resolution": 2 }, "vua": { "particles": 150, "amount": 0.55, "resolution": 1.5 }, "thap": { "particles": 60, "amount": 0.25, "resolution": 1.25 } }
+}

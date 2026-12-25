@@ -33,7 +33,7 @@ await sleep(4000);
 const off = await ev(`({canvas: !!document.querySelector('canvas'), scene: !!(window.__db84 && window.__db84.screen.scene), title: document.title, online: navigator.onLine})`);
 console.log('Sau khi ngắt mạng và tải lại:', JSON.stringify(off));
 // vào trận khi tắt mạng
-const inBattle = await ev(`(()=>{const s=window.__db84.screen; const m=s.scene; m.btns[0].onTap(); const b=s.scene; for(let i=0;i<60;i++) b.update(33); return {battle: !!b.world, time: b.world.time.toFixed(1)}})()`);
+const inBattle = await ev(`(()=>{const s=window.__db84.screen; window.__db84.startBattle('level1', false); const b=s.scene; for(let i=0;i<60;i++) b.update(33); return {battle: !!b.world, time: b.world.time.toFixed(1)}})()`);
 console.log('Vào trận khi tắt mạng:', JSON.stringify(inBattle));
 ws.close(); br.kill();
 await sleep(500);

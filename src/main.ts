@@ -7,6 +7,7 @@ import { Battle, BattleResult } from './app/battle';
 import { clearBattle, loadBattle, loadMeta, requestPersist, saveMeta } from './save/save';
 import { C } from './app/draw';
 import { audio } from './audio/audio';
+import { Art } from './art/registry';
 
 async function boot() {
   const app = new Application();
@@ -16,6 +17,8 @@ async function boot() {
     width: window.innerWidth, height: window.innerHeight,
   });
   document.getElementById('app')!.appendChild(app.canvas);
+  // Xem thử hình Phase 1A ngay trong trận thật: thêm ?hinh=moi vào địa chỉ.
+  if (new URLSearchParams(location.search).get('hinh') === 'moi') { try { await Art.useSprites(); } catch (e) { console.error(e); } }
   const screen = new Screen(app);
   const meta = loadMeta();
   audio.setMusic(meta.settings.music);
