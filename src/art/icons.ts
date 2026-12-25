@@ -7,7 +7,8 @@ import { atlas } from './sprite/atlas';
 
 export type IconId =
   | 'gold' | 'lives' | 'star' | 'star.empty' | 'drop' | 'wave' | 'lock' | 'upgrade' | 'sell' | 'rally' | 'pause' | 'check' | 'skip'
-  | 'no' | 'ngam' | 'dan' | 'khien' | 'nhom' | 'set';
+  | 'no' | 'ngam' | 'dan' | 'khien' | 'nhom' | 'set'
+  | 'bomlanh' | 'cuuthuong' | 'phao' | 'emp' | 'tiepte' | 'khientram' | 'loi' | 'wall' | 'strike' | 'rain';
 
 const TINT: Partial<Record<IconId, number>> = { gold: P.amberHi, lives: P.sand, star: P.amberHi, drop: 0xffffff, upgrade: P.amberHi };
 
@@ -29,7 +30,19 @@ export function drawIcon(id: IconId, tint?: number): Container {
   } else if (id === 'rally') {
     g.moveTo(-7, 14).lineTo(-7, -13).stroke({ width: 3.4, color: col, cap: 'round' });
     g.poly([-5, -13, 13, -7, -5, 0]).fill(col);
-  } else if (id === 'check') g.moveTo(-10, 0).lineTo(-3, 8).lineTo(11, -8).stroke({ width: 5, color: col, cap: 'round', join: 'round' });
+  } else if (id === 'bomlanh') { // bông tuyết
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + Math.PI / 6, x = Math.cos(a), y = Math.sin(a); g.moveTo(-x * 15, -y * 15).lineTo(x * 15, y * 15); for (const s of [-1, 1]) g.moveTo(x * s * 9 - y * 5, y * s * 9 + x * 5).lineTo(x * s * 6, y * s * 6).lineTo(x * s * 9 + y * 5, y * s * 9 - x * 5); }
+    g.stroke({ width: 3, color: tint ?? P.ice, cap: 'round', join: 'round' });
+  } else if (id === 'cuuthuong') g.poly(cut(28, 24, 5)).fill(col).rect(-2.5, -8, 5, 16).rect(-8, -2.5, 16, 5).fill(0xb3301c);
+  else if (id === 'phao') g.circle(0, 5, 11).stroke({ width: 3, color: col }).moveTo(0, -17).lineTo(0, 4).stroke({ width: 5, color: P.amber, cap: 'round' }).circle(0, 5, 3.5).fill(P.amberHi);
+  else if (id === 'emp') g.circle(0, 0, 14).stroke({ width: 2.6, color: tint ?? P.ice }).poly([3, -11, -7, 2, -1, 2, -3, 11, 7, -2, 1, -2]).fill(P.amberHi);
+  else if (id === 'tiepte') g.poly(cut(28, 22, 4, 0, 2)).fill(col).rect(-14, -2, 28, 3).fill(P.ink).rect(-4, -4, 8, 8).fill(P.amberHi);
+  else if (id === 'khientram') g.poly([0, -16, 13, -10, 11, 5, 0, 15, -11, 5, -13, -10]).fill(col).rect(-2, -8, 4, 14).rect(-7, -3, 14, 4).fill(P.ink);
+  else if (id === 'loi') g.poly([0, -15, 11, -5, 7, 13, -7, 13, -11, -5]).fill(0x1f6f7d).stroke({ width: 2.4, color: P.ice }).poly([0, -8, 5, -2, 0, 8, -5, -2]).fill(0xe6fbff);
+  else if (id === 'wall') g.poly([-15, 10, -15, -8, -5, -13, 5, -13, 15, -8, 15, 10]).fill({ color: tint ?? P.ice, alpha: 0.35 }).stroke({ width: 3, color: tint ?? P.ice }).moveTo(-5, -12).lineTo(-5, 10).moveTo(5, -12).lineTo(5, 10).stroke({ width: 2, color: tint ?? P.ice });
+  else if (id === 'strike') g.moveTo(9, -16).lineTo(-5, 9).stroke({ width: 5, color: tint ?? 0x6dffcf, cap: 'round' }).ellipse(-5, 10, 11, 5).stroke({ width: 2.5, color: tint ?? 0x6dffcf });
+  else if (id === 'rain') { for (const [x, y] of [[-10, -8], [0, -13], [10, -6], [-5, 2], [6, 5]]) g.moveTo(x + 3, y - 4).lineTo(x - 2, y + 6); g.stroke({ width: 3.6, color: tint ?? P.amberHi, cap: 'round' }).ellipse(0, 13, 14, 3.5).stroke({ width: 2, color: P.amber }); }
+  else if (id === 'check') g.moveTo(-10, 0).lineTo(-3, 8).lineTo(11, -8).stroke({ width: 5, color: col, cap: 'round', join: 'round' });
   return c;
 }
 

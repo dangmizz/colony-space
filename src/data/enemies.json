@@ -4,5 +4,14 @@
   "chuotmay": { "name": "Chuột Máy", "hp": 22,  "speed": 75, "armor": 0,   "gold": 5,  "lives": 1, "dps": 2, "spacing": 0.8, "size": 9,
                 "blurb": "Rất nhanh. Barrack hoặc hero chặn lại thì dễ hạ." },
   "xeui":     { "name": "Xe Ủi",     "hp": 110, "speed": 28, "armor": 0.4, "gold": 18, "lives": 2, "dps": 7, "spacing": 2.5, "size": 16,
-                "blurb": "Giáp 40%: đạn thường mất bớt sức. Nâng cấp tháp, hoặc làm lạnh rồi thả bom drone." }
+                "blurb": "Giáp 40%: đạn thường mất bớt sức. Nâng cấp tháp, hoặc làm lạnh rồi thả bom drone." },
+  "ruoiquet": { "name": "Ruồi Quét", "hp": 45,  "speed": 60, "armor": 0,   "gold": 8,  "lives": 1, "dps": 0, "spacing": 1.0, "size": 12, "flying": true,
+                "blurb": "Bay qua đầu lính và hero. Chỉ tháp bắn được địch bay mới chặn nổi." },
+  "saumuoi":  { "name": "Sâu Muối",  "hp": 90,  "speed": 40, "armor": 0,   "gold": 12, "lives": 1, "dps": 5, "spacing": 1.8, "size": 15, "insulated": true, "regen": 6,
+                "blurb": "Dị Thể, tự hồi máu. Đang lạnh thì không hồi được." },
+  "mayhan":   { "name": "Máy Hàn",   "hp": 110, "speed": 38, "armor": 0.1, "gold": 16, "lives": 1, "dps": 3, "spacing": 2.2, "size": 14, "heal": { "radius": 70, "perSecond": 9 },
+                "blurb": "Sửa đồng bọn đứng gần. Hạ nó trước." },
+  "maygat":   { "name": "Máy Gặt Muối", "hp": 2500, "speed": 15, "armor": 0.3, "gold": 200, "lives": 20, "dps": 30, "spacing": 5, "size": 40, "boss": true,
+                "reap": { "every": 11, "windup": 3, "radius": 70, "heroDamage": 90, "jam": 4.5 }, "salt": { "every": 15, "radius": 150, "seconds": 4 },
+                "blurb": "Lưỡi gặt cuốn mọi lính chặn đường. Lưỡi sáng đỏ thì chạm vào nó để làm kẹt." }
 }

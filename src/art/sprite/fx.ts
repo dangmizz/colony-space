@@ -102,8 +102,8 @@ export function dust(b: Bits, x: number, y: number) {
 }
 
 /** Địch máy nổ (sheet = bảng ảnh có mảnh vỏ, size = cỡ so với Bọ Gỉ): loé, vòng sáng, tia lửa, khói, mảnh vỏ thật rơi và nảy. Vết cháy do cảnh tự vẽ. */
-export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces = true, sheet = 'bogi', size = 1) {
-  const cy = y - 13 * size;
+export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces = true, sheet = 'bogi', size = 1, lift = 0) {
+  const cy = y - 13 * size - lift;
   glowAt(b, x, cy, 42 * size, 0.22, FIRE, 0.95); glowAt(b, x, cy, 17 * size, 0.18, 0xffffff, 1);
   ring(b, x, y, 36 * size, 0.45);
   sparks(b, x, cy, 22 * size, 230);
@@ -113,7 +113,7 @@ export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces =
   const n = Math.max(3, Math.round(at.length * Math.min(1, quality.amount + 0.2)));
   for (let i = 0; i < n; i++) {
     const [ox, oy] = at[i], a = Math.atan2(oy + 13, ox) + R(-0.4, 0.4), v = R(45, 120);
-    b.put(sheet, `manh${i}`, x + ox * flip, y + oy, false, { life: R(1.5, 2.3), vx: Math.cos(a) * v * flip, vy: Math.sin(a) * v * 0.6 - R(40, 110), grav: 420, spin: R(-9, 9), ground: y + R(-6, 7), pow: 0.35 });
+    b.put(sheet, `manh${i}`, x + ox * flip, y + oy - lift, false, { life: R(1.5, 2.3), vx: Math.cos(a) * v * flip, vy: Math.sin(a) * v * 0.6 - R(40, 110), grav: 420, spin: R(-9, 9), ground: y + R(-6, 7), pow: 0.35 });
   }
 }
 
@@ -143,6 +143,22 @@ export function shatter(b: Bits, x: number, y: number, r: number) {
     const a = R(0, 6.28), v = R(80, 190);
     b.put('fx2', `bang${i % 2}`, x, y - 14, false, { life: R(0.5, 0.9), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 60, grav: 380, spin: R(-8, 8), from: R(0.2, 0.42), to: 0.15, ground: y + R(-4, 8) });
   }
+}
+
+/** Phản Ứng Nứt Giáp: tấm giáp đóng băng nứt toác theo tia xanh. */
+export function crackArmor(b: Bits, x: number, y: number) {
+  b.put('fx3', 'nut', x, y, false, { life: 0.5, from: 0.28, to: 0.52, pow: 0.7 });
+  glowAt(b, x, y, 34, 0.25, 0x2bf5a6, 0.9);
+  sparks(b, x, y, 12, 170, 0xa8ffe4);
+}
+/** Tia laser chạm đích hoặc dội ở mép bản đồ. */
+export function beamHit(b: Bits, x: number, y: number, k = 1) {
+  b.put('fx3', 'cham', x, y, true, { life: 0.22, from: 0.3 * k, to: 0.5 * k, rot: R(0, 6) });
+  glowAt(b, x, y, 20 * k, 0.18, 0x2bf5a6, 0.85); sparks(b, x, y, 5, 120, 0xa8ffe4);
+}
+/** Muối phun mù trời. */
+export function saltCloud(b: Bits, x: number, y: number, r: number, n = 14) {
+  for (let i = many(n); i > 0; i--) { const a = R(0, 6.28), q = R(0, r); b.put('fx', 'khoi', x + Math.cos(a) * q * 0.4, y + Math.sin(a) * q * 0.25, false, { life: R(0.8, 1.5), vx: Math.cos(a) * q * 0.9, vy: Math.sin(a) * q * 0.5 - 8, from: 0.6, to: 2, rot: a, alpha: 0.6, tint: 0xf4eee6, drag: 1.6, fadeIn: 0.08 }); }
 }
 
 /** Bản đóng gói theo kiểu FxArt để cảnh trận hiện có dùng được ngay. */

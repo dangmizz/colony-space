@@ -7,12 +7,18 @@
     "para":           { "height": 31, "hpBarY": -35, "attack": { "duration": 0.3, "impact": 0.1 }, "fallSeconds": 0.6 },
     "enemy.bogi":     { "height": 26, "hpBarY": -32, "center": -12 },
     "enemy.chuotmay": { "height": 24, "hpBarY": -27, "center": -9 },
-    "enemy.xeui":     { "height": 40, "hpBarY": -40, "center": -16 }
+    "enemy.xeui":     { "height": 40, "hpBarY": -40, "center": -16 },
+    "hero.bao":       { "height": 42, "hpBarY": -48, "hitRadius": 22, "attack": { "duration": 0.2, "impact": 0.02 } },
+    "enemy.ruoiquet": { "height": 28, "hpBarY": -50, "center": -32 },
+    "enemy.saumuoi":  { "height": 26, "hpBarY": -28, "center": -9 },
+    "enemy.mayhan":   { "height": 42, "hpBarY": -42, "center": -13 },
+    "enemy.maygat":   { "height": 80, "hpBarY": -72, "center": -26 }
   },
   "towers": {
     "machinegun": { "height": 72, "aimY": -40, "aimSquash": 0.8 },
     "drone":      { "height": 74, "aimY": -30, "aimSquash": 1 },
     "barrack":    { "height": 60, "aimY": -20, "aimSquash": 1 },
+    "lasergun":   { "height": 74, "aimY": -40, "aimSquash": 0.8 },
     "frozen":     { "height": 74, "aimY": -40, "aimSquash": 0.8 }
   },
   "slot": { "radiusX": 28, "radiusY": 19, "tapRadius": 28 },

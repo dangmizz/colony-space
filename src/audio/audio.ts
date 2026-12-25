@@ -5,7 +5,8 @@
 
 type SfxName =
   | 'mg' | 'drone' | 'boom' | 'frost' | 'laser' | 'bash' | 'robotDie' | 'build' | 'land' | 'tap' | 'wave'
-  | 'leak' | 'star' | 'shatter' | 'drop' | 'win' | 'lose' | 'upgrade' | 'sell' | 'barge' | 'coin' | 'card' | 'stamp';
+  | 'leak' | 'star' | 'shatter' | 'drop' | 'win' | 'lose' | 'upgrade' | 'sell' | 'barge' | 'coin' | 'card' | 'stamp'
+  | 'beam' | 'turbine' | 'reapWarn' | 'reap' | 'jam' | 'salt';
 
 // Ngũ cung (Đô Rê Fa Sol La), dùng cho giai điệu.
 const PENTA = [0, 2, 5, 7, 9];
@@ -112,6 +113,12 @@ export class GameAudio {
       case 'sell': this.tone(t, 'triangle', midi(76), midi(64), 0.18, 0.12 * vol); break;
       case 'coin': this.tone(t, 'square', midi(88), midi(88), 0.05, 0.035 * vol, 4000); this.tone(t + 0.05, 'square', midi(93), midi(93), 0.08, 0.035 * vol, 4000); break;
       case 'barge': this.tone(t, 'sawtooth', midi(38), midi(37), 1.2, 0.2 * vol, 500); break;
+      case 'beam': this.tone(t, 'sawtooth', 2100, 180, 0.22, 0.13 * vol, 3600); this.tone(t, 'sine', 880, 220, 0.3, 0.12 * vol); break;
+      case 'turbine': this.noiseSweep(t, 0.7, 180, 1500, 0.4 * vol); this.tone(t, 'sawtooth', 70, 120, 0.7, 0.18 * vol, 600); break;
+      case 'reapWarn': for (let i = 0; i < 3; i++) this.tone(t + i * 0.22, 'square', 440, 330, 0.14, 0.12 * vol, 1800); break;
+      case 'reap': this.noiseSweep(t, 0.4, 3000, 200, 0.45 * vol); this.tone(t, 'sine', 80, 30, 0.45, 0.8 * vol); break;
+      case 'jam': this.noiseHit(t, 0.3, 3200, 'bandpass', 0.5 * vol, 2); this.tone(t, 'sawtooth', 900, 120, 0.35, 0.2 * vol, 2600); break;
+      case 'salt': this.noiseSweep(t, 0.9, 4000, 900, 0.2 * vol); break;
       case 'win': [0, 5, 7, 12, 14, 19].forEach((s, i) => this.tone(t + i * 0.11, 'triangle', midi(64 + s), midi(64 + s), 0.3, 0.14 * vol)); break;
       case 'lose': [12, 7, 5, 0].forEach((s, i) => this.tone(t + i * 0.2, 'sawtooth', midi(52 + s), midi(51 + s), 0.35, 0.1 * vol, 1200)); break;
     }

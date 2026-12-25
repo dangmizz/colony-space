@@ -1,0 +1,8 @@
+[
+  {"id": "bomlanh", "name": "Bom Lạnh", "desc": "Đóng băng mọi địch 4 giây (boss chỉ bị chậm)", "cost": 3},
+  {"id": "cuuthuong", "name": "Bộ Cứu Thương", "desc": "Hồi đầy máu mọi hero, gọi dậy người đang gục", "cost": 2},
+  {"id": "phao", "name": "Pháo Quỹ Đạo", "desc": "300 sát thương vật lý vào một vùng", "cost": 3, "point": true},
+  {"id": "emp", "name": "Xung EMP", "desc": "Xoá mọi khiên trên bản đồ", "cost": 2, "fromChapter": 2},
+  {"id": "tiepte", "name": "Thùng Tiếp Tế", "desc": "Nhận ngay 200 vàng", "cost": 3},
+  {"id": "khientram", "name": "Khiên Trạm", "desc": "Trạm thêm 3 mạng", "cost": 4}
+]

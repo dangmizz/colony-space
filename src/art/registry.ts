@@ -8,10 +8,10 @@ import type { ActorArt, FxArt, MapArt, TowerArt } from './types';
 import { drawIcon, IconId, portraitFrame } from './icons';
 import { P } from './palette';
 import { Atlas, atlas, loadAtlas, loadTexture } from './sprite/atlas';
-import { SpriteFrozen, SpriteMachineGun } from './sprite/tower';
+import { SpriteFrozen, SpriteLaserGun, SpriteMachineGun } from './sprite/tower';
 import { SpriteBarrack, SpriteDroneTower } from './sprite/pads';
 import { SpriteBoGi } from './sprite/bogi';
-import { SpriteChuotMay, SpriteXeUi } from './sprite/robots';
+import { SpriteChuotMay, SpriteMayGat, SpriteMayHan, SpriteRuoiQuet, SpriteSauMuoi, SpriteXeUi } from './sprite/robots';
 import { SpriteTrooper } from './sprite/trooper';
 import { MapInput, PLANS, SpriteMap } from './sprite/maps';
 import { RobotBreakFx } from './sprite/fx';
@@ -21,27 +21,37 @@ const TOWERS: Record<string, (level: number) => TowerArt> = {
   drone: l => new SpriteDroneTower(l),
   barrack: l => new SpriteBarrack(l),
   frozen: l => new SpriteFrozen(l),
+  lasergun: l => new SpriteLaserGun(l),
 };
 
 const ACTORS: Record<string, () => ActorArt> = {
   'hero.an': () => new SpriteTrooper('an'),
   'hero.vy': () => new SpriteTrooper('vy'),
+  'hero.bao': () => new SpriteTrooper('bao'),
   soldier: () => new SpriteTrooper('linh'),
   para: () => new SpriteTrooper('linh'),
   'enemy.bogi': () => new SpriteBoGi(),
   'enemy.chuotmay': () => new SpriteChuotMay(),
   'enemy.xeui': () => new SpriteXeUi(),
+  'enemy.ruoiquet': () => new SpriteRuoiQuet(),
+  'enemy.saumuoi': () => new SpriteSauMuoi(),
+  'enemy.mayhan': () => new SpriteMayHan(),
+  'enemy.maygat': () => new SpriteMayGat(),
 };
 
 /** Mảnh vỏ khi nổ: bảng ảnh và cỡ. */
-export const BREAK: Record<string, { sheet: string; size: number }> = {
+export const BREAK: Record<string, { sheet: string; size: number; lift?: number; bio?: boolean }> = {
   'enemy.bogi': { sheet: 'bogi', size: 1 },
   'enemy.chuotmay': { sheet: 'chuotmay', size: 0.85 },
   'enemy.xeui': { sheet: 'xeui', size: 1.5 },
+  'enemy.ruoiquet': { sheet: 'ruoiquet', size: 0.8, lift: 30 },
+  'enemy.saumuoi': { sheet: 'saumuoi', size: 0.9, bio: true },
+  'enemy.mayhan': { sheet: 'mayhan', size: 1.3 },
+  'enemy.maygat': { sheet: 'maygat', size: 3 },
 };
 
-const ATLASES = ['sungmay', 'frozen', 'drone', 'barrack', 'bogi', 'chuotmay', 'xeui', 'nguoi', 'chandung', 'tram', 'fx', 'fx2', 'ui'];
-const PICTURES = ['man_1.webp', 'man_2.webp', 'momay.webp', 'bandovung.webp', 'truyen0.webp', 'truyen1.webp', 'truyen2.webp', 'truyen3.webp'];
+const ATLASES = ['sungmay', 'frozen', 'drone', 'barrack', 'bogi', 'chuotmay', 'xeui', 'nguoi', 'chandung', 'tram', 'fx', 'fx2', 'fx3', 'ui', 'laser', 'ruoiquet', 'saumuoi', 'mayhan', 'maygat', 'tuabin'];
+const PICTURES = ['man_1.webp', 'man_2.webp', 'man_3.webp', 'man_4.webp', 'momay.webp', 'bandovung.webp', 'truyen0.webp', 'truyen1.webp', 'truyen2.webp', 'truyen3.webp'];
 const pictures = new Map<string, Texture>();
 
 export type UnitSpec = { height: number; hpBarY: number; hitRadius?: number; center?: number; attack?: { duration: number; impact: number }; fallSeconds?: number };

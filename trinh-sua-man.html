@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Đổ Bộ 84 · trình sửa màn</title>
+  <style>
+    body { margin: 0; background: #1c1b1e; color: #ecdfcb; font: 14px/1.4 "Be Vietnam Pro", system-ui, "Segoe UI", sans-serif; }
+    main { display: grid; grid-template-columns: minmax(480px, 1fr) 420px; gap: 14px; padding: 14px; height: 100vh; box-sizing: border-box; }
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; height: auto; } }
+    canvas { width: 100%; display: block; border: 1px solid #5a5148; touch-action: none; cursor: crosshair; }
+    aside { overflow: auto; }
+    h1 { font-size: 18px; margin: 0 0 8px; } h2 { font-size: 14px; margin: 14px 0 6px; color: #ffc65a; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+    button, select, input, textarea { font: inherit; color: inherit; background: #2a2926; border: 1px solid #5a5148; padding: 5px 9px; box-sizing: border-box; }
+    button { cursor: pointer; } button.on, button.main { background: #f09a1e; color: #1d140a; border-color: #ffdc9a; font-weight: 700; }
+    input[type=number] { width: 64px; } textarea { width: 100%; height: 110px; font: 12px ui-monospace, monospace; }
+    .wave { border-left: 3px solid #5a5148; padding: 2px 0 2px 8px; margin: 6px 0; }
+    #loi { color: #ff9a7a; min-height: 20px; white-space: pre-line; } p { margin: 6px 0; color: #a99f90; }
+    label { display: inline-flex; gap: 5px; align-items: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <h1>Trình sửa màn</h1>
+      <div class="row" id="cong"></div>
+      <canvas id="ve" width="1600" height="900"></canvas>
+      <p id="nhac"></p>
+      <div id="loi"></div>
+    </section>
+    <aside id="bang"></aside>
+  </main>
+  <script type="module" src="/src/sua-man.ts"></script>
+</body>
+</html>

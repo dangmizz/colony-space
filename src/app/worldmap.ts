@@ -1,15 +1,16 @@
 // Bản đồ vùng (1:00–1:20 và 14:00–15:00): dải đất tưởng tượng (ảnh bandovung) phủ sương độc, máy quay lướt dọc
 // từ núi tuyết xuống rồi dừng ở đồng bằng muối. Thanh Tái chiếm. Thắng màn thì sương tan một phần.
-// Sau màn 2: bóng boss vùng và thử thách khó hơn ở màn 1. Nút Nâng cấp mở bảng 4 nâng cấp đầu.
+// Màn 4 là nơi boss vùng nằm: quầng đỏ sau trạm cho tới khi hạ được nó. Sau màn 2 hiện thử thách khó hơn ở màn 1. Chạm màn mở bảng chuẩn bị (độ khó, vật phẩm); có cây nâng cấp và sổ tay.
 
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
-import { cut, IconId } from '../art/icons';
+import { cut } from '../art/icons';
 import { Art } from '../art/registry';
 import { audio } from '../audio/audio';
 import { DATA } from '../core/data';
 import { loadBattle, loadMeta, Meta, saveMeta, starsTotal } from '../save/save';
 import type { BattleResult } from './battle';
-import { C, makeButton, panel, plain, txt, hitRect } from './draw';
+import { Btn, C, panel, txt, hitRect } from './draw';
+import { drawCodex, drawPrep, drawUpgrades, freeStars, SHEET, SheetHost } from './sheets';
 import type { Screen } from './screen';
 import { UiScene } from './ui-scene';
 import story from '../data/story.json';
@@ -18,8 +19,7 @@ const MW = 1024, MH = 1536;
 const DELTA = { x: 512, y: 1200 };
 /** Chỗ máy quay dừng: thấy cả hai màn và nhà máy muối. */
 const REST = 1158;
-const NODES: Record<string, { x: number; y: number }> = { level1: { x: 250, y: 1250 }, level2: { x: 522, y: 1072 } };
-const BOSS = { x: 842, y: 1000 };
+const NODES: Record<string, { x: number; y: number }> = { level1: { x: 250, y: 1212 }, level2: { x: 522, y: 1072 }, level3: { x: 690, y: 1228 }, level4: { x: 815, y: 1030 } };
 /** Bán kính vùng quang sương theo % tái chiếm. */
 const clearR = (r: number) => 380 + r * 16;
 
@@ -40,7 +40,8 @@ export class WorldMap extends UiScene {
   private reclaimShown = 0;
   private time = 0;
   private meta: Meta;
-  private upgradesOpen: Container | null = null;
+  private sheet: { c: Container; draw: (h: SheetHost) => void } | null = null;
+  private sheetBtns: Btn[] = [];
 
   constructor(screen: Screen, private go: { play: (levelId: string, resume: boolean) => void; title: () => void }, result?: BattleResult) {
     super(screen);
@@ -99,7 +100,7 @@ export class WorldMap extends UiScene {
     bottom.scale.set(k);
     bottom.position.set(s.LW - s.safe.r - 10, s.LH - s.safe.b - 10);
     this.hud.addChild(bottom);
-    const free = this.freeStars();
+    const free = freeStars(this.meta);
     const up = this.button(bottom, 'Nâng cấp', -74, -28, 140, 46, C.accent, 17, () => this.openUpgrades());
     if (free >= 2) { const dot = new Graphics().circle(62, -18, 9).fill(C.red).stroke({ width: 2, color: C.ink }); up.view.addChild(dot); }
     const left = new Container();
@@ -107,9 +108,10 @@ export class WorldMap extends UiScene {
     left.position.set(s.safe.l + 10, s.LH - s.safe.b - 10);
     this.hud.addChild(left);
     this.button(left, 'Màn chính', 64, -26, 120, 40, C.panelHi, 14, () => this.go.title());
+    this.button(left, 'Sổ tay', 184, -26, 100, 40, C.panelHi, 14, () => this.openCodex());
     this.updateHudValues();
     this.overlay.layout();
-    if (this.upgradesOpen) this.openUpgrades();
+    if (this.sheet) this.openSheet(this.sheet.draw);
   }
 
   private mapScale() {
@@ -125,15 +127,10 @@ export class WorldMap extends UiScene {
   }
 
   protected drag(_dx: number, dy: number) {
-    if (this.upgradesOpen) return;
+    if (this.sheet) return;
     this.panT = -1;
     this.camY -= dy / this.world.scale.x;
     this.applyCam();
-  }
-
-  private freeStars() {
-    const spent = this.meta.upgrades.reduce((a, id) => a + (DATA.upgrades.find(u => u.id === id)?.cost ?? 0), 0);
-    return starsTotal(this.meta) - spent;
   }
 
   private updateHudValues() {
@@ -151,13 +148,14 @@ export class WorldMap extends UiScene {
   private drawLand() {
     // nút màn chơi
     this.marks.removeChildren().forEach(c => c.destroy({ children: true }));
-    for (const id of DATA.levelOrder) this.marks.addChild(this.levelNode(id));
-    if (this.meta.levels.level2?.wins) this.marks.addChild(this.bossNode());
+    for (const id of DATA.levelOrder) {
+      if (DATA.levels[id].boss && !this.meta.levels[id]?.wins) this.marks.addChild(this.bossGlow(NODES[id]));
+      this.marks.addChild(this.levelNode(id));
+    }
     // đường nối: chuỗi chấm
     const link = new Graphics();
     const dots = (p: { x: number; y: number }, q: { x: number; y: number }, color: number) => { const n = 9; for (let i = 2; i < n - 1; i++) { const u = i / n; link.ellipse(p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u + Math.sin(u * Math.PI) * 22, 6, 3.6).fill({ color, alpha: 0.85 }); } };
-    dots(NODES.level1, NODES.level2, C.accent);
-    if (this.meta.levels.level2?.wins) dots(NODES.level2, BOSS, C.red);
+    DATA.levelOrder.slice(1).forEach((id, i) => dots(NODES[DATA.levelOrder[i]], NODES[id], !this.unlocked(id) ? C.muted : DATA.levels[id].boss ? C.red : C.accent));
     this.marks.addChildAt(link, 0);
   }
 
@@ -193,12 +191,11 @@ export class WorldMap extends UiScene {
     return c;
   }
 
-  private bossNode() {
+  private bossGlow(at: { x: number; y: number }) {
     const c = new Container();
-    c.position.set(BOSS.x, BOSS.y);
+    c.position.set(at.x, at.y - 34);
     // boss vùng nằm trong nhà máy muối: quầng đỏ và hai mắt trong khói
     for (const [x, y, r, al] of [[0, 0, 2.2, 0.55], [-14, -26, 0.35, 1], [14, -26, 0.35, 1]]) { const q = Art.sheet('fx').sprite('quang', false, c); q.blendMode = 'add'; q.tint = 0xff3420; q.scale.set(r); q.position.set(x, y); q.alpha = al; }
-    const q = txt('???', 24, C.red); q.y = 34; c.addChild(q);
     (c as any).__boss = true;
     return c;
   }
@@ -240,17 +237,12 @@ export class WorldMap extends UiScene {
   // ---------------- chạm ----------------
 
   protected tapEmpty(x: number, y: number) {
-    if (this.upgradesOpen) return true;
+    if (this.sheet) return true;
     const sc = this.world.scale.x;
     const wx = (x - this.world.x) / sc, wy = (y - this.world.y) / sc;
     for (const id of DATA.levelOrder) {
       const p = NODES[id];
       if (Math.abs(wx - p.x) < 95 && wy > p.y - 85 && wy < p.y + 105) { audio.play('tap'); this.openLevel(id); return true; }
-    }
-    if (this.meta.levels.level2?.wins && Math.hypot(wx - BOSS.x, wy - BOSS.y) < 80) {
-      audio.play('tap');
-      this.overlay.card({ kicker: 'BOSS VÙNG', title: '???', text: story.map.bossHint + '\nMở ở bản sau.', buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true });
-      return true;
     }
     return false;
   }
@@ -261,86 +253,38 @@ export class WorldMap extends UiScene {
       this.overlay.card({ title: L.name, text: `Thắng "${DATA.levels[DATA.levelOrder[DATA.levelOrder.indexOf(id) - 1]].name}" để mở.`, buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true });
       return;
     }
-    const prog = this.meta.levels[id];
-    const battle = loadBattle();
-    const btns = [];
-    if (battle && battle.world.levelId === id) btns.push({ label: `Tiếp tục · đợt ${Math.max(1, battle.world.wave.started)}`, color: C.panelHi, onTap: () => { this.overlay.close(); this.go.play(id, true); } });
-    btns.push({ label: prog?.wins ? 'Chơi lại' : 'Vào trận', onTap: () => { this.overlay.close(); this.go.play(id, false); } });
-    btns.push({ label: 'Đóng', color: C.panelHi, onTap: () => this.overlay.close() });
-    const heroes = L.heroes.map(h => DATA.heroes[h.id].name).join(' + ');
-    let extra = '';
-    if (id === 'level1' && this.meta.levels.level2?.wins) extra = `\n${story.map.challengeHint}`;
-    this.overlay.card({
-      kicker: `MÀN ${DATA.levelOrder.indexOf(id) + 1}`, title: L.name,
-      text: `${L.waves.length} đợt · ${L.paths.length > 1 ? 'hai lối vào' : 'một lối vào'} · hero: ${heroes}${prog ? `\nKỷ lục: ${prog.stars} sao, còn ${prog.bestLives} mạng` : ''}${extra}`,
-      buttons: btns,
-    });
+    const b = loadBattle();
+    this.openSheet(h => drawPrep(h, id, b?.world.levelId === id ? Math.max(1, b.world.wave.started) : null, resume => this.go.play(id, resume)));
   }
 
-  // ---------------- nâng cấp ----------------
+  // ---------------- bảng lớn: nâng cấp, chuẩn bị trận, sổ tay ----------------
 
-  private openUpgrades() {
-    this.upgradesOpen?.destroy({ children: true });
-    const s = this.screen, k = s.ui;
-    const c = new Container();
-    this.upgradesOpen = c;
-    // bỏ các nút cũ của bảng này
-    this.btns = this.btns.filter(b => !(b as any).__up);
-    const dim = new Graphics().rect(0, 0, s.LW, s.LH).fill({ color: 0x000000, alpha: 0.6 });
-    const box = new Container();
-    box.scale.set(k);
-    box.position.set(s.LW / 2, s.LH / 2);
-    const w = 560, h = 300;
-    box.addChild(panel(w, h));
-    const t = txt('Nâng cấp', 22); t.position.set(0, -h / 2 + 24); box.addChild(t);
-    const free = this.freeStars();
-    const fs = txt(`Sao rảnh: ${free}`, 14, C.gold); fs.position.set(w / 2 - 70, -h / 2 + 24); box.addChild(fs);
-    const sub = plain('Mỗi nâng cấp 2 sao. Chia lại miễn phí bất cứ lúc nào.', 12, C.muted);
-    sub.position.set(0, -h / 2 + 48); box.addChild(sub);
-    DATA.upgrades.forEach((u, i) => {
-      const x = -w / 2 + 70 + i * ((w - 140) / 3);
-      const owned = this.meta.upgrades.includes(u.id);
-      const can = !owned && free >= u.cost;
-      const node = new Container();
-      node.position.set(x, -10);
-      const ng = new Graphics();
-      ng.poly(cut(118, 170, 12, 0, 10)).fill(0x262528).stroke({ width: 2, color: owned ? C.ice : can ? C.accent : C.line });
-      ng.poly(cut(48, 48, 10, 0, -30)).fill(0x151417).stroke({ width: 1.5, color: owned ? C.ice : C.line });
-      node.addChild(ng);
-      const gl = Art.icon(({ ongngam: 'ngam', giapday: 'khien', themghe: 'nhom' } as Record<string, IconId>)[u.id] ?? 'no', 34, owned ? C.ice : C.gold); gl.y = -30; node.addChild(gl);
-      const br = plain(u.branch.toUpperCase(), 9.5, C.muted); br.y = -64; node.addChild(br);
-      const nm = txt(u.name, 14); nm.y = 6; node.addChild(nm);
-      const ds = plain(u.desc, 10.5, C.armor, { wordWrap: true, wordWrapWidth: 106, align: 'center' }); ds.anchor.set(0.5, 0); ds.y = 18; node.addChild(ds);
-      box.addChild(node);
-      const label = owned ? 'Đã có' : `${u.cost} sao`;
-      const b = makeButton(label, 94, 34, owned ? C.panelHi : can ? C.accent : 0x232225, 13);
-      b.view.position.set(x, 68);
-      box.addChild(b.view);
-      const btn = { view: b.view, hit: () => hitRect(s, b.view, 100, 40), onTap: () => {
-        if (owned || !can) { if (!owned) this.toast('Chưa đủ sao: thắng thêm màn hoặc lấy thêm sao'); return; }
-        this.meta.upgrades.push(u.id); saveMeta(this.meta); audio.play('upgrade'); this.openUpgrades(); this.layoutKeepUp();
-      } };
-      (btn as any).__up = true;
-      this.btns.push(btn);
-    });
-    const respec = makeButton('Chia lại', 120, 36, C.panelHi, 14);
-    respec.view.position.set(-70, h / 2 - 32);
-    const close = makeButton('Xong', 120, 36, C.accent, 15);
-    close.view.position.set(70, h / 2 - 32);
-    box.addChild(respec.view, close.view);
-    const b1 = { view: respec.view, hit: () => hitRect(s, respec.view, 120, 36), onTap: () => { this.meta.upgrades = []; saveMeta(this.meta); audio.play('sell'); this.openUpgrades(); } };
-    const b2 = { view: close.view, hit: () => hitRect(s, close.view, 120, 36), onTap: () => { this.upgradesOpen?.destroy({ children: true }); this.upgradesOpen = null; this.layout(); } };
-    (b1 as any).__up = true; (b2 as any).__up = true;
-    this.btns.push(b1, b2);
-    c.addChild(dim, box);
+  private openUpgrades() { this.openSheet(drawUpgrades); }
+  private openCodex() {
+    this.openSheet(h => drawCodex(h, (id, scale) => {
+      const a = Art.actor(id); a.facing = -1; a.root.scale.set(scale); a.update(0);
+      return a.root;
+    }));
+  }
+
+  private openSheet(draw: (h: SheetHost) => void) {
+    this.sheet?.c.destroy({ children: true });
+    // bỏ vùng chạm cũ của bảng
+    this.sheetBtns = [];
+    const s = this.screen, k = Math.min(s.ui, (s.LW - s.safe.l - s.safe.r - 8) / SHEET.w, (s.LH - 8) / SHEET.h);
+    const c = new Container(), box = new Container();
+    this.sheet = { c, draw };
+    c.addChild(new Graphics().rect(0, 0, s.LW, s.LH).fill({ color: 0x000000, alpha: 0.65 }), box);
+    box.scale.set(k); box.position.set((s.LW + s.safe.l - s.safe.r) / 2, s.LH / 2);
+    box.addChild(panel(SHEET.w, SHEET.h));
     this.root.addChildAt(c, this.root.children.indexOf(this.overlay.root));
-    this.updateHudValues();
-  }
-
-  private layoutKeepUp() { /* giữ bảng mở; số sao trên HUD cập nhật trong openUpgrades */ }
-
-  private toast(msg: string) {
-    this.overlay.card({ title: 'Nâng cấp', text: msg, buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true });
+    draw({
+      meta: this.meta, box,
+      hit: (v, w, h, onTap) => { this.sheetBtns.push({ view: v, hit: () => hitRect(s, v, w, h, k), onTap }); },
+      redraw: () => { if (this.sheet) this.openSheet(this.sheet.draw); },
+      close: () => { this.sheet?.c.destroy({ children: true }); this.sheet = null; this.sheetBtns = []; this.layout(); },
+    });
+    this.btns = [...this.sheetBtns]; // nút bản đồ nằm dưới bảng thì không ăn chạm
   }
 
   // ---------------- vòng lặp ----------------
@@ -380,7 +324,7 @@ export function reclaimOf(m: Meta) {
   for (const id of DATA.levelOrder) r += reclaimGain(id, m.levels[id]?.stars ?? 0);
   return r;
 }
-function reclaimGain(_id: string, stars: number) {
-  const R = DATA.rules.reclaim.normal;
+function reclaimGain(id: string, stars: number) {
+  const R = DATA.rules.reclaim[DATA.levels[id].boss ? 'boss' : 'normal'];
   return stars > 0 ? R[stars - 1] : 0;
 }

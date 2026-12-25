@@ -1,0 +1,116 @@
+{
+ "world": { "width": 800, "height": 450 },
+ "roadWidth": 44,
+ "slotOffset": 58,
+ "lives": 20,
+ "dropFromWave": 1,
+ "id": "level4",
+ "name": "Nhà Máy Muối",
+ "ults": true,
+ "map": "factory",
+ "boss": true,
+ "paths": [
+  {
+   "points": [
+    [-20, 92],
+    [260, 234.8],
+    [420, 316.4],
+    [560, 245],
+    [420, 173.6],
+    [560, 102.2],
+    [816, 232.8]
+   ]
+  },
+  {
+   "points": [
+    [-20, 377.6],
+    [260, 234.8],
+    [420, 316.4],
+    [560, 245],
+    [420, 173.6],
+    [560, 102.2],
+    [816, 232.8]
+   ]
+  }
+ ],
+ "cornerRadius": 42,
+ "slots": [
+  { "x": 110, "y": 235 },
+  { "x": 200, "y": 130 },
+  { "x": 300, "y": 165 },
+  { "x": 320, "y": 350 },
+  { "x": 200, "y": 345 },
+  { "x": 500, "y": 350 },
+  { "x": 640, "y": 230 },
+  { "x": 440, "y": 108 },
+  { "x": 735, "y": 290 }
+ ],
+ "heroes": [
+  { "id": "an", "x": 340, "y": 276 },
+  { "id": "vy", "x": 490, "y": 209 },
+  { "id": "bao", "x": 620, "y": 133, "joinWave": 6 }
+ ],
+ "towers": [
+  "machinegun",
+  "barrack",
+  "drone",
+  "frozen",
+  "lasergun"
+ ],
+ "maxTowerLevel": 4,
+ "gold": 420,
+ "waveBonus": 30,
+ "reactions": [
+  "shatter",
+  "crack"
+ ],
+ "waves": [
+  [
+   { "enemy": "bogi", "count": 7 },
+   { "enemy": "bogi", "count": 6, "path": 1, "delay": 2 }
+  ],
+  [
+   { "enemy": "ruoiquet", "count": 7, "path": 1 }
+  ],
+  [
+   { "enemy": "mayhan", "count": 1, "delay": 2 },
+   { "enemy": "xeui", "count": 3 }
+  ],
+  [
+   { "enemy": "chuotmay", "count": 10 },
+   { "enemy": "ruoiquet", "count": 8, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "mayhan", "count": 2, "path": 1, "delay": 3 },
+   { "enemy": "xeui", "count": 4, "path": 1 },
+   { "enemy": "bogi", "count": 8, "delay": 2 }
+  ],
+  [
+   { "enemy": "ruoiquet", "count": 14 },
+   { "enemy": "saumuoi", "count": 5, "path": 1, "delay": 2 }
+  ],
+  [
+   { "enemy": "xeui", "count": 5 },
+   { "enemy": "mayhan", "count": 2, "delay": 2 },
+   { "enemy": "chuotmay", "count": 12, "path": 1, "delay": 6 }
+  ],
+  [
+   { "enemy": "saumuoi", "count": 8 },
+   { "enemy": "ruoiquet", "count": 12, "path": 1, "delay": 3 },
+   { "enemy": "bogi", "count": 10, "delay": 5 }
+  ],
+  [
+   { "enemy": "xeui", "count": 6 },
+   { "enemy": "xeui", "count": 4, "path": 1, "delay": 1 },
+   { "enemy": "mayhan", "count": 3, "delay": 3 },
+   { "enemy": "ruoiquet", "count": 10, "path": 1, "delay": 8 }
+  ],
+  [
+   { "enemy": "maygat", "count": 1 },
+   { "enemy": "bogi", "count": 12, "path": 1, "delay": 6 },
+   { "enemy": "ruoiquet", "count": 10, "path": 1, "delay": 18 },
+   { "enemy": "chuotmay", "count": 10, "delay": 30 },
+   { "enemy": "mayhan", "count": 2, "delay": 38 }
+  ]
+ ]
+}

@@ -7,13 +7,13 @@ import { atlas } from './atlas';
 
 const DEG = Math.PI / 180;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
-type Who = 'an' | 'vy' | 'linh';
+type Who = 'an' | 'vy' | 'bao' | 'linh';
 interface PartMeta { t: string; x: number; y: number; r?: number; nong?: [number, number] }
 interface Part { m: PartMeta; s: Sprite; edge: Sprite; white: Sprite }
 interface Side { box: Container; parts: Part[] }
 interface Pose { r: number; x: number; y: number }
 
-const SPEC: Record<Who, { cao: number; bash: number }> = { an: { cao: 41, bash: 0.35 }, vy: { cao: 38, bash: 0.3 }, linh: { cao: 31, bash: 0.3 } };
+const SPEC: Record<Who, { cao: number; bash: number }> = { an: { cao: 41, bash: 0.35 }, vy: { cao: 38, bash: 0.3 }, bao: { cao: 42, bash: 0.14 }, linh: { cao: 31, bash: 0.3 } };
 
 export class SpriteTrooper implements ActorArt {
   readonly root = new Container();
@@ -84,7 +84,7 @@ export class SpriteTrooper implements ActorArt {
     }
     if (this.atkT > 0) {
       const u = 1 - this.atkT / SPEC[this.who].bash, q = F ? 1 : -1;
-      if (this.who === 'vy') { const kick = Math.max(0, 1 - u * 2.5); if (m.t === 'sung') { o.x -= kick * 2.2; o.y -= (F ? 1 : -1) * kick * 1.4; } lean -= kick * 4; }
+      if (this.who === 'vy' || this.who === 'bao') { const kick = Math.max(0, 1 - u * 2.5) * (this.who === 'bao' ? 0.55 : 1); if (m.t === 'sung') { o.x -= kick * 2.2; o.y -= (F ? 1 : -1) * kick * 1.4; } lean -= kick * 4; }
       else {
         const p = u < 0.3 ? -u / 0.3 * 0.5 : u < 0.55 ? -0.5 + (u - 0.3) / 0.25 * 1.5 : 1 - (u - 0.55) / 0.45;
         const shield = this.who === 'an';

@@ -1,7 +1,91 @@
 {
-  "an": { "name": "An", "title": "Thành Trì", "hp": 250, "speed": 100, "attack": "melee", "damage": 9, "interval": 1, "range": 0, "group": "control", "respawnSeconds": 30, "regenPerSecond": 10,
-          "blurb": "Đỡ đòn, giữ chân địch bằng khiên." },
-  "vy": { "name": "Vy", "title": "Hồng Tâm", "hp": 170, "speed": 100, "attack": "ranged", "damage": 8, "interval": 1.2, "range": 150, "group": "laser", "respawnSeconds": 30, "regenPerSecond": 7,
-          "blurb": "Bắn tỉa laser từ xa, xuyên giáp.",
-          "_note": "Phụ lục A chưa có số của Vy; giá trị tạm từ Phase 0." }
+ "an": {
+  "name": "An",
+  "title": "Thành Trì",
+  "hp": 250,
+  "speed": 100,
+  "attack": "melee",
+  "damage": 9,
+  "interval": 1,
+  "range": 0,
+  "group": "control",
+  "respawnSeconds": 30,
+  "regenPerSecond": 10,
+  "blurb": "Đỡ đòn, giữ chân địch bằng khiên.",
+  "ult": {
+   "name": "Tường Lửa",
+   "blurb": "Dựng vách năng lượng chặn đường 6 giây.",
+   "cooldown": 60,
+   "kind": "wall",
+   "seconds": 6
+  }
+ },
+ "vy": {
+  "name": "Vy",
+  "title": "Hồng Tâm",
+  "hp": 170,
+  "speed": 100,
+  "attack": "ranged",
+  "damage": 8,
+  "interval": 1.2,
+  "range": 150,
+  "group": "laser",
+  "respawnSeconds": 30,
+  "regenPerSecond": 7,
+  "blurb": "Bắn tỉa laser từ xa, xuyên giáp.",
+  "_note": "Phụ lục A chưa có số của Vy; giá trị tạm từ Phase 0.",
+  "ult": {
+   "name": "Vệ Tinh Lục",
+   "blurb": "Tia quét dọc một đoạn đường.",
+   "cooldown": 70,
+   "kind": "strike",
+   "seconds": 1.6,
+   "damage": 140,
+   "half": 110
+  }
+ },
+ "bao": {
+  "name": "Bảo",
+  "title": "Nòng Thép",
+  "hp": 210,
+  "speed": 85,
+  "attack": "ranged",
+  "damage": 3,
+  "interval": 0.25,
+  "range": 125,
+  "group": "physical",
+  "respawnSeconds": 30,
+  "regenPerSecond": 7,
+  "blurb": "Súng sáu nòng, đứng yên bắn càng nhanh. Lựu đạn 8 giây một quả, đạn nóng gây cháy.",
+  "_note": "Số tạm từ Phase 2.",
+  "ult": {
+   "name": "Trút Hết",
+   "blurb": "Mưa đạn 5 giây quanh chỗ chỉ định.",
+   "cooldown": 55,
+   "kind": "rain",
+   "seconds": 5,
+   "dps": 42,
+   "radius": 95
+  },
+  "skills": {
+   "steady": {
+    "after": 1.5,
+    "haste": 0.5
+   },
+   "grenade": {
+    "every": 8,
+    "damage": 26,
+    "radius": 44
+   },
+   "burst": {
+    "every": 12,
+    "seconds": 2.5,
+    "haste": 1
+   },
+   "burn": {
+    "dps": 4,
+    "seconds": 2
+   }
+  }
+ }
 }

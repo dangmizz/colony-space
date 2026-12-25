@@ -3,9 +3,9 @@
 
 import { migrateWorld, World } from '../core/sim';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
-export interface LevelProgress { stars: number; bestLives: number; wins: number }
+export interface LevelProgress { stars: number; bestLives: number; wins: number; /** Độ khó cao nhất đã thắng (0–3), -1 nếu chưa rõ. */ diff: number }
 export interface Meta {
   v: number;
   plays: number;
@@ -19,6 +19,11 @@ export interface Meta {
   upgrades: string[];
   /** Những lần đầu đã thấy: thẻ địch mới, mẹo hướng dẫn, tháp mới mở. */
   seen: string[];
+  /** Lõi Năng Lượng, túi vật phẩm, ba món mang vào trận và độ khó đang chọn. */
+  cores: number;
+  items: Record<string, number>;
+  loadout: string[];
+  difficulty: number;
 }
 export interface BattleSave { v: number; savedAt: number; world: World }
 
@@ -63,6 +68,8 @@ function writePair<T>(base: string, data: T) {
 const metaMigrations: Record<number, (m: any) => any> = {
   // Phase 0 → Phase 1: thêm tiến trình màn, sao, nâng cấp. Người đã thắng màn 1 ở Phase 0 được tính 1 lần thắng, chưa có sao.
   1: m => ({ ...m, v: 2, seenIntro: false, levels: {}, upgrades: [], seen: [] }),
+  // Phase 1 → Phase 2: vật phẩm và độ khó. Sao đã có đổi thành Lõi, mỗi sao 2 Lõi.
+  2: m => ({ ...m, v: 3, cores: 2 * Object.values<any>(m.levels ?? {}).reduce((a, p) => a + num(p?.stars, 0), 0), items: {}, loadout: [], difficulty: 1 }),
 };
 
 export function migrateMeta(m: any): Meta {
@@ -72,10 +79,12 @@ export function migrateMeta(m: any): Meta {
   const levels: Record<string, LevelProgress> = {};
   if (cur.levels && typeof cur.levels === 'object') {
     for (const [id, p] of Object.entries<any>(cur.levels)) {
-      levels[id] = { stars: Math.max(0, Math.min(3, num(p?.stars, 0))), bestLives: num(p?.bestLives, 0), wins: num(p?.wins, 0) };
+      levels[id] = { stars: Math.max(0, Math.min(3, num(p?.stars, 0))), bestLives: num(p?.bestLives, 0), wins: num(p?.wins, 0), diff: Math.max(-1, Math.min(3, Math.round(num(p?.diff, num(p?.wins, 0) > 0 ? 1 : -1)))) };
     }
   }
   const strs = (x: unknown) => (Array.isArray(x) ? x.filter(s => typeof s === 'string') : []);
+  const items: Record<string, number> = {};
+  if (cur.items && typeof cur.items === 'object') for (const [id, n] of Object.entries<any>(cur.items)) if (num(n, 0) > 0) items[id] = Math.min(99, Math.floor(n));
   return {
     v: SAVE_VERSION,
     plays: num(cur.plays, 0), wins: num(cur.wins, 0), bestLives: num(cur.bestLives, 0),
@@ -85,6 +94,7 @@ export function migrateMeta(m: any): Meta {
     },
     seenIntro: cur.seenIntro === true,
     levels, upgrades: strs(cur.upgrades), seen: strs(cur.seen),
+    cores: Math.max(0, Math.floor(num(cur.cores, 0))), items, loadout: strs(cur.loadout).slice(0, 3), difficulty: Math.max(0, Math.min(3, Math.round(num(cur.difficulty, 1)))),
   };
 }
 function num(x: unknown, d: number) { return typeof x === 'number' && isFinite(x) ? x : d; }

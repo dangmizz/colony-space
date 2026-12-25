@@ -100,7 +100,7 @@ export abstract class SpriteTower implements TowerArt {
   }
 }
 
-/** Tháp có đầu xoay: Súng Máy (sungmay) và Frozen (frozen). */
+/** Tháp có đầu xoay: Súng Máy (sungmay), Frozen (frozen), Laser Gun (laser). */
 export class TurretTower extends SpriteTower {
   heat = 0;
   /** Tên trạng thái đang chạy, để trang thử hiện ra. */
@@ -116,7 +116,7 @@ export class TurretTower extends SpriteTower {
   private recoil = 0; private flashT = 0; private since = 99; private burst = 0; private barrel = 0;
   private steamT = 0; private droop = 0; private zapT = 0;
 
-  constructor(level = 1, private kind: 'sungmay' | 'frozen' = 'sungmay') {
+  constructor(level = 1, private kind: 'sungmay' | 'frozen' | 'laser' = 'sungmay') {
     super(level);
     const fx = atlas('fx');
     for (const s of [this.headLight, this.headHeat]) s.blendMode = 'add';
@@ -130,8 +130,8 @@ export class TurretTower extends SpriteTower {
   }
 
   protected setLevel(level: number) {
-    level = Math.min(level, this.kind === 'frozen' ? 2 : 3); this.level = level;
     const a = atlas(this.kind);
+    level = Math.min(level, Object.keys(a.meta.cap).length); this.level = level;
     this.meta = a.meta.cap[String(level)];
     a.set(this.base, `${level}.than`); a.set(this.baseLight, `${level}.than.den`, true);
     this.twist.position.set(...this.meta.pivot);
@@ -170,6 +170,12 @@ export class TurretTower extends SpriteTower {
     if (Math.abs(wrap(this.aim - this.shown)) > 0.35) { this.shown = this.aim; this.pose(); }
     this.barrel ^= 1; this.recoil = 1; this.flashT = S.flash; this.since = 0;
     const m = this.muzzle(this.barrel), k = [0.5, 0.56, 0.68][this.level - 1] ?? 0.6;
+    if (this.kind === 'laser') {
+      atlas('fx3').set(this.flash, 'chop'); this.flash.scale.set(0.2 + this.level * 0.03); this.flashT = 0.16;
+      this.flash.position.set(m.x, m.y); this.flash.rotation = this.shown;
+      glowAt(this.bits, m.x, m.y, 22 + this.level * 4, 0.2, 0x2bf5a6, 0.85);
+      return m;
+    }
     if (this.kind === 'frozen') {
       atlas('fx2').set(this.flash, 'phun'); this.flash.scale.set(0.24, 0.26); this.flashT = 0.12;
       this.flash.position.set(m.x, m.y); this.flash.rotation = this.shown;
@@ -209,7 +215,7 @@ export class TurretTower extends SpriteTower {
     this.recoil = Math.max(0, this.recoil - dt / S.recoil);
     this.flashT -= dt; this.flash.visible = this.flashT > 0;
     this.burst = this.since < 0.6 ? this.burst + dt : 0;
-    if (this.kind === 'frozen') this.heat = 0;
+    if (this.kind !== 'sungmay') this.heat = 0;
     else if (this.burst > S.heatAfter) this.heat = Math.min(1, this.heat + dt * 0.45);
     else if (this.since > 0.5) this.heat = Math.max(0, this.heat - dt * 0.35);
     this.steamT -= dt;
@@ -248,3 +254,4 @@ export class TurretTower extends SpriteTower {
 
 export class SpriteMachineGun extends TurretTower { constructor(level = 1) { super(level, 'sungmay'); } }
 export class SpriteFrozen extends TurretTower { constructor(level = 1) { super(level, 'frozen'); } }
+export class SpriteLaserGun extends TurretTower { constructor(level = 1) { super(level, 'laser'); } }

@@ -84,7 +84,7 @@ export class Title extends UiScene {
         if (!m) return 'Mã không hợp lệ';
         saveMeta(m); this.layout(); return null;
       }));
-    const ver = plain(`Phase 1B · bản ${__APP_VERSION__}${meta.wins ? ` · đã thắng ${meta.wins} trận` : ''}`, 10, C.muted);
+    const ver = plain(`Phase 2 · bản ${__APP_VERSION__}${meta.wins ? ` · đã thắng ${meta.wins} trận` : ''}`, 10, C.muted);
     ver.position.set(0, y + 32);
     this.box.addChild(ver);
   }

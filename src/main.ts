@@ -9,6 +9,7 @@ import { clearBattle, loadBattle, loadMeta, requestPersist, saveMeta } from './s
 import { C } from './app/draw';
 import { audio } from './audio/audio';
 import { Art } from './art/registry';
+import { DATA } from './core/data';
 
 async function boot() {
   const app = new Application();
@@ -33,7 +34,7 @@ async function boot() {
 
   // Luồng 15 phút đầu: màn mở máy → truyện tranh (lần đầu) → bản đồ vùng → trận → bản đồ...
   const toTitle = () => screen.setScene(new Title(screen, { start: onStart, resume: () => resumeBattle() }));
-  const toMap = (r?: BattleResult) => screen.setScene(new WorldMap(screen, { play: startBattle, title: toTitle }, r));
+  const toMap = (r?: BattleResult) => draft ? startBattle('thu', false) : screen.setScene(new WorldMap(screen, { play: startBattle, title: toTitle }, r));
   function onStart() {
     requestPersist();
     const m = loadMeta();
@@ -64,8 +65,11 @@ async function boot() {
     }
   }
 
+  // Bấm "Chơi thử" trong trình sửa màn thì mở ?thu: nạp màn đang sửa, không ghi tiến trình.
+  const draft = new URLSearchParams(location.search).has('thu') && localStorage.getItem('db84.thu');
   app.ticker.add(t => screen.scene?.update(t.deltaMS));
-  toTitle();
+  if (draft) { DATA.levels.thu = { ...JSON.parse(draft), id: 'thu', test: true }; startBattle('thu', false); }
+  else toTitle();
   (window as any).__db84 = { screen, app, startBattle, toMap, toTitle };
 }
 

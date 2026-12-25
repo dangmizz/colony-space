@@ -17,7 +17,7 @@ function offlineServiceWorker(): Plugin {
         for (const f of readdirSync(d)) {
           const p = join(d, f);
           if (statSync(p).isDirectory()) walk(p);
-          else if (f !== 'sw.js' && !/^(thu-1a|nen[_.])/.test(f)) files.push(relative(outDir, p).split('\\').join('/'));
+          else if (f !== 'sw.js' && !/^(thu-1a|trinh-sua-man|suaman|nen[_.])/.test(f)) files.push(relative(outDir, p).split('\\').join('/'));
         }
       };
       walk(outDir);
@@ -54,7 +54,7 @@ self.addEventListener('fetch', e => {
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  build: { target: 'es2020', chunkSizeWarningLimit: 1200, rollupOptions: { input: { main: 'index.html', thu1a: 'thu-1a.html' } } },
+  build: { target: 'es2020', chunkSizeWarningLimit: 1200, rollupOptions: { input: { main: 'index.html', thu1a: 'thu-1a.html', suaman: 'trinh-sua-man.html' } } },
   server: { host: true },
   preview: { host: true, port: 4173 },
   plugins: [offlineServiceWorker()],

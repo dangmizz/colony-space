@@ -32,10 +32,40 @@
         { "who": "vy", "text": "Nước sạch. Lần đầu sau một trăm năm." },
         { "who": "an", "text": "Báo lên quỹ đạo: Trái Đất chưa chết." }
       ]
+    },
+    "level3": {
+      "before": [
+        { "who": "vy", "text": "Đồng tuabin. Chín cái cột, một cái còn quay." },
+        { "who": "an", "text": "Bọn nó bay được rồi." },
+        { "who": "vy", "text": "Vậy thì đừng chém. Để tôi bắn." }
+      ],
+      "after": [
+        { "who": "vy", "text": "Bắt được sóng của đội mình. Có người còn sống, phía nhà máy muối." },
+        { "who": "an", "text": "Ai?" },
+        { "who": "vy", "text": "Nghe tiếng súng thì chỉ có một người bắn kiểu đó." }
+      ]
+    },
+    "level4": {
+      "before": [
+        { "who": "an", "text": "Nhà máy này bỏ hoang một trăm năm." },
+        { "who": "vy", "text": "Vậy ai đang xúc muối?" },
+        { "who": "an", "text": "Giữ hai lối. Rồi mình hỏi nó." }
+      ],
+      "join": [
+        { "who": "bao", "text": "Ai bật đèn ở đây đấy? Tôi đang ngủ!" },
+        { "who": "vy", "text": "Bảo. Anh bắn suốt ba ngày à?" },
+        { "who": "bao", "text": "Bốn. Còn đạn thì còn bắn. Đứng tránh ra." }
+      ],
+      "after": [
+        { "who": "vy", "text": "Tôi đọc được bộ nhớ của nó. Chỉ có một dòng lệnh, lặp lại cả trăm năm." },
+        { "who": "bao", "text": "Lệnh gì? Giết người à?" },
+        { "who": "vy", "text": "\"Đang bảo tồn.\"" },
+        { "who": "an", "text": "Bảo tồn cái gì?" }
+      ]
     }
   },
   "unlocks": {
     "level1": { "towers": ["drone", "frozen"], "heroes": ["vy"], "title": "Tiếp tế từ quỹ đạo" },
-    "level2": { "towers": [], "heroes": [], "title": "" }
+    "level2": { "towers": ["lasergun"], "heroes": [], "title": "Tiếp tế từ quỹ đạo" }
   }
 }

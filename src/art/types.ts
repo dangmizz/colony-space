@@ -21,6 +21,8 @@ export interface ActorArt {
   setCold(on: boolean): void;
   /** Quay về phía (dx, dy) để đánh hoặc bắn; hình nào không có thì chỉ theo facing. */
   look?(dx: number, dy: number): void;
+  /** Boss: phần đã lấy đà của cú gặt (0..1) và có đang kẹt lưỡi không. */
+  setBoss?(windup: number, jammed: boolean): void;
   /** Đầu nòng, so với chân. */
   muzzle?(): { x: number; y: number };
   /** 1 hoặc -1: ảnh đang vẽ có lật gương không. */
@@ -35,6 +37,8 @@ export interface TowerArt {
   aim: number;
   /** Bắn một phát; trả về điểm đầu nòng trong hệ toạ độ của root. at: đích so với root, sau `flight` giây thì trúng. */
   fire(at?: { x: number; y: number }, flight?: number): { x: number; y: number };
+  /** Dạng cấp 4: đổi số drone và cỡ. */
+  setForm?(drones: number): void;
   /** Có địch trong tầm. */
   tracking?: boolean;
   /** Phần bay phía trên mọi thứ (drone); cảnh trận đặt vào lớp trên, cùng gốc với root. */
@@ -69,6 +73,9 @@ export interface MapArt {
   setBarge?(state: number, instant?: boolean): void;
   /** Vị trí hiện tại của xà lan (đang trôi), để tháp trên xà lan đi theo. */
   bargePos?(): { x: number; y: number };
+  /** Tuabin gãy: quay và quét. ready: phần đã hồi (1 = dùng được). */
+  spinTurbine?(): void;
+  setTurbine?(ready: number): void;
   /** Chạm vào chi tiết sống trên bản đồ; true nếu có chi tiết ở đó. */
   tap?(x: number, y: number): boolean;
   update(dt: number): void;

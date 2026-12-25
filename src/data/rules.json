@@ -3,12 +3,14 @@
   "tickRate": 30,
   "sellRefund": 0.7,
   "upgradeCostMult": [1.4, 2, 2.8],
-  "levelDamageMult": [1, 2.1],
-  "levelSoldierHpMult": [1, 1.5],
+  "levelDamageMult": [1, 2.1, 4.2, 8],
+  "levelSoldierHpMult": [1, 1.5, 2.2, 3],
   "buildDropSeconds": 0.45,
   "nextWaveDelay": 20,
   "earlyCallGoldPerSecond": 1,
-  "difficultyHpMult": 1.0,
+  "difficulty": [{ "name": "Tân Binh", "hp": 0.8 }, { "name": "Lính Dù", "hp": 1 }, { "name": "Cựu Binh", "hp": 1.2 }, { "name": "Huyền Thoại", "hp": 1.4 }],
+  "skillCostMult": [1.5, 2, 2.5],
+  "itemSlots": 3,
   "damage": {
     "electricArmorFactor": 0.6,
     "insulatedElectricMult": 0.5,
@@ -23,8 +25,10 @@
   "drop": { "soldiers": 2, "seconds": 15, "cooldown": 15, "hp": 60, "dps": 3, "radius": 60 },
   "reactions": {
     "cooldown": 2,
-    "shatter": { "bonus": 0.3, "shrapnelRadius": 40, "shrapnelFraction": 0.4 }
+    "shatter": { "bonus": 0.3, "shrapnelRadius": 40, "shrapnelFraction": 0.4 },
+    "crack": { "armorMult": 0.5, "seconds": 4 }
   },
   "reclaim": { "normal": [2, 3, 4], "boss": [4, 6, 8] },
+  "items": { "freezeSeconds": 4, "orbitalDamage": 300, "orbitalRadius": 75, "gold": 200, "lives": 3 },
   "_note": "Phase 1B. Số tháp, địch, An theo Phụ lục A. Thả Dù, Vỡ Vụn, sao, tái chiếm theo phần Gameplay. Máu và sát thương lính dù là giá trị tạm."
 }
