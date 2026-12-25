@@ -1076,7 +1076,7 @@ export class Battle implements Scene {
       if (!v) {
         const c = new Container(), shadow = Art.sheet('fx').sprite('bong');
         shadow.scale.set(1.35 / 3 * 1.12, 0.66 / 3 * 1.12);
-        const art = Art.tower(t.type, t.level), landed = w.time >= t.activeAt;
+        const art = Art.tower(t.type, t.level, t.form), landed = w.time >= t.activeAt;
         art.aim = s.x < 400 ? 0.47 : Math.PI - 0.47;
         c.addChild(art.root); c.scale.set(TOWER_Z);
         this.decals.addChild(shadow); this.ents.addChild(c);
@@ -1085,7 +1085,7 @@ export class Battle implements Scene {
         this.towerViews.set(t.id, v);
         if (!landed) art.drop?.(this.ctx.rules.buildDropSeconds);
       }
-      if (v.level !== t.level) { v.level = t.level; v.art.upgrade?.(t.level); }
+      if (v.level !== t.level) { v.level = t.level; v.art.upgrade?.(t.level, t.form); }
       if (t.type === 'drone' && t.level > 3) v.art.setForm?.(towerStats(this.ctx, t).droneCount);
       v.c.position.set(s.x, s.y); v.c.zIndex = s.y;
       v.art.air?.position.set(s.x, s.y);
@@ -1303,7 +1303,7 @@ export class Battle implements Scene {
     g.clear(); a.clear();
     for (const t of w.towers) if (t.level > 3 && w.time >= t.activeAt) {
       const s = this.slotViewPos(t.slot), col = FORM_COLOR[t.form];
-      g.ellipse(s.x, s.y + 2, 33, 21).fill({ color: col, alpha: 0.16 + 0.06 * Math.sin(this.clock * 2.4 + t.id) }).stroke({ width: 2, color: col, alpha: 0.85 });
+      g.ellipse(s.x, s.y + 2, 33, 21).stroke({ width: 1.6, color: col, alpha: 0.38 + 0.1 * Math.sin(this.clock * 2.4 + t.id) });
       if (this.ctx.towers[t.type].forms![t.form].set.shot === 'aura') g.circle(s.x, s.y, towerStats(this.ctx, t).range).fill({ color: C.ice, alpha: 0.05 }).stroke({ width: 1.2, color: C.ice, alpha: 0.35 });
     }
     const walls = new Set<string>();
@@ -1489,7 +1489,7 @@ export class Battle implements Scene {
       const side = (i: number) => ({ x: o.x + (i ? 1 : -1) * D * 0.56, y: o.y - D * 0.5 });
       if (t.level === 3 && this.ctx.level.maxTowerLevel > 3 && def.forms) {
         const cost = upgradeCost(this.ctx, t);
-        Object.entries(def.forms).forEach(([f, F], i) => btn(side(i).x, side(i).y, 'form.' + f, sel.armed === 'form.' + f, this.world.gold >= cost, c => c.addChild(Art.icon(F.icon as IconId, 34, FORM_COLOR[f])), `${cost}`));
+        Object.entries(def.forms).forEach(([f, F], i) => btn(side(i).x, side(i).y, 'form.' + f, sel.armed === 'form.' + f, this.world.gold >= cost, c => c.addChild(Art.towerIcon(t.type, 38, 4, f)), `${cost}`));
         const a = sel.armed?.startsWith('form.') ? def.forms[sel.armed.slice(5)] : undefined;
         if (a) info(a.name, `${a.blurb}\n${a.skills.map(s => '• ' + s.name + ': ' + s.blurb).join('\n')}`, o, 1.1);
       } else if (form) {

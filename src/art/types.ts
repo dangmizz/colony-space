@@ -37,7 +37,7 @@ export interface TowerArt {
   aim: number;
   /** Bắn một phát; trả về điểm đầu nòng trong hệ toạ độ của root. at: đích so với root, sau `flight` giây thì trúng. */
   fire(at?: { x: number; y: number }, flight?: number): { x: number; y: number };
-  /** Dạng cấp 4: đổi số drone và cỡ. */
+  /** Dạng cấp 4 của Tháp Drone: số drone (kỹ năng có thể thêm). */
   setForm?(drones: number): void;
   /** Có địch trong tầm. */
   tracking?: boolean;
@@ -45,7 +45,8 @@ export interface TowerArt {
   readonly air?: Container;
   /** Chạy cảnh rơi xuống trong `seconds` giây. */
   drop?(seconds: number): void;
-  upgrade?(level: number): void;
+  /** form: dạng cấp 4 ('a' hoặc 'b'). */
+  upgrade?(level: number, form?: string): void;
   sell?(): void;
   /** Đã tháo xong, bỏ được. */
   readonly gone?: boolean;

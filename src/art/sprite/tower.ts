@@ -28,15 +28,17 @@ export abstract class SpriteTower implements TowerArt {
   protected bits = new Bits();
   protected clock = Math.random() * 9;
   protected power = 1;
-  protected anim: { k: 'drop' | 'upgrade' | 'sell'; t: number; next?: number; mark?: number; T: number } | null = null;
+  protected anim: { k: 'drop' | 'upgrade' | 'sell'; t: number; next?: number; form?: string; mark?: number; T: number } | null = null;
   private white = new ColorMatrixFilter();
 
-  constructor(public level = 1) {
+  constructor(public level = 1, protected form = '') {
     this.baseLight.blendMode = 'add';
     this.beam = atlas('fx').sprite('cot'); this.beam.blendMode = 'add'; this.beam.tint = 0xffc070; this.beam.visible = false;
     this.body.addChild(this.base, this.baseLight);
   }
   protected abstract setLevel(level: number): void;
+  /** Tên bộ ảnh theo cấp: '1'..'3', '4a', '4b'; thiếu ảnh dạng thì dùng cấp 3. */
+  protected look(has: (k: string) => boolean) { const k = `4${this.form}`; return this.level > 3 && has(k) ? k : String(Math.min(this.level, 3)); }
   /** Phần trên tháp cách chỗ của nó dy điểm (lúc rơi, lúc gập). */
   protected headOffset(_dy: number) {}
   protected get headY() { return -30; }
@@ -44,7 +46,7 @@ export abstract class SpriteTower implements TowerArt {
   abstract update(dt: number): void;
 
   drop(seconds = S.drop) { this.anim = { k: 'drop', t: 0, T: seconds }; this.power = 0; }
-  upgrade(level: number) { this.anim = { k: 'upgrade', t: 0, next: level, T: S.upgrade }; }
+  upgrade(level: number, form = '') { this.anim = { k: 'upgrade', t: 0, next: level, form, T: S.upgrade }; }
   sell() { this.anim = { k: 'sell', t: 0, T: S.sell }; }
   /** Đang rơi hoặc đang tháo thì không bắn; nâng cấp vẫn bắn. */
   get canFire() { return !this.disabled && this.anim?.k !== 'drop' && this.anim?.k !== 'sell'; }
@@ -72,7 +74,7 @@ export abstract class SpriteTower implements TowerArt {
       this.showBeam(clamp(a.t / 0.1) * clamp((T - a.t) / 0.2), 1);
       if (a.t < half) { glow = (a.t / half) ** 2; if (Math.random() < dt * 40 * quality.amount) this.rise(); }
       else {
-        if (!a.mark) { a.mark = 1; this.setLevel(a.next!); ring(this.bits, 0, 2, 52, 0.45, 0xffc070); sparks(this.bits, 0, -30, 14, 170); }
+        if (!a.mark) { a.mark = 1; this.form = a.form!; this.setLevel(a.next!); ring(this.bits, 0, 2, 52, 0.45, 0xffc070); sparks(this.bits, 0, -30, 14, 170); }
         const u = clamp((a.t - half) / (T - half)); b.scale.set(0.86 + 0.14 * outBack(u)); glow = 1 - clamp(u * 1.6);
       }
       if (a.t >= T) this.anim = null;
@@ -110,14 +112,15 @@ export class TurretTower extends SpriteTower {
   private head = new Sprite(); private headLight = new Sprite(); private headHeat = new Sprite();
   private flash: Sprite;
   private meta!: TowerMeta;
+  private key = '1';
   private faces: Facing[] = [];
   private face!: Facing;
   private shown = 0.5;
   private recoil = 0; private flashT = 0; private since = 99; private burst = 0; private barrel = 0;
   private steamT = 0; private droop = 0; private zapT = 0;
 
-  constructor(level = 1, private kind: 'sungmay' | 'frozen' | 'laser' = 'sungmay') {
-    super(level);
+  constructor(level = 1, private kind: 'sungmay' | 'frozen' | 'laser' = 'sungmay', form = '') {
+    super(level, form);
     const fx = atlas('fx');
     for (const s of [this.headLight, this.headHeat]) s.blendMode = 'add';
     this.headHeat.tint = 0xff4a12;
@@ -131,16 +134,17 @@ export class TurretTower extends SpriteTower {
 
   protected setLevel(level: number) {
     const a = atlas(this.kind);
-    level = Math.min(level, Object.keys(a.meta.cap).length); this.level = level;
-    this.meta = a.meta.cap[String(level)];
-    a.set(this.base, `${level}.than`); a.set(this.baseLight, `${level}.than.den`, true);
+    this.level = level; this.key = this.look(k => k in a.meta.cap);
+    this.meta = a.meta.cap[this.key];
+    a.set(this.base, `${this.key}.than`); a.set(this.baseLight, `${this.key}.than.den`, true);
     this.twist.position.set(...this.meta.pivot);
     this.faces = [];
     for (const [head, m] of Object.entries(this.meta.dau) as [string, HeadMeta][]) {
       this.faces.push({ head, flip: 1, angle: m.goc * DEG });
       if (Math.abs(m.goc) !== 90) this.faces.push({ head, flip: -1, angle: wrap(Math.PI - m.goc * DEG) });
     }
-    this.pickFace(true);
+    this.twist.visible = this.faces.length > 0; // Trường Tĩnh Lặng không có đầu xoay
+    if (this.faces.length) this.pickFace(true);
   }
 
   private pickFace(force = false) {
@@ -152,7 +156,7 @@ export class TurretTower extends SpriteTower {
     }
     if (!force && this.face === best) return;
     this.face = best;
-    const a = atlas(this.kind), n = `${this.level}.${best.head}`;
+    const a = atlas(this.kind), n = `${this.key}.${best.head}`;
     a.set(this.head, n); a.set(this.headLight, `${n}.den`, true);
     if (this.kind === 'sungmay') a.set(this.headHeat, `${n}.nong`, true);
     this.mirror.scale.x = best.flip;
@@ -166,10 +170,11 @@ export class TurretTower extends SpriteTower {
   get aimPoint() { return { x: this.meta.pivot[0], y: this.meta.pivot[1] - 8 }; }
 
   fire(): { x: number; y: number } {
+    if (!this.faces.length) { this.since = 0; this.recoil = 1; return { x: this.meta.pivot[0], y: this.meta.pivot[1] }; }
     // Cảnh trận cũ đặt góc rồi bắn ngay: quay thẳng tới hướng đó.
     if (Math.abs(wrap(this.aim - this.shown)) > 0.35) { this.shown = this.aim; this.pose(); }
-    this.barrel ^= 1; this.recoil = 1; this.flashT = S.flash; this.since = 0;
-    const m = this.muzzle(this.barrel), k = [0.5, 0.56, 0.68][this.level - 1] ?? 0.6;
+    this.barrel = (this.barrel + 1) % 12; this.recoil = 1; this.flashT = S.flash; this.since = 0;
+    const m = this.muzzle(this.barrel), k = [0.5, 0.56, 0.68, 0.8][this.level - 1] ?? 0.6;
     if (this.kind === 'laser') {
       atlas('fx3').set(this.flash, 'chop'); this.flash.scale.set(0.2 + this.level * 0.03); this.flashT = 0.16;
       this.flash.position.set(m.x, m.y); this.flash.rotation = this.shown;
@@ -185,7 +190,8 @@ export class TurretTower extends SpriteTower {
     }
     atlas('fx').set(this.flash, `chop${Math.floor(Math.random() * 3)}`);
     this.flash.scale.set(this.flash.scale.x * k * (0.85 + Math.random() * 0.3), this.flash.scale.y * k);
-    this.flash.position.set(m.x, m.y); this.flash.rotation = this.shown;
+    // Phòng Không chĩa nòng lên trời nên lửa cũng hắt lên
+    this.flash.position.set(m.x, m.y); this.flash.rotation = this.key === '4b' ? Math.atan2(Math.sin(this.shown) - 1, Math.cos(this.shown)) : this.shown;
     glowAt(this.bits, m.x, m.y, 15 + this.level * 3, 0.09, 0xffb347, 0.75);
     if (Math.random() < 0.22) smoke(this.bits, m.x, m.y - 1, { size: 4, light: true, spread: 1, up: 10 });
     return m;
@@ -196,6 +202,7 @@ export class TurretTower extends SpriteTower {
   protected get headY() { return this.meta.pivot[1]; }
 
   private pose() {
+    if (!this.faces.length) return;
     this.pickFace();
     const over = wrap(this.shown - this.face.angle);
     this.twist.rotation = clamp(over, -S.maxTwist * DEG, S.maxTwist * DEG) * S.twistShown + this.droop * 0.2 * this.face.flip;
@@ -219,14 +226,14 @@ export class TurretTower extends SpriteTower {
     else if (this.burst > S.heatAfter) this.heat = Math.min(1, this.heat + dt * 0.45);
     else if (this.since > 0.5) this.heat = Math.max(0, this.heat - dt * 0.35);
     this.steamT -= dt;
-    if (this.heat > 0.2 && this.since > 0.4 && this.steamT <= 0) { this.steamT = 0.09; const m = this.muzzle(Math.random() < 0.5 ? 0 : 1); smoke(this.bits, m.x, m.y, { size: 6, light: true, spread: 2, up: 26 }); }
+    if (this.heat > 0.2 && this.since > 0.4 && this.steamT <= 0 && this.faces.length) { this.steamT = 0.09; const m = this.muzzle(Math.random() < 0.5 ? 0 : 1); smoke(this.bits, m.x, m.y, { size: 6, light: true, spread: 2, up: 26 }); }
 
     this.pose();
     const kick = this.recoil * S.recoilPoints;
     this.twist.position.set(this.meta.pivot[0] - Math.cos(this.shown) * kick, this.meta.pivot[1] - Math.sin(this.shown) * kick * 0.8 + this.droop * 2);
 
     const breath = (0.32 + 0.2 * Math.sin(this.clock * 2.1)) * this.power;
-    this.baseLight.alpha = breath;
+    this.baseLight.alpha = this.faces.length ? breath : breath * 1.5 + this.recoil * 0.3; // khối băng thở sáng rõ hơn
     this.headLight.alpha = breath + this.recoil * 0.35 * this.power;
     if (this.power < 0.5) for (const s of [this.baseLight, this.headLight]) { s.blendMode = 'normal'; s.tint = 0x1c1714; s.alpha = 1 - this.power * 2; } // mất điện: che tối các khe đèn
     else for (const s of [this.baseLight, this.headLight]) { s.blendMode = 'add'; s.tint = 0xffffff; }
@@ -252,6 +259,6 @@ export class TurretTower extends SpriteTower {
 
 }
 
-export class SpriteMachineGun extends TurretTower { constructor(level = 1) { super(level, 'sungmay'); } }
-export class SpriteFrozen extends TurretTower { constructor(level = 1) { super(level, 'frozen'); } }
-export class SpriteLaserGun extends TurretTower { constructor(level = 1) { super(level, 'laser'); } }
+export class SpriteMachineGun extends TurretTower { constructor(level = 1, form = '') { super(level, 'sungmay', form); } }
+export class SpriteFrozen extends TurretTower { constructor(level = 1, form = '') { super(level, 'frozen', form); } }
+export class SpriteLaserGun extends TurretTower { constructor(level = 1, form = '') { super(level, 'laser', form); } }

@@ -88,6 +88,14 @@ def dich(D):
 def drone(D):
     PX = D['px_moi_diem']; at = Atlas(1024); caps = {}
     for cap, d in D['drone'].items():
+        if 'cho' in d:  # cấp 4: chỗ đậu đo tay trên ảnh
+            r, v = D['tam'](f'towers/drone/{d["tep"]}'); nh, ks = khoi(v, 5); r = bo_hong(r); k = D['be_rong_diem'] / d['rong'] * PX
+            (than, bx, by), (dr, _, _), (bom, _, _) = [cat(r, nh, *ks[i]) for i in d['khoi']]; n = ((d['dat'][0] - bx) * k, (d['dat'][1] - by) * k)
+            at.them(f'{cap}.than', thu(than, k), n); at.them(f'{cap}.than.den', thu(lop_den(than, 15, 58), k * .5), (n[0] / 2, n[1] / 2))
+            kd = d['drone_rong'] / dr.shape[1] * PX * d['bay']; at.them(f'{cap}.drone', thu(dr, kd), (dr.shape[1] / 2 * kd, dr.shape[0] * .55 * kd))
+            kb = d['bom_rong'] / bom.shape[1] * PX * d['bay']; at.them(f'{cap}.bom', thu(bom, kb), (bom.shape[1] / 2 * kb, bom.shape[0] / 2 * kb))
+            caps[cap] = {'cho': [[round((x - d['dat'][0]) * k / PX, 1), round((y - d['dat'][1]) * k / PX, 1)] for x, y in d['cho']], 'bomY': d['bomY'] * d['bay'], 'bay': d['bay']}
+            continue
         r, v = D['tam'](f'towers/drone/{d["tep"]}'); nh, ks = khoi(v, 4); (full, fx, fy), (than, bx, by), (dr, dx, dy), (bom, ox, oy) = [cat(r, nh, *x) for x in ks]
         k = D['be_rong_diem'] / d['rong'] * PX; dat = (d['dat'][0] - bx, d['dat'][1] - by)
         at.them(f'{cap}.than', thu(than, k), (dat[0] * k, dat[1] * k)); at.them(f'{cap}.than.den', thu(lop_den(than, 15, 58), k * .5), (dat[0] * k / 2, dat[1] * k / 2))
@@ -107,7 +115,7 @@ def drone(D):
 def barrack(D):
     PX = D['px_moi_diem']; at = Atlas(1024)
     for cap, d in D['barrack'].items():
-        r, v = D['tam'](f'towers/barrack/{d["tep"]}'); nh, ks = khoi(v, 3); k = D['be_rong_diem'] / d['rong'] * PX; g = [cat(r, nh, *x) for x in ks[:2]]
+        r, v = D['tam'](f'towers/barrack/{d["tep"]}'); r = bo_hong(r); nh, ks = khoi(v, d.get('n', 3)); k = D['be_rong_diem'] / d['rong'] * PX; g = [cat(r, nh, *ks[i]) for i in d.get('so', [0, 1])]
         for ten, (m, x0, y0) in zip(('mo', 'dong'), g):
             neo = (d['dat'][0] - g[0][1], d['dat'][1] - g[0][2])
             at.them(f'{cap}.{ten}', thu(m, k), (neo[0] * k, neo[1] * k))

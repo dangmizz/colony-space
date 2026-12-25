@@ -16,12 +16,12 @@ import { SpriteTrooper } from './sprite/trooper';
 import { MapInput, PLANS, SpriteMap } from './sprite/maps';
 import { RobotBreakFx } from './sprite/fx';
 
-const TOWERS: Record<string, (level: number) => TowerArt> = {
-  machinegun: l => new SpriteMachineGun(l),
-  drone: l => new SpriteDroneTower(l),
-  barrack: l => new SpriteBarrack(l),
-  frozen: l => new SpriteFrozen(l),
-  lasergun: l => new SpriteLaserGun(l),
+const TOWERS: Record<string, (level: number, form?: string) => TowerArt> = {
+  machinegun: (l, f) => new SpriteMachineGun(l, f),
+  drone: (l, f) => new SpriteDroneTower(l, f),
+  barrack: (l, f) => new SpriteBarrack(l, f),
+  frozen: (l, f) => new SpriteFrozen(l, f),
+  lasergun: (l, f) => new SpriteLaserGun(l, f),
 };
 
 const ACTORS: Record<string, () => ActorArt> = {
@@ -67,16 +67,16 @@ export const Art = {
   sheet(name: string): Atlas { return atlas(name); },
   /** Ảnh trọn khổ (màn mở máy, truyện tranh, bản đồ vùng). */
   picture(name: string): Sprite { return new Sprite(pictures.get(`${name}.webp`) ?? Texture.WHITE); },
-  tower(type: string, level: number): TowerArt { return TOWERS[type]?.(level) ?? placeholderTower(type); },
+  tower(type: string, level: number, form = ''): TowerArt { return TOWERS[type]?.(level, form) ?? placeholderTower(type); },
   actor(id: string): ActorArt { return ACTORS[id]?.() ?? placeholderActor(id); },
   death(id: string): FxArt { const b = BREAK[id] ?? BREAK['enemy.bogi']; return new RobotBreakFx(b.sheet, b.size); },
   map(name: string, o: MapInput): MapArt { const p = PLANS[name] ?? PLANS.saltflat; return new SpriteMap(o, p, pictures.get(p.image) ?? Texture.WHITE); },
   icon(id: IconId, size = spec.icons.base, tint?: number): Container { const c = drawIcon(id, tint); c.scale.set(size / spec.icons.base); return c; },
   /** Hình tháp đứng yên cao đúng `size`, gốc ở giữa, làm biểu tượng nút xây. */
-  towerIcon(type: string, size: number): Container {
-    const t = Art.tower(type, 1);
+  towerIcon(type: string, size: number, level = 1, form = ''): Container {
+    const t = Art.tower(type, level, form);
     t.aim = 0.47; t.update(0);
-    const h = Art.towerSpec(type).height;
+    const h = level > 1 ? Math.max(Art.towerSpec(type).height, t.root.height * 0.92, t.root.width * 0.8) : Art.towerSpec(type).height;
     const c = new Container(), inner = new Container();
     inner.addChild(t.root); if (t.air) inner.addChild(t.air);
     inner.scale.set(size / h); inner.y = size * (h / 2 - 10) / h;

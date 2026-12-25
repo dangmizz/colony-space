@@ -26,24 +26,28 @@ export class SpriteDroneTower extends PadTower {
   private turn = 0;
   /** Dạng cấp 4 đổi số drone: nhiều thì nhỏ lại, ít thì to ra. */
   private count = 0;
+  private key = '1';
+  /** Drone của Bầy Đàn đậu trong ô thì nhỏ, bay ra thì to lên. 0 = giữ nguyên cỡ. */
+  private parked = 0;
 
-  constructor(level = 1) {
-    super(level);
+  constructor(level = 1, form = '') {
+    super(level, form);
     this.root.addChild(this.body, this.beam, this.bits.normal, this.bits.add);
     this.setLevel(level);
   }
   protected setLevel(level: number) {
     this.level = level;
-    const a = atlas('drone'), n = Math.min(level, Object.keys(a.meta.cap).length);
+    const a = atlas('drone'), n = this.key = this.look(k => k in a.meta.cap), own = n.startsWith('4');
     a.set(this.base, `${n}.than`); a.set(this.baseLight, `${n}.than.den`, true);
     for (const d of this.drones) { d.c.destroy({ children: true }); d.shadow.destroy(); }
     const pads = a.meta.cap[String(n)].cho as [number, number][], list = Array.from({ length: this.count || pads.length }, (_, i): [number, number] => { const p = pads[i % pads.length], r = Math.floor(i / pads.length); return [p[0] + (r % 2 ? 7 : 0) * r, p[1] - r * 9]; });
-    const size = !this.count ? 1 : this.count > 4 ? 0.62 : 1.35;
+    this.parked = own ? 1 / (a.meta.cap[n].bay ?? 1) : 0;
+    const size = own || !this.count ? 1 : this.count > 4 ? 0.62 : 1.35;
     this.drones = list.map((pad, i) => {
       const shadow = atlas('fx').sprite('bong', false, this.air); shadow.scale.set(0.17, 0.08); shadow.alpha = 0;
       const c = new Container(); this.air.addChild(c);
       const bomb = a.sprite(`${n}.bom`, false, c), body = a.sprite(`${n}.drone`, false, c);
-      bomb.position.set(0, 5.6); c.scale.set(size);
+      bomb.position.set(0, a.meta.cap[n].bomY ?? 5.6); c.scale.set(size);
       return { c, body, bomb, shadow, pad, from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, t: -1, flight: 0.9, ph: i * 2.1 };
     });
     this.place(0);
@@ -64,7 +68,7 @@ export class SpriteDroneTower extends PadTower {
       const hover = Math.sin(this.clock * 5 + d.ph);
       if (d.t < 0) {
         d.c.position.set(d.pad[0], d.pad[1] + hover * 0.5 + this.body.y);
-        d.c.rotation = 0; d.shadow.alpha = 0;
+        d.c.rotation = 0; d.shadow.alpha = 0; if (this.parked) d.c.scale.set(this.parked);
         continue;
       }
       const was = d.t, out = d.flight * 0.68;
@@ -77,10 +81,11 @@ export class SpriteDroneTower extends PadTower {
       }
       if (was < out && d.t >= out) {
         d.bomb.visible = false;
-        const s = atlas('drone').sprite(`${Math.min(this.level, Object.keys(atlas('drone').meta.cap).length)}.bom`, false, this.air);
+        const s = atlas('drone').sprite(`${this.key}.bom`, false, this.air);
         this.bombs.push({ s, x: d.to.x, y0: d.to.y + 6, y1: d.to.y + 48, t: 0, T: d.flight - out });
       }
       d.c.position.set(x, y + hover * 0.8); d.c.rotation = lean;
+      if (this.parked) { const near = clamp(Math.hypot(x - d.pad[0], y - d.pad[1]) / 40); d.c.scale.set(this.parked + (1 - this.parked) * near); }
       d.shadow.position.set(x, y + 52); d.shadow.alpha = 0.55;
     }
     for (let i = this.bombs.length - 1; i >= 0; i--) {
@@ -102,14 +107,14 @@ export class SpriteDroneTower extends PadTower {
 export class SpriteBarrack extends PadTower {
   private door = 0;
   private shown = '';
-  constructor(level = 1) {
-    super(level);
+  constructor(level = 1, form = '') {
+    super(level, form);
     this.root.addChild(this.body, this.beam, this.bits.normal, this.bits.add);
     this.setLevel(level);
   }
   protected setLevel(level: number) { this.level = level; this.shown = ''; this.draw(); }
   private draw() {
-    const n = `${Math.min(this.level, atlas('barrack').meta.frames['3.dong'] ? 3 : 2)}.${this.door > 0 ? 'mo' : 'dong'}`;
+    const n = `${this.look(k => `${k}.dong` in atlas('barrack').meta.frames)}.${this.door > 0 ? 'mo' : 'dong'}`;
     if (n === this.shown) return;
     this.shown = n;
     atlas('barrack').set(this.base, n); atlas('barrack').set(this.baseLight, `${n}.den`, true);

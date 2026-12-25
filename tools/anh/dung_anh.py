@@ -47,10 +47,10 @@ def lop_nong(rgba, co, nong, goc):
 
 
 def thap(ten):
-    at = Atlas(); caps = {}
+    at = Atlas(); caps = {}; duong = lambda f: f if '/' in f else f'towers/{ten}/{f}'
     for cap, d in C[ten].items():
-        t = d['than']; r, v = tam(f'towers/{ten}/{t["tep"]}'); nh, ks = khoi(v, 3)
-        if ten in ('frozen', 'laser'): r = mon_1b.bo_hong(r)
+        t = d['than']; r, v = tam(duong(t['tep'])); nh, ks = khoi(v, t.get('n', 3))
+        r = mon_1b.bo_hong(r)
         k = C['be_rong_diem'] / t['rong'] * PX; C['xoay'] = d.get('xoay', XOAY); mau = d.get('den', [[22, 58]])
         def den(m):
             q = [lop_den(m, *b) for b in mau]; o = q[0]
@@ -64,8 +64,8 @@ def thap(ten):
         xo = [C['xoay'][i] * k / PX for i in (0, 1)]
         cc = {'pivot': [round(co[0] + xo[0], 2), round(co[1] + xo[1], 2)], 'dau': {}}
         for h, q in d['dau'].items():
-            r, v = tam(f'towers/{ten}/{q["tep"]}'); nh, ks = khoi(v, 3)
-            if ten in ('frozen', 'laser'): r = mon_1b.bo_hong(r)
+            r, v = tam(duong(q['tep'])); nh, ks = khoi(v, q.get('n', 3))
+            r = mon_1b.bo_hong(r)
             m, x0, y0 = cat(r, nh, *ks[q['so']])
             kk = k * q['k']; px, py = q['co'][0] + C['xoay'][0] / q['k'], q['co'][1] + C['xoay'][1] / q['k']
             nong = [(a - x0, b - y0) for a, b in q['nong']]
@@ -77,7 +77,7 @@ def thap(ten):
             neo = ((px - x0) * kk, (py - y0) * kk)
             at.them(f'{cap}.{h}', thu(m, kk), neo)
             at.them(f'{cap}.{h}.den', thu(den(m), kk * .5), (neo[0] / 2, neo[1] / 2))
-            if ten == 'sungmay': at.them(f'{cap}.{h}.nong', thu(lop_nong(m, None, nong, q['goc']), kk * .5), (neo[0] / 2, neo[1] / 2))
+            if ten == 'sungmay': at.them(f'{cap}.{h}.nong', thu(lop_nong(m, None, nong, q.get('goc_nong', q['goc'])), kk * .5), (neo[0] / 2, neo[1] / 2))
             cc['dau'][h] = {'goc': q['goc'], 'nong': [[round((a - px) * kk / PX, 2), round((b - py) * kk / PX, 2)] for a, b in q['nong']]}
         caps[cap] = cc
     ghi(ten, at, {'px': PX, 'cap': caps})

@@ -160,7 +160,8 @@ export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Co
   }
   const t = DATA.towers[id], f = form && t.forms?.[form];
   left(h, f ? f.name : t.name, x + 8, T + 78, 19, C.gold, 0, true);
-  left(h, f ? f.blurb : t.blurb ?? '', x + 8, T + 96, 12.5, C.armor, w - 16);
+  left(h, f ? f.blurb : t.blurb ?? '', x + 8, T + 96, 12.5, C.armor, w - 110);
+  const pic = Art.towerIcon(id, 78, f ? 4 : 3, form); pic.position.set(x + w - 52, T + 112); h.box.addChild(pic);
   if (f) f.skills.forEach((s, i) => {
     const y = T + 158 + i * 52, ic = Art.icon(s.icon as IconId, 26, form === 'a' ? 0xffb347 : 0x6fd8ff); ic.position.set(x + 24, y + 10); h.box.addChild(ic);
     left(h, s.name, x + 48, y, 13.5, C.gold, 0, true); left(h, s.blurb, x + 48, y + 9, 12, C.armor, w - 60);

@@ -43,7 +43,7 @@ lấy hình qua **một cửa duy nhất** là `Art` trong `registry.ts`, theo c
 | `soldier`, `para` | ActorArt | như trên, đơn giản hơn; `para` thêm dù khi rơi |
 | `enemy.bogi`, `enemy.chuotmay`, `enemy.xeui` | ActorArt | đi, đánh khi bị chặn, trúng đòn |
 | `enemy.*` (chết) | FxArt | vỡ ra 0,6–1 giây, mảnh rơi |
-| `machinegun`, `drone`, `barrack`, `frozen`, `lasergun` | TowerArt, cấp 1 tới 3 (cấp 4 còn thiếu ảnh, đang dùng ảnh cấp 3 thêm quầng màu) | rơi xuống, nghỉ, bắn (đầu 4 hướng cho Súng Máy và Frozen; drone bay thả bom; Barrack mở cửa), nâng cấp, bán |
+| `machinegun`, `drone`, `barrack`, `frozen`, `lasergun` | TowerArt, cấp 1 tới 3 và hai dạng cấp 4 (`4a`, `4b` trong `cat.json`) | rơi xuống, nghỉ, bắn (đầu 4 hướng cho Súng Máy và Frozen; drone bay thả bom; Barrack mở cửa), nâng cấp, bán |
 | `saltflat`, `canal`, `turbine`, `factory` | MapArt | nền, đường (game vẽ theo dữ liệu đường đi, hoặc ảnh nền khớp toạ độ), lớp phủ trên cùng, đèn trạm khi thắng, xà lan (màn 2) |
 | biểu tượng | Container | `gold lives star star.empty drop wave lock upgrade sell rally pause check skip`, khung 40×40 |
 | chân dung | Container | khung vát góc 64×64, viền màu của hero |
