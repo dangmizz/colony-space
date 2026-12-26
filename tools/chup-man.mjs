@@ -14,7 +14,7 @@ await Promise.all([levels.slice(0, half), levels.slice(half)].map(async (list, k
       await b.ev(`(()=>{const s=${S},w=s.world,L=s.ctx.level,ty=w.kit??L.towers;s.overlay.close();s.intro=false;s.paused=false;w.gold=1e6;
         s.ctx.slots.forEach((_,i)=>{if(i%4===3)return;s.cmd({c:'unlock',slot:i});s.cmd({c:'build',slot:i,type:ty[i%ty.length]});for(let q=0;q<(i%3)+1;q++)s.cmd({c:'upgrade',slot:i,form:i%2?'a':'b'})});
         w.wave.started=Math.min(L.waves.length-2,8);s.cmd({c:'callWave'});for(let i=0;i<520;i++){w.lives=20;w.gold=900;if(s.overlay.active)s.overlay.close();s.paused=false;s.freeze=0;s.update(33);if(i===200)s.cmd({c:'callWave'})}
-        for(const h of w.heroes){const e=w.enemies[0];if(e)s.cmd({c:'ult',hero:h.id,x:e.x,y:e.y})}for(let i=0;i<8;i++)s.update(33);s.sel={k:'none'};s.paused=true;s.pendingCards.length=0;if(s.overlay.active)s.overlay.close()})()`);
+        for(const h of w.heroes){const e=w.enemies[0];if(e)s.cmd({c:'ult',hero:h.id,x:e.x,y:e.y})}for(let i=0;i<8;i++)s.update(33);s.sel={k:'none'};s.paused=true;if(s.overlay.active)s.overlay.close()})()`);
       await sleep(450); await shot('man' + n);
     }
     if (b.errs.length) console.log('LỖI trong trang:', [...new Set(b.errs)].slice(0, 5));

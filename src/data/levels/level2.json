@@ -20,7 +20,7 @@
   "gold": 320,
   "lives": 20,
   "waveBonus": 20,
-  "legend": 1.45,
+  "legend": 1.55,
   "dropFromWave": 1,
   "bargeEvery": 3,
   "pace": { "hero": 0.6, "enemy": 0.72 },

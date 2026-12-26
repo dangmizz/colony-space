@@ -4,7 +4,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 import { cut, portraitFrame } from '../art/icons';
 import { Art } from '../art/registry';
 import { C, fit, plain, txt } from './draw';
-import { ROW_Y, rowLift, strips, type View } from './hud';
+import { HUD_Z, ROW_Y, rowLift, strips, type View } from './hud';
 
 export const INFO_W = 256, INFO_H = 50;
 type Glyph = 'dao' | 'tam' | 'hoi' | 'mang';
@@ -28,6 +28,13 @@ function glyph(k: Glyph): Graphics {
   else if (k === 'hoi') g.arc(0, 0, 5, -1, 3.9).stroke({ width: 2.2, color: C.red, cap: 'round' }).poly([-1, -8, 5.5, -5, 0, -1]).fill(C.red);
   else g.moveTo(0, 6).bezierCurveTo(-12, -2, -5, -10, 0, -3.5).bezierCurveTo(5, -10, 12, -2, 0, 6).fill(C.red);
   return g;
+}
+
+/** Chân dung một loài địch trong khung vát góc, cỡ size điểm. */
+export function foeFace(id: string, size: number, line: number): Container {
+  const u = Art.unit(id), z = 38 / Math.max(26, u.height), a = Art.actor(id), inner = new Container();
+  a.update(0); a.root.scale.set(z); a.root.y = -(u.center ?? -u.height / 2) * z; inner.addChild(a.root);
+  const c = portraitFrame(inner, line); c.scale.set(size / 40); return c;
 }
 
 export class InfoPanel {
@@ -61,13 +68,7 @@ export class InfoPanel {
     const c = this.body, L = -INFO_W / 2;
     c.removeChildren().forEach(o => o.destroy({ children: true }));
     c.addChild(new Graphics().poly(cut(INFO_W, INFO_H, 9, 0, 3)).fill({ color: 0x000000, alpha: 0.4 }).poly(cut(INFO_W, INFO_H, 9)).fill({ color: 0x1c1b1e, alpha: 0.94 }).stroke({ width: 1.6, color: C.line }));
-    let por: Container;
-    if (d.id.startsWith('hero.')) por = Art.portrait(d.id, 42, d.line);
-    else {
-      const u = Art.unit(d.id), z = 38 / Math.max(26, u.height), a = Art.actor(d.id), inner = new Container();
-      a.update(0); a.root.scale.set(z); a.root.y = -(u.center ?? -u.height / 2) * z; inner.addChild(a.root);
-      por = portraitFrame(inner, d.line); por.scale.set(42 / 40);
-    }
+    const por = d.id.startsWith('hero.') ? Art.portrait(d.id, 42, d.line) : foeFace(d.id, 42, d.line);
     por.position.set(L + 26, 0); c.addChild(por);
     const name = fit(plain(d.name, 13.5, C.gold, { fontWeight: '700' }), 104); name.anchor.set(0, 0.5); name.position.set(L + 54, -11); c.addChild(name);
     const cell = (k: Glyph, s: string, x: number, y: number) => { const g = glyph(k), t = fit(plain(s, 12, C.armor, { fontWeight: '700' }), 30); g.position.set(x, y); t.anchor.set(0, 0.5); t.position.set(x + 11, y); c.addChild(g, t); };
@@ -88,9 +89,9 @@ export class InfoPanel {
 
   /** Nằm ngay bên phải hàng nút; vật phẩm chiếm hết chỗ thì nằm trên hàng nút. */
   place(v: View, heroes: number, ults: boolean, items: number) {
-    const st = strips(v, heroes, ults, items), right = Math.min(st.right, v.LW - v.safe.r), k = Math.min(v.ui, (v.LW - v.safe.l - v.safe.r - 16) / INFO_W), w = INFO_W * k, h = INFO_H * k;
+    const st = strips(v, heroes, ults, items), right = Math.min(st.right, v.LW - v.safe.r), k = Math.min(v.ui * 0.9, (v.LW - v.safe.l - v.safe.r - 16) / INFO_W), w = INFO_W * k, h = INFO_H * k;
     const inside = w + 18 <= right - st.left;
-    const x = Math.max(v.safe.l + 8 + w / 2, Math.min(v.LW - v.safe.r - 8 - w / 2, st.left + 10 + w / 2)), y = inside ? v.LH - rowLift(v.safe.b) + ROW_Y * v.ui : st.top - 4 - h / 2;
+    const x = Math.max(v.safe.l + 8 + w / 2, Math.min(v.LW - v.safe.r - 8 - w / 2, st.left + 10 + w / 2)), y = inside ? v.LH - rowLift(v.safe.b) + ROW_Y * v.ui * HUD_Z : st.top - 4 - h / 2;
     this.root.scale.set(k); this.root.position.set(x, y); this.box = { x: x - w / 2, y: y - h / 2, w, h };
   }
 }

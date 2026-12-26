@@ -42,6 +42,8 @@ export interface Tower {
 export interface Hero {
   id: number; type: string; hp: number; maxHp: number; x: number; y: number; px: number; py: number;
   ax: number; ay: number; moving: boolean; target: number; cooldown: number; respawnAt: number; lastHurt: number; facing: number;
+  /** Vừa đứng dậy: chưa ăn đòn tới giây này. Và chỗ người chơi dặn chạy tới khi đứng dậy. */
+  safeUntil?: number; next?: { x: number; y: number };
   /** Giờ dùng lại tuyệt chiêu; và nhịp riêng của Bảo. */
   ultAt: number; stillAt: number; grenadeAt: number; burstAt: number;
   dazeUntil?: number;
@@ -469,8 +471,8 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
     case 'moveHero': {
       const h = w.heroes.find(x => x.id === cmd.hero);
       if (!h) return { ok: false, reason: 'Không có hero' };
-      if (h.respawnAt > 0) return { ok: false, reason: 'Hero đang hồi sức' };
       const W = ctx.level.world;
+      if (h.respawnAt > 0) { h.next = { x: clamp(cmd.x, 10, W.width - 10), y: clamp(cmd.y, 10, W.height - 10) }; return { ok: true }; }
       h.ax = clamp(cmd.x, 10, W.width - 10); h.ay = clamp(cmd.y, 10, W.height - 10);
       h.moving = true; h.target = 0; h.stillAt = Infinity;
       releaseBlocked(w, h.id);
@@ -790,14 +792,19 @@ function updateParas(w: World, ctx: Ctx, dt: number) {
   w.paras = keep;
 }
 
+/** Hero đứng dậy ngay chỗ gục, đầy máu, 2 giây đầu không ăn đòn; có chỗ dặn sẵn thì chạy tới đó. */
+function revive(w: World, ctx: Ctx, h: Hero) {
+  h.respawnAt = 0; h.hp = h.maxHp; h.px = h.x; h.py = h.y; h.target = 0; h.safeUntil = w.time + ctx.rules.heroSafeSeconds;
+  h.ax = h.next?.x ?? h.x; h.ay = h.next?.y ?? h.y; h.moving = !!h.next; h.stillAt = h.next ? Infinity : w.time; delete h.next;
+}
+
 function updateHeroes(w: World, ctx: Ctx, dt: number) {
   const m = ctx.rules.melee;
-  w.heroes.forEach((h, i) => {
+  w.heroes.forEach(h => {
     const def = ctx.heroes[h.type];
     if (h.respawnAt > 0) {
       if (w.time >= h.respawnAt) {
-        const s = ctx.heroStarts[i];
-        h.respawnAt = 0; h.hp = h.maxHp; h.x = s.x; h.y = s.y; h.px = s.x; h.py = s.y; h.ax = s.x; h.ay = s.y; h.moving = false; h.target = 0;
+        revive(w, ctx, h);
       }
       return;
     }
@@ -1013,7 +1020,7 @@ function updateAid(w: World, ctx: Ctx) {
       const p = ctx.paths[b.path].at(b.dist + 46 + Math.floor(i / 2) * 26), side = i % 2 ? 9 : -9, hx = p.x + p.nx * side, hy = p.y + p.ny * side;
       w.paras.push({ id: w.nextId++, hp: A.soldierHp, maxHp: A.soldierHp, x: hx, y: hy, px: hx, py: hy, target: 0, respawnAt: 0, slotIdx: i, hx, hy, activeAt: w.time + 0.6, expiresAt: w.time + A.soldierSeconds });
     } else if (chapter === 2) {
-      w.heroes.forEach((h, i) => { if (h.respawnAt > 0) { const s = ctx.heroStarts[i]; h.respawnAt = 0; h.x = h.px = h.ax = s.x; h.y = h.py = h.ay = s.y; h.moving = false; h.target = 0; } h.hp = h.maxHp; h.ultAt = Math.min(h.ultAt, w.time); });
+      w.heroes.forEach(h => { if (h.respawnAt > 0) revive(w, ctx, h); h.hp = h.maxHp; h.ultAt = Math.min(h.ultAt, w.time); });
       for (const t of w.towers) for (const s of t.soldiers) if (s.respawnAt === 0) s.hp = s.maxHp;
     } else if (chapter === 3) blast(w, ctx, x, y, A.shellRadius, A.shellDamage);
     else if (chapter === 4) for (const e of w.enemies) { if (e.boss) chill(w, ctx, e, 0.5, A.freeze + 1); else freeze(w, ctx, e, A.freeze, 0); }
@@ -1096,6 +1103,7 @@ function updateReaper(w: World, ctx: Ctx, e: Enemy) {
 
 /** Trừ máu phe ta; gục thì hẹn giờ quay lại và thả con địch đang bị chặn. */
 function hurtAlly(w: World, ctx: Ctx, b: BlockerRef, amount: number) {
+  if (b.kind === 'hero' && w.time < ((b.obj as Hero).safeUntil ?? 0)) return;
   if (b.kind === 'soldier') amount *= 1 - towerStats(ctx, b.owner!).soldierArmor;
   else if (b.kind === 'para') amount *= 1 - ctx.mods.dropArmor;
   b.obj.hp -= amount;
@@ -1104,6 +1112,7 @@ function hurtAlly(w: World, ctx: Ctx, b: BlockerRef, amount: number) {
   b.obj.hp = 0;
   if (b.kind === 'hero') {
     const h = b.obj as Hero;
+    h.moving = false; delete h.next;
     h.respawnAt = w.time + ctx.heroes[h.type].respawnSeconds - ctx.mods.heroRespawn;
     w.stats.heroDeaths++; w.events.push({ k: 'heroDie', hero: h.id });
   } else if (b.kind === 'soldier') {
@@ -1456,7 +1465,7 @@ function useItem(w: World, ctx: Ctx, id: string, x: number, y: number): CmdResul
   if (i < 0) return { ok: false, reason: 'Không mang vật phẩm này' };
   if (id === 'bomlanh') for (const e of w.enemies) { if (e.boss) chill(w, ctx, e, 0.5, I.freezeSeconds); else freeze(w, ctx, e, I.freezeSeconds, 0); }
   else if (id === 'cuuthuong') w.heroes.forEach((h, k) => {
-    if (h.respawnAt > 0) { const s = ctx.heroStarts[k]; h.respawnAt = 0; h.x = h.px = h.ax = s.x; h.y = h.py = h.ay = s.y; h.moving = false; h.target = 0; }
+    if (h.respawnAt > 0) revive(w, ctx, h);
     h.hp = h.maxHp;
   });
   else if (id === 'tiepte') w.gold += I.gold;

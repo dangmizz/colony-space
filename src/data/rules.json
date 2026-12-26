@@ -16,10 +16,12 @@
   ],
   "levelSoldierHpMult": [
     1,
-    1.5,
-    2.2,
-    3
+    1.3,
+    1.6,
+    2
   ],
+  "levelRangeAdd": [0, 0.04, 0.08, 0.12],
+  "heroSafeSeconds": 2,
   "buildDropSeconds": 0.45,
   "nextWaveDelay": 20,
   "earlyCallGoldPerSecond": 1,
@@ -87,7 +89,7 @@
     1.5,
     2
   ],
-  "pace": { "enemy": 0.82, "hp": 1.3, "hero": 0.6 },
+  "pace": { "enemy": 0.82, "hp": 1.33, "hero": 0.6 },
   "maxZoom": 1.6,
   "stars": {
     "three": 18,

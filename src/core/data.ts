@@ -43,7 +43,7 @@ export interface TowerDef {
   /** Nhắm con khoẻ nhất trong tầm thay vì con gần trạm nhất. */
   target?: 'strong';
   /** Laser Gun: số tia và hệ số sát thương mỗi tia theo cấp; phần sát thương lên con khác trên đường tia. */
-  beams?: number[]; beamMult?: number[]; pierceLine?: number;
+  beams?: number[]; beamMult?: number[]; soldierMult?: number[]; pierceLine?: number;
   /** Số drone, số bom mỗi con và hệ số sát thương theo cấp. Cả đội bay ra cùng lúc; `interval` là cả chuyến kể cả nạp bom. */
   drones?: number[]; bombs?: number[]; droneMult?: number[];
   splashRadius?: number; flightSeconds?: number; slowPct?: number; slowSeconds?: number;

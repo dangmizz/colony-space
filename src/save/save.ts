@@ -144,8 +144,9 @@ export function teamFor(m: Meta, levelId: string): string[] | null {
 export function kitFor(m: Meta, levelId: string): string[] | null {
   const all = DATA.levels[levelId]?.towers ?? [], n = DATA.rules.towerSlots;
   if (all.length <= n || DATA.levels[levelId].test) return null;
-  const t = m.kit.filter(id => all.includes(id)), fill = [all[all.length - 1], ...all].filter((id, i, a) => a.indexOf(id) === i && !t.includes(id));
-  const pick = [...t, ...fill].slice(0, n);
+  const t = m.kit.filter(id => all.includes(id)); if (t.length) return all.filter(id => t.slice(0, n).includes(id));
+  // chưa từng chọn mà vào thẳng trận: lấy tháp mới nhất rồi tới các tháp đầu
+  const fill = [all[all.length - 1], ...all].filter((id, i, a) => a.indexOf(id) === i), pick = fill.slice(0, n);
   return all.filter(id => pick.includes(id));
 }
 /** Chương xa nhất đã mở. */

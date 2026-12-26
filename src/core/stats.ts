@@ -28,7 +28,7 @@ export function towerStats(ctx: Ctx, t: { type: string; level: number; form?: st
   const q: Record<string, any> = { ...form?.set };
   form?.skills.forEach((s, i) => { const g = t.skills?.[i] ?? 0; if (g > 0) for (const [k, v] of Object.entries(s.add)) q[k] = (typeof q[k] === 'number' ? q[k] : k === 'slowPct' ? def.slowPct ?? 0 : 0) + v[g - 1]; });
   const n = (k: string) => (q[k] as number) ?? 0;
-  const mult = q.damageMult ?? ((def.droneMult ?? def.beamMult ?? R.levelDamageMult)[Math.min(t.level, 3) - 1] ?? 1);
+  const mult = q.damageMult ?? ((def.droneMult ?? def.beamMult ?? def.soldierMult ?? R.levelDamageMult)[Math.min(t.level, 3) - 1] ?? 1);
   const drones = q.droneCount ?? def.drones?.[Math.min(t.level, def.drones.length) - 1] ?? 1;
   const bombs = q.bombCount ?? def.bombs?.[Math.min(t.level, 3) - 1] ?? 1;
   const beams = q.beamCount ?? def.beams?.[Math.min(t.level, 3) - 1] ?? 1;
@@ -36,7 +36,7 @@ export function towerStats(ctx: Ctx, t: { type: string; level: number; form?: st
     group: def.group, shot: q.shot ?? def.projectile,
     damage: (q.damage ?? def.damage ?? 0) * mult * (1 + M.towerDamage),
     interval: (q.interval ?? def.interval ?? 1) / (1 + n('hastePct')) * (1 - M.towerHaste),
-    range: (def.range ?? 0) * (1 + n('rangePct') + M.towerRange), air: !!def.air,
+    range: (def.range ?? 0) * (1 + n('rangePct') + M.towerRange + (R.levelRangeAdd[Math.min(t.level, 4) - 1] ?? 0)), air: !!def.air,
     splash: q.splashRadius ?? def.splashRadius ?? 0, flight: def.flightSeconds ?? 0.5,
     slowPct: q.slowPct ?? def.slowPct ?? 0, slowSeconds: (def.slowSeconds ?? 0) + n('slowMore'),
     beams,

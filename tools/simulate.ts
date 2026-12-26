@@ -215,16 +215,37 @@ for (const levelId of ['level1', 'level2']) {
   check('Cây nâng cấp', U.length === 28 && !upgradeOpen([], first[1]) && [2, 5].every(i => { const have = first.filter(u => u.tier < first[i].tier).map(u => u.id); return first[i].tier === first[i + 1].tier && upgradeOpen(have, first[i]) && upgradeOpen(have, first[i + 1]) && !upgradeOpen([...have, first[i].id], first[i + 1]); }) && by('ongngam').cost === 2 && Object.values(modsFrom(U.map(u => u.id))).every(v => v > 0));
 }
 
+// Tầm bắn tăng theo cấp; hero đứng dậy tại chỗ gục, 2 giây đầu không ăn đòn, chạy tới chỗ đã dặn.
+{
+  const { towerStats } = await import('../src/core/stats');
+  const ctx = makeCtx('level5'), R = (level: number) => towerStats(ctx, { type: 'machinegun', level }).range;
+  check('Tầm bắn tăng mỗi cấp', R(1) === 165 && R(1) < R(2) && R(2) < R(3) && R(3) * 1.02 < towerStats(ctx, { type: 'machinegun', level: 4, form: 'a' }).range);
+  const back = (next: boolean) => {
+    const w = createWorld(ctx, 84), h = w.heroes[0]; h.x = h.px = h.ax = 300; h.y = h.py = h.ay = 200; h.hp = 0; h.respawnAt = w.time + 1;
+    if (next) applyCommand(w, ctx, { c: 'moveHero', hero: h.id, x: 360, y: 200 });
+    while (h.respawnAt > 0) step(w, ctx);
+    const at = Math.hypot(h.x - 300, h.y - 200), safe = (h.safeUntil ?? 0) - w.time; for (let i = 0; i < 90; i++) step(w, ctx); return { at, safe, x: h.x, hp: h.hp === h.maxHp };
+  };
+  const a = back(false), b = back(true);
+  check('Hero đứng dậy tại chỗ gục và nghe lời dặn', a.at < 3 && a.safe > 1.9 && Math.abs(a.x - 300) < 3 && b.at < 3 && b.x > 350);
+}
+
 // Không ô tháp, lối ra nào nằm dưới hàng nút, trên mọi cỡ màn hình.
 {
-  const { baseScale, ROW_H, strips, underTop } = await import('../src/app/hud');
+  const { baseScale, FLAG_R, flagSpots, ROW_H, strips, topBars, underTop } = await import('../src/app/hud');
   const { DATA } = await import('../src/core/data');
-  const bad: string[] = [];
+  const bad: string[] = [], flags: string[] = [];
   for (const [ten, LW, LH, l, r, b] of [['667x375', 667, 375, 0, 0, 0], ['800x360', 800, 360, 0, 0, 0], ['844x390', 844, 390, 47, 34, 0], ['844x390 không lề', 844, 390, 0, 0, 0], ['852x393 ngang', 852, 393, 59, 59, 21], ['915x412', 915, 412, 0, 0, 0], ['956x440', 956, 440, 62, 62, 0], ['1024x768', 1024, 768, 0, 0, 20]] as const) {
     const safe = { l, t: 0, r, b }, ui = Math.max(0.75, Math.min((LW - l - r) / 640, (LH - b) / 360));
     for (const id of DATA.levelOrder) {
       const L = DATA.levels[id], sc = baseScale({ LW, LH }, L.world), st = strips({ LW, LH, safe, ui }, Math.min(2, L.heroes.length), !!L.ults, 3);
       if (ROW_H * ui > LH * 0.2) bad.push(`${ten}: hàng nút cao quá 20%`);
+      const cx = makeCtx(id), pads = [...cx.slots, ...cx.slotAlt.filter(a => !!a)] as { x: number; y: number }[], view = { LW, LH, safe, ui };
+      flagSpots(view, L.world, cx.paths, pads, Math.min(2, L.heroes.length), !!L.ults, 3, L.heroes.length > 2).forEach((p, i) => {
+        const x = LW / 2 + (p.x - 400) * sc, y = LH / 2 + (p.y - 225) * sc, edge = Math.min(x - l, LW - r - x, y, LH - y);
+        const hit = pads.some(q => Math.hypot((p.x - q.x) * sc / (28 * sc + FLAG_R), (p.y - q.y) * sc / (19 * sc + FLAG_R)) < 1) || topBars(view).some(b => x > b.x0 - FLAG_R && x < b.x1 + FLAG_R && y < b.y1 + FLAG_R) || (y > st.top - FLAG_R && (x < st.left + FLAG_R || x > st.right - FLAG_R));
+        if (hit || edge < FLAG_R || edge > 80 * ui) flags.push(`${ten} ${id} lối ${i} (${Math.round(x)}, ${Math.round(y)})${hit ? ' đè' : ''}`);
+      });
       const spots = [...makeCtx(id).slots.map((s, i) => ({ ...s, n: `ô ${i}` })), ...L.slots.filter(s => s.barge).map(s => ({ ...s.barge!, n: 'ô xà lan' })), ...L.paths.map(p => ({ x: p.points.at(-1)![0], y: p.points.at(-1)![1], n: 'lối ra' }))];
       for (const s of spots) {
         const x = LW / 2 + (s.x - 400) * sc, y = LH / 2 + (s.y - 225) * sc;
@@ -233,6 +254,7 @@ for (const levelId of ['level1', 'level2']) {
       }
     }
   }
+  check(`Cờ gọi đợt sát mép, không đè bãi đáp hay nút${flags.length ? ': ' + flags.join(', ') : ''}`, !flags.length);
   check(`Không ô tháp hay lối ra nào nằm dưới nút${bad.length ? ': ' + bad.join(', ') : ''}`, !bad.length);
 }
 

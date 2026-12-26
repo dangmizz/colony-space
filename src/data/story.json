@@ -77,7 +77,7 @@
       "name": "Hải Tặc, tàu 17"
     },
     "thinh": {
-      "name": "Thịnh"
+      "name": "Anh Dương"
     },
     "cactram": {
       "name": "Các trạm"
@@ -95,17 +95,17 @@
     {
       "art": "truyen1",
       "caption": "Phút thứ tư.",
-      "line": "MI NHON: Mất 77 rồi, mất luôn 80. Anh Thịnh, họ tắt hết rồi.\nTHỊNH: Anh thấy. Mi Nhon với Đạt vào khoang đi."
+      "line": "MI NHON: Mất 77 rồi, mất luôn 80. Anh Dương, họ tắt hết rồi.\nDƯƠNG: Anh thấy. Mi Nhon với Đạt vào khoang đi."
     },
     {
       "art": "truyen2",
       "caption": "Tàu 84.",
-      "line": "RÂY: Mình xuống nhanh quá.\nTHỊNH: Ừ. Bám chắc vào."
+      "line": "SẾP RÂY: Mình xuống nhanh quá.\nDƯƠNG: Dạ. Sếp Rây bám chắc vào, để em rút nồi lẩu cái đã."
     },
     {
       "art": "truyen3",
       "caption": "Đồng bằng phía nam.",
-      "line": "Rây gọi lên buồng lái hai lần, không ai đáp.\nNgoài cửa có một ô mạ. Hàng nào cũng thẳng."
+      "line": "Sếp Rây gọi lên buồng lái hai lần, không ai đáp.\nNgoài cửa có một ô mạ. Hàng nào cũng thẳng."
     }
   ],
   "chapters": {
@@ -126,7 +126,7 @@
         "art": "man_5",
         "crop": [0.87, 0.87, 0.26],
         "caption": "Đường lên cao nguyên.",
-        "line": "MI NHON: Trà kìa. Trăm năm rồi mà không có cọng cỏ dại.\nRÂY: Chắc lại máy."
+        "line": "MI NHON: Trà kìa sếp. Trăm năm rồi mà vẫn mướt rượt, dưỡng da kiểu gì hay ghê.\nSẾP RÂY: Chắc lại máy."
       }
     ],
     "level8": [
@@ -160,7 +160,7 @@
         "art": "man_12",
         "crop": [0.87, 0.2, 0.24],
         "caption": "Đêm đầu trên biển.",
-        "line": "Rây điểm danh như mọi tối.\nPhong xin đọc thêm hai cái tên: Nga, Tú."
+        "line": "Sếp Rây điểm danh như mọi tối.\nPhong xin đọc thêm hai cái tên: Nga, Tú."
       },
       {
         "art": "man_13",
@@ -228,25 +228,25 @@
   "levels": {
     "level1": {
       "before": [
-        {"who": "vy", "text": "Có ai nghe không? Tàu 84, khoang hai đây. Ai cũng được, trả lời đi."},
+        {"who": "vy", "text": "Có ai nghe em hông? Tàu 84, khoang hai đây. Em nằm có một mình, lạnh lắm nè, trả lời đi."},
         {"who": "an", "text": "Rây đây. Mi Nhon đang ở đâu?"},
-        {"who": "vy", "text": "Không biết nữa, toàn ruộng muối. Đạt với anh Thịnh đâu rồi?"},
+        {"who": "vy", "text": "Sếp Rây hả? Em hổng biết nữa, mặn chát từ trên xuống dưới luôn nè. Đạt với anh Dương đâu rồi sếp?"},
         {"who": "an", "text": "Đạt chưa bắt được sóng. Để tôi dựng trạm lên, có sóng thì Đạt mới biết đường về."},
-        {"who": "vy", "text": "Còn anh Thịnh?"},
+        {"who": "vy", "text": "Còn anh Dương, sếp?"},
         {"who": "an", "text": "Mi Nhon cứ nhắm hướng cột đèn mà đi. Tới nơi rồi nói."}
       ],
       "radio": {
         "wave:1": [
           {"who": "loa", "text": "Khu vực này đang ngừng cấp điện."},
           {"who": "loa", "text": "Mong quý khách thông cảm."},
-          {"who": "vy", "text": "Ai vừa nói vậy?"},
+          {"who": "vy", "text": "Ai thì thầm bên tai em vậy?"},
           {"who": "an", "text": "Cái loa trên cột điện."}
         ],
         "wave:3": [
           {"who": "an", "text": "Con này chạy nhanh, phải chặn lại."}
         ],
         "wave:5": [
-          {"who": "vy", "text": "Tiếng gì như xe ủi vậy?"},
+          {"who": "vy", "text": "Cái gì ủi tới rần rần vậy sếp?"},
           {"who": "an", "text": "Xe ủi thật."}
         ],
         "wave:7": [
@@ -254,15 +254,15 @@
         ]
       },
       "after": [
-        {"who": "vy", "text": "Thấy đèn rồi! Có đèn thiệt nè."},
+        {"who": "vy", "text": "Thấy đèn rồi sếp ơi! Sáng quá, em nổi hết da gà luôn nè."},
         {"who": "an", "text": "Cứ hướng đó mà đi. Chân cẳng sao rồi?"},
-        {"who": "vy", "text": "Hơi đau thôi. Mà nãy cái loa nó xin lỗi ai vậy?"},
+        {"who": "vy", "text": "Dạ hơi ê thôi, tại em điệu, đi giày cao gót lội muối. Mà nãy cái loa nó xin lỗi ai vậy?"},
         {"who": "an", "text": "Không biết. Máy cũ, chắc nó cứ phát vậy."},
-        {"who": "vy", "text": "Ờ. Sáng mai tôi tới. Anh với anh Thịnh chờ tôi nha."},
+        {"who": "vy", "text": "Dạ. Sáng mai em tới. Sếp với anh Dương chờ em nha, đừng ai ngủ trước đó."},
         {"who": "an", "text": "Ừ. Đi cẩn thận."}
       ],
       "lose": [
-        {"who": "vy", "text": "Rây? Đèn tắt rồi. Anh còn đó không?"}
+        {"who": "vy", "text": "Sếp Rây? Tự nhiên tắt đèn chi vậy? Sếp còn đó hông?"}
       ],
       "replay": [
         {"who": "loa", "text": "Kính thông báo: lại có tải lạ."}
@@ -270,26 +270,26 @@
     },
     "level2": {
       "before": [
-        {"who": "vy", "text": "Tới rồi! Trời ơi, đi muốn rụng chân. Anh Thịnh đâu, ra coi tôi nè."},
+        {"who": "vy", "text": "Em tới rồi sếp ơi! Đi cả đêm, hai chân em mềm nhũn luôn. Anh Dương đâu, ra đỡ em cái coi."},
         {"who": "an", "text": "Mi Nhon ngồi xuống đã."},
-        {"who": "vy", "text": "Sao vậy?"},
-        {"who": "an", "text": "Anh Thịnh không qua khỏi. Lúc tôi mở được cửa khoang lái thì đã muộn rồi."},
-        {"who": "vy", "text": "Vậy hôm qua tôi hỏi, anh biết rồi."},
-        {"who": "an", "text": "Tôi sợ Mi Nhon nghe xong thì đi không nổi nữa. Xin lỗi."},
-        {"who": "vy", "text": "Lần sau cứ nói. Tôi đi nổi."},
-        {"who": "vy", "text": "Còn nửa bi đông nước. Chỗ này mà lọc được thì mình sống. Làm đi."}
+        {"who": "vy", "text": "Sao vậy sếp?"},
+        {"who": "an", "text": "Anh Dương chuồn rồi. Lén cắm nồi lẩu vô ổ điện buồng lái, sập nguồn cả tàu, để lại lá đơn xin nghỉ."},
+        {"who": "vy", "text": "Vậy hôm qua em hỏi, sếp biết rồi."},
+        {"who": "an", "text": "Tôi sợ Mi Nhon nghe xong tức quá, đi không nổi nữa. Xin lỗi."},
+        {"who": "vy", "text": "Lần sau sếp cứ nói. Em vừa đi vừa chửi ảnh, đi còn nhanh hơn."},
+        {"who": "vy", "text": "Còn nửa bi đông nước. Chỗ này mà lọc được thì mình sống. Làm đi sếp."}
       ],
       "radio": {
         "wave:1": [
           {"who": "loa", "text": "Trạm lọc đang tạm ngừng cấp điện."}
         ],
         "barrack": [
-          {"who": "vy", "text": "Chào anh lính nha!"},
-          {"who": "vy", "text": "Ủa, trong giáp không có ai hết."},
+          {"who": "vy", "text": "Chào mấy anh lính, to con ghê!"},
+          {"who": "vy", "text": "Ủa, lột giáp ra trống trơn hà."},
           {"who": "an", "text": "Giáp rỗng. Kho trên kia lái."}
         ],
         "bargeGo": [
-          {"who": "vy", "text": "Xà lan tự chạy kìa."},
+          {"who": "vy", "text": "Xà lan tự chạy tới kìa sếp."},
           {"who": "an", "text": "Đúng giờ ghê. Chở ai không biết."}
         ],
         "wave:8": [
@@ -297,17 +297,17 @@
         ]
       },
       "after": [
-        {"who": "vy", "text": "Nước ra rồi. Trong lắm, uống thử đi."},
+        {"who": "vy", "text": "Nước ra rồi, phun mạnh ghê! Em ướt nhẹp từ trên xuống dưới luôn. Sếp uống thử đi."},
         {"who": "an", "text": "Để tôi thử trước. Được, uống đi."},
-        {"who": "vy", "text": "Cảm ơn nải chuối nha. Ngọt ghê."},
+        {"who": "vy", "text": "Cảm ơn sếp nải chuối nha. Trái nào trái nấy bự ghê, em ăn hai trái mới đã."},
         {"who": "an", "text": "Chuối nào?"},
-        {"who": "vy", "text": "Nải để dưới chân trạm đó. Không phải anh hái hả?"},
+        {"who": "vy", "text": "Nải để dưới chân trạm đó. Hổng phải sếp hái hả?"},
         {"who": "an", "text": "Tôi tưởng Mi Nhon hái."},
-        {"who": "vy", "text": "Thôi, đói thì ăn đã. Mà gọi hoài không thấy Đạt trả lời."},
+        {"who": "vy", "text": "Thôi, đói thì em ăn đã. Mà em gọi hoài hổng thấy Đạt trả lời."},
         {"who": "an", "text": "Điện ở đây yếu quá, sóng đi không xa. Ngoài biển có đồng tuabin, mình qua đó."}
       ],
       "lose": [
-        {"who": "vy", "text": "Mất nước rồi. Còn nửa bi đông, thử lại đi anh."}
+        {"who": "vy", "text": "Khô queo rồi sếp ơi. Còn nửa bi đông, mình làm lại nha."}
       ],
       "replay": [
         {"who": "loa", "text": "Trạm lọc lại có người dùng điện."}
@@ -316,36 +316,36 @@
     "level3": {
       "before": [
         {"who": "an", "text": "Mấy chục cột gió, còn đúng một cột quay."},
-        {"who": "vy", "text": "Một cột cũng được. Nối vô trạm là sóng đi xa gấp mấy lần."},
-        {"who": "an", "text": "Dạ để tôi xem. Sợi cáp này có con gì quấn quanh."},
-        {"who": "vy", "text": "Sâu hả? To bằng bắp tay. Nó cuộn đúng khúc dây có điện."},
+        {"who": "vy", "text": "Một cột cũng được sếp, miễn nó quay dai. Cắm vô trạm là sóng đi xa gấp mấy lần."},
+        {"who": "an", "text": "Để tôi xem. Sợi cáp này có con gì quấn quanh."},
+        {"who": "vy", "text": "Sâu hả sếp? To bằng bắp tay lận. Nó ôm cứng ngắc khúc dây có điện, nhìn mà em ngượng giùm."},
         {"who": "an", "text": "Gỡ nhẹ thôi, đừng để đứt cáp."},
-        {"who": "vy", "text": "Gỡ rồi. Mà nãy giờ cái loa im re. Im vậy tôi còn sợ hơn."}
+        {"who": "vy", "text": "Em gỡ rồi, nhẹ hều. Mà nãy giờ cái loa hết thỏ thẻ với em rồi. Im vậy em còn sợ hơn."}
       ],
       "radio": {
         "wave:2": [
-          {"who": "vy", "text": "Có con bay! Để tôi."}
+          {"who": "vy", "text": "Có con bay! Lại đây với em."}
         ],
         "wave:3": [
           {"who": "an", "text": "Sâu bò thẳng tới dây cáp kìa."}
         ],
         "turbine": [
-          {"who": "vy", "text": "Cánh quạt quét kìa, né ra!"}
+          {"who": "vy", "text": "Cánh quạt tới, cúi xuống sếp ơi!"}
         ],
         "wave:5": [
           {"who": "loa", "text": "Đề nghị quý khách ngắt tải lạ."},
-          {"who": "vy", "text": "Nó nói lại rồi. Đỡ sợ hơn."}
+          {"who": "vy", "text": "Nó nói lại rồi. Giọng ấm ghê."}
         ],
         "wave:9": [
           {"who": "an", "text": "Ráng chút nữa là đủ sóng."}
         ]
       },
       "after": [
-        {"who": "vy", "text": "Có sóng! Khoan, im đi, nghe nè.", "sfx": "mg"},
+        {"who": "vy", "text": "Có sóng rồi sếp! Khoan, im hết coi, để em nghe.", "sfx": "mg"},
         {"who": "an", "text": "Tiếng súng."},
         {"who": "vy", "text": "Ba tràng, nghỉ, một tràng. Rồi lặp lại y vậy."},
-        {"who": "an", "text": "Nhịp điểm danh của anh Thịnh."},
-        {"who": "vy", "text": "Đạt đó! Bắn xong phần mình rồi ngưng, chờ người khác bắn tiếp."},
+        {"who": "an", "text": "Nhịp điểm danh anh Dương bày cho cả đội."},
+        {"who": "vy", "text": "Đạt đó sếp! Bắn xong phần mình rồi ngưng, chờ người khác bắn tiếp."},
         {"who": "an", "text": "Bốn ngày nay không ai bắn tiếp hết. Ở nhà máy muối, đi liền đi."}
       ],
       "lose": [
@@ -357,11 +357,11 @@
     },
     "level4": {
       "before": [
-        {"who": "vy", "text": "Bỏ hoang mà đèn sáng trưng. Bên trong còn có tiếng xúc muối."},
+        {"who": "vy", "text": "Bỏ hoang mà đèn sáng trưng. Bên trong có ai xúc muối, đều đều một nhịp, dai dữ lắm sếp."},
         {"who": "an", "text": "Kệ nó. Thấy Đạt chưa?"},
-        {"who": "vy", "text": "Chưa. Súng ngưng mười phút rồi."},
+        {"who": "vy", "text": "Dạ chưa. Súng ngưng mười phút rồi."},
         {"who": "an", "text": "Vậy là đang tiết kiệm đạn."},
-        {"who": "vy", "text": "Hay là có chuyện rồi?"},
+        {"who": "vy", "text": "Hay là có chuyện rồi sếp?"},
         {"who": "an", "text": "Đang tiết kiệm đạn. Dựng tháp đi, nghe tiếng động là Đạt biết mình tới."}
       ],
       "radio": {
@@ -369,7 +369,7 @@
           {"who": "loa", "text": "Nhà máy đang trong giờ làm việc."}
         ],
         "wave:3": [
-          {"who": "vy", "text": "Con kia biết sửa đồng bọn."}
+          {"who": "vy", "text": "Con kia vừa hàn vừa rờ bạn nó kìa."}
         ],
         "boss": [
           {"who": "bao", "text": "Nó đó. Bốn ngày nay là nó đó."}
@@ -382,24 +382,24 @@
         ]
       },
       "join": [
-        {"who": "bao", "text": "Đừng bắn, đừng bắn! Đạt nè!"},
-        {"who": "vy", "text": "Trời ơi, ông còn sống!"},
+        {"who": "bao", "text": "Đừng bắn, đừng bắn! Em Đạt nè sếp Rây!"},
+        {"who": "vy", "text": "Trời ơi, ông còn sống! Lại đây tui ôm cái coi. Thôi khỏi, ông hôi quá."},
         {"who": "bao", "text": "Còn. Bốn ngày chưa ngủ, còn chín viên đạn, đói muốn xỉu."},
         {"who": "an", "text": "Có chuối đây. Đứng sau tôi, ăn xong rồi tính."},
-        {"who": "bao", "text": "Anh Thịnh đâu?"},
-        {"who": "an", "text": "Anh Thịnh mất rồi. Lúc hạ cánh."},
-        {"who": "bao", "text": "Rồi. Đưa đạn đây. Để em."}
+        {"who": "bao", "text": "Anh Dương đâu sếp?"},
+        {"who": "an", "text": "Dính phốt nồi lẩu, nộp đơn nghỉ rồi chuồn mất."},
+        {"who": "bao", "text": "Ăn lẩu mà không rủ em! Thôi, sếp đưa đạn đây. Để em."}
       ],
       "after": [
-        {"who": "bao", "text": "Chết chưa? Chắc chưa? Để tôi thêm một loạt nữa."},
+        {"who": "bao", "text": "Chết chưa sếp? Chắc chưa? Để em thêm một loạt nữa."},
         {"who": "an", "text": "Thôi. Lại đây coi."},
-        {"who": "vy", "text": "Muối đóng bao, xếp thẳng tắp tới nóc. Bao nào cũng đủ ba chữ ký với một mộc đỏ."},
+        {"who": "vy", "text": "Muối xếp thẳng tắp tới nóc. Bao nào cũng đủ ba chữ ký, một mộc đỏ, kỹ hơn người yêu cũ của em."},
         {"who": "an", "text": "Bao trên cùng mới ký hôm qua."},
-        {"who": "bao", "text": "Vậy bốn ngày nay tôi bắn nhau với cái máy đi làm hả?"},
+        {"who": "bao", "text": "Vậy bốn ngày nay em bắn nhau với cái máy đi làm hả sếp?"},
         {"who": "vy", "text": "Màn hình nó còn sáng. Có đúng một dòng: \"Đang bảo tồn.\""},
         {"who": "an", "text": "Bảo tồn cho ai?"},
-        {"who": "vy", "text": "Hỏi quỹ đạo thử. Mà phải lên cao mới đủ sóng."},
-        {"who": "bao", "text": "Ngoài sân có xe tải. Cho tôi ngủ một giấc, dậy tôi sửa."}
+        {"who": "vy", "text": "Để em hỏi quỹ đạo thử. Mà phải lên cao, lên tới đỉnh mới đã sóng nha sếp."},
+        {"who": "bao", "text": "Ngoài sân có xe tải. Sếp cho em ngủ một giấc, dậy em sửa."}
       ],
       "lose": [
         {"who": "bao", "text": "Còn chín viên. Có ai ngoài đó không?"}
@@ -410,11 +410,11 @@
     },
     "level5": {
       "before": [
-        {"who": "vy", "text": "Trạm phát sóng sập ngang luôn. Dựng lại chắc mất nửa ngày."},
+        {"who": "vy", "text": "Trạm phát sóng xìu ngang luôn sếp. Dựng cho nó đứng lại chắc mất nửa ngày."},
         {"who": "bao", "text": "Nấm gì to bằng cái nhà vậy? Ăn được không?"},
-        {"who": "vy", "text": "Ông ăn thử đi, tôi ghi lại cho."},
+        {"who": "vy", "text": "Ông ăn thử đi. Thấy tê tê, sướng sướng chỗ nào thì nói, tui ghi lại cho."},
         {"who": "an", "text": "Cạnh đường có ba nấm mộ. Đất còn mới."},
-        {"who": "bao", "text": "Ai chôn? Máy đâu có biết chôn."},
+        {"who": "bao", "text": "Ai chôn vậy sếp? Máy đâu có biết chôn."},
         {"who": "an", "text": "Vậy là quanh đây có người. Dựng trạm lên cho họ thấy."}
       ],
       "radio": {
@@ -425,7 +425,7 @@
           {"who": "loa", "text": "Đường dốc, quý khách đi cẩn thận."}
         ],
         "wave:5": [
-          {"who": "vy", "text": "Dơi! Bay nhanh lắm!"}
+          {"who": "vy", "text": "Dơi! Nó lao vô người em kìa!"}
         ],
         "wave:8": [
           {"who": "bao", "text": "Nó nhảy qua đầu tôi luôn!"}
@@ -442,8 +442,8 @@
         {"who": "han", "text": "Còn ai nữa đâu. Nhật, Khang, với cái Trang. Trang mới hai mươi ba."},
         {"who": "an", "text": "Chị đi cùng chúng tôi nhé."},
         {"who": "han", "text": "Đi. Nhưng đừng đốt nấm. Tôi đo rồi, chỗ nào có nó thì nước ngầm sạch."},
-        {"who": "vy", "text": "Trạm lên rồi mà gọi không được. Chắc dây đứt trong rừng."},
-        {"who": "han", "text": "Tôi biết khu rừng đó. Đi theo tôi, đi khẽ thôi."}
+        {"who": "vy", "text": "Trạm đứng lên rồi mà gọi hổng được. Chắc dây đứt trong rừng đó sếp."},
+        {"who": "han", "text": "Tôi biết khu rừng đó. Sếp Rây đi theo tôi, đi khẽ thôi."}
       ],
       "lose": [
         {"who": "an", "text": "Trạm lại đổ rồi. Người trên đồi vẫn đang nhìn."}
@@ -455,7 +455,7 @@
     "level6": {
       "before": [
         {"who": "han", "text": "Cáp ngầm chạy dưới chân mình, sâu đúng bốn mươi phân. Nấm mọc theo đường cáp, không lệch một ly."},
-        {"who": "vy", "text": "Giống mấy con sâu ở cột gió. Cũng quấn dây điện."},
+        {"who": "vy", "text": "Giống mấy con sâu ở cột gió. Thấy dây có điện là ôm dính, hổng chịu buông."},
         {"who": "bao", "text": "Nó cắn thủng ủng em rồi. Bắn được chưa chị?"},
         {"who": "han", "text": "Khoan. Cậu tắt đèn mũ đi."},
         {"who": "bao", "text": "Tối hù vậy sao đánh?"},
@@ -477,7 +477,7 @@
           {"who": "han", "text": "Con này thì bắn."}
         ],
         "wave:11": [
-          {"who": "vy", "text": "Nối gần xong rồi, chờ chút!"}
+          {"who": "vy", "text": "Sắp vô khớp rồi, ráng chút nha!"}
         ]
       },
       "after": [
@@ -487,7 +487,7 @@
         {"who": "vy", "text": "Trăm năm mới xong. Vậy là họ làm cho mình."},
         {"who": "han", "text": "Làm cho ai đến sau. Họ đâu biết là ai."},
         {"who": "an", "text": "Cáp chạy tiếp về hướng nào?"},
-        {"who": "vy", "text": "Nhà máy nước. Có cái hồ, mà hồ gì sáng xanh lè."}
+        {"who": "vy", "text": "Nhà máy nước đó sếp. Có cái hồ, mà hồ gì xanh lè, tính rủ nhau tắm chung mà thôi, em nghỉ."}
       ],
       "lose": [
         {"who": "han", "text": "Tắt trạm thì chúng tản ra. Nghỉ một lát rồi thử lại."}
@@ -501,13 +501,13 @@
         {"who": "han", "text": "Cho tôi hai mươi phút lấy mẫu. Đừng ai thò tay xuống hồ."},
         {"who": "bao", "text": "Thò chân được không chị?"},
         {"who": "han", "text": "Cậu còn một chiếc ủng lành. Tuỳ cậu."},
-        {"who": "vy", "text": "Nhà máy này vẫn chạy nè. Máy tự thay lõi lọc, đều đều trăm năm nay."},
+        {"who": "vy", "text": "Nhà máy này vẫn chạy nè sếp. Trăm năm nay đều đều một nhịp, sức đâu mà dai dữ thần."},
         {"who": "an", "text": "Lại một cái đi làm."},
         {"who": "an", "text": "Có ba ống dẫn vào, mà chỉ đủ điện đóng một cổng. Tính cho kỹ."}
       ],
       "radio": {
         "gate": [
-          {"who": "vy", "text": "Đóng được một cổng rồi."}
+          {"who": "vy", "text": "Đóng được một cổng rồi sếp."}
         ],
         "wave:4": [
           {"who": "bao", "text": "Xong chưa chị?"},
@@ -523,11 +523,11 @@
       },
       "after": [
         {"who": "loi", "text": "Khoan bắn! Cho tôi đáp cái đã, pin còn hai phần trăm."},
-        {"who": "vy", "text": "Bộ giáp đó đời nào vậy? Tôi chỉ thấy trong sách."},
+        {"who": "vy", "text": "Bộ giáp đó đời nào vậy anh? Em chỉ thấy trong sách. Xoay một vòng cho em coi phía sau cái."},
         {"who": "loi", "text": "Đời mười năm trước. Tôi là Phong, hồi đó kêu Phong PUN. Mấy đứa tàu số mấy?"},
         {"who": "an", "text": "84."},
         {"who": "loi", "text": "Tám tư. Rứa là lại mười hai chiếc."},
-        {"who": "vy", "text": "Lại là sao? Còn số 66 trên áo anh là gì?"},
+        {"who": "vy", "text": "Lại là sao? Còn số 66 trên áo anh là gì? Số nhà hay số phòng?"},
         {"who": "loi", "text": "Chuyện dài. Cho tôi sạc nhờ đã."},
         {"who": "bao", "text": "Ông này kể chuyện gì mà toàn khúc đầu không."}
       ],
@@ -541,11 +541,11 @@
     "level8": {
       "before": [
         {"who": "han", "text": "Trạm biến áp nằm trong lòng nó. Nó ôm cái trạm đó chắc cũng trăm năm."},
-        {"who": "vy", "text": "Nối được trạm này là gọi thẳng lên quỹ đạo. Không thì thôi, khỏi gọi."},
+        {"who": "vy", "text": "Nối được trạm này là gọi thẳng lên quỹ đạo. Không thì đêm nay em khỏi gọi ai hết, buồn lắm."},
         {"who": "han", "text": "Cây này lọc nước cho cả vùng dưới. Cho tôi một tuần, tôi tìm cách tách dây ra."},
         {"who": "bao", "text": "Một tuần thì nó ăn luôn mình đó chị."},
         {"who": "an", "text": "Đồ ăn còn bốn ngày."},
-        {"who": "han", "text": "Vậy là cậu quyết rồi."},
+        {"who": "han", "text": "Vậy là sếp Rây quyết rồi."},
         {"who": "an", "text": "Vâng. Hạ nó. Chị giữ lại được gì thì giữ."},
         {"who": "han", "text": "Được. Nhưng nhớ là mình quyết lúc chưa biết đủ."}
       ],
@@ -563,13 +563,13 @@
       "after": [
         {"who": "han", "text": "Được một túi bào tử lành. Phần còn lại thì hết rồi."},
         {"who": "bao", "text": "Chị đưa em xách cho."},
-        {"who": "vy", "text": "Lên sóng rồi! Tàu 84 gọi quỹ đạo. Dưới này có nước, có đất trồng được. Nghe rõ không?"},
+        {"who": "vy", "text": "Lên sóng rồi! Tàu 84 gọi quỹ đạo. Dưới này có nước, có đất trồng được. Nghe em rõ không?"},
         {"who": "quydao", "text": "Tàu 84, đã nhận. Để tôi xin ý kiến bác Ba đã. Tiếp tục nhiệm vụ."},
-        {"who": "vy", "text": "Vậy thôi hả? Không hỏi mình còn mấy người luôn?"},
+        {"who": "vy", "text": "Vậy thôi hả? Hổng hỏi mình còn mấy người luôn? Em chưa kịp nóng máy mà trên đó xong rồi."},
         {"who": "ngan", "text": "A lô, kênh kho vận đây. Dưới đó mấy người ăn? Để tôi còn xuất khẩu phần."},
         {"who": "an", "text": "Năm. Chị là ai vậy?"},
-        {"who": "ngan", "text": "Thảo, trực kho Trạm 3. Tháp của các anh là tôi gửi đấy. Nhớ ký nhận. Kho lại mất điện rồi."},
-        {"who": "loi", "text": "Muốn biết thêm thì xuống biển. Cái ni phải tự nhìn, tôi nói không ai tin."}
+        {"who": "ngan", "text": "Thảo, trực kho Trạm 3. Tháp của sếp Rây là tôi gửi đấy. Nhớ ký nhận. Kho lại mất điện rồi."},
+        {"who": "loi", "text": "Sếp Rây muốn biết thêm thì xuống biển. Cái ni phải tự nhìn, tôi nói không ai tin."}
       ],
       "lose": [
         {"who": "an", "text": "Chưa được. Chị Dung, chị thấy còn cách nào không?"}
@@ -580,20 +580,20 @@
     },
     "level9": {
       "before": [
-        {"who": "vy", "text": "Trạm khử mặn còn nguyên. Chạy được thì đủ nước tới tận cảng."},
+        {"who": "vy", "text": "Trạm khử mặn còn nguyên nè sếp. Chạy được thì đủ nước tới tận cảng, em còn được tắm nữa."},
         {"who": "loi", "text": "Coi chừng cát. Đêm qua đường bên ni, mai đã qua bên tê."},
         {"who": "an", "text": "Anh rành chỗ này."},
-        {"who": "loi", "text": "Có ở đây mấy hôm."},
+        {"who": "loi", "text": "Có ở đây mấy hôm, sếp."},
         {"who": "bao", "text": "Ai để mấy cái thuyền thúng kìa. Đáy còn dính tay, mới trét dầu."},
         {"who": "han", "text": "Dầu rái. Máy mà biết trét dầu rái thì tôi chịu."},
-        {"who": "vy", "text": "Thì máy còn biết đóng bao muối mà chị."}
+        {"who": "vy", "text": "Tay nghề mượt vậy, máy hay người gì em cũng muốn làm quen hết chị ơi."}
       ],
       "radio": {
         "wave:1": [
           {"who": "loi", "text": "Dưới cát có con gì đó."}
         ],
         "wave:2": [
-          {"who": "vy", "text": "Khiên này mới cứng luôn."}
+          {"who": "vy", "text": "Khiên mới, rờ cứng ngắc luôn sếp!"}
         ],
         "sand": [
           {"who": "loi", "text": "Cát sắp dời, coi lại đường!"}
@@ -611,9 +611,9 @@
       "after": [
         {"who": "bao", "text": "Về đi, tao đâu có gì cho mày ăn. Mà mày ăn gì, pin hả?"},
         {"who": "ven", "text": "Gâu."},
-        {"who": "vy", "text": "Giáp nó giống giáp mình. Cổ có đeo thẻ, ghi 45."},
+        {"who": "vy", "text": "Giáp nó giống giáp mình. Cổ đeo vòng gắn thẻ nữa, điệu y chang em. Ghi 45."},
         {"who": "bao", "text": "Bốn lăm đâu phải tên. Kêu Vện đi."},
-        {"who": "vy", "text": "84 là số bệ phóng của mình. Vậy áo anh Phong 66, con này 45 là số gì?"},
+        {"who": "vy", "text": "84 là số bệ phóng của mình. Vậy áo anh Phong 66, con này 45 là số gì vậy sếp?"},
         {"who": "an", "text": "Anh Phong đâu rồi?"},
         {"who": "han", "text": "Ngoài mép nước. Cậu ấy cắm hai nén nhang. Đừng gọi."}
       ],
@@ -626,17 +626,17 @@
     },
     "level10": {
       "before": [
-        {"who": "vy", "text": "Phố cổ đó. Đèn lồng treo đầy mà tối thui."},
+        {"who": "vy", "text": "Phố cổ đó sếp. Đèn lồng treo đầy mà tối thui, kiểu này mà hẹn hò thì hư người hết."},
         {"who": "bao", "text": "Nến trong đèn còn mới nè. Sáp chưa chảy tới nửa."},
         {"who": "han", "text": "Lại máy thay à?"},
         {"who": "bao", "text": "Chị đừng hỏi giọng đó, em nổi da gà."},
         {"who": "an", "text": "Ai thay thì tính sau. Bật máy phát lên, đêm nay mình ngủ ở đây."},
-        {"who": "loi", "text": "Sáng đèn là chúng nó tới đó."},
+        {"who": "loi", "text": "Sáng đèn là chúng nó tới đó sếp."},
         {"who": "an", "text": "Tối thì tháp bắn vào đâu?"}
       ],
       "radio": {
         "lamp": [
-          {"who": "vy", "text": "Có điện, thấy đường rồi!"}
+          {"who": "vy", "text": "Có điện! Sáng vầy thấy hết trơn!"}
         ],
         "wave:2": [
           {"who": "loa", "text": "Đề nghị quý khách tắt đèn đi ngủ."}
@@ -646,15 +646,15 @@
           {"who": "an", "text": "Bắn đi, lát tính."}
         ],
         "wave:7": [
-          {"who": "vy", "text": "Cái cột kia đang bơm khiên!"}
+          {"who": "vy", "text": "Cái cột kia đang bơm cho tụi nó!"}
         ]
       },
       "after": [
-        {"who": "vy", "text": "Tôi cạy thử cái khiên. Bên trong có phiếu xuất kho, mới hai tháng."},
+        {"who": "vy", "text": "Em cạy cái khiên, phải lột từ từ nó mới chịu. Bên trong có phiếu xuất kho, mới hai tháng."},
         {"who": "bao", "text": "Đưa coi. Người ký: Thảo, Trạm 3. Thảo gửi cơm cho mình đó hả?"},
         {"who": "vy", "text": "Thảo, nghe không? Chị gửi khiên xuống dưới này cho ai?"},
         {"who": "ngan", "text": "Khiên nào? Phiếu đó là phụ tùng bảo trì. Tháng nào tôi chẳng ký."},
-        {"who": "vy", "text": "Phụ tùng của chị vừa đánh tụi tôi xong."},
+        {"who": "vy", "text": "Phụ tùng của chị vừa đè tụi em ra đánh xong."},
         {"who": "ngan", "text": "Mi Nhon chờ tôi. Tôi tra lại nơi nhận."},
         {"who": "an", "text": "Dọn đồ, tắt máy phát rồi đi."},
         {"who": "bao", "text": "Ê, quay lại nhìn kìa. Mình tắt hết rồi mà, ai thắp cái đèn đầu phố vậy?"}
@@ -670,9 +670,9 @@
       "before": [
         {"who": "bao", "text": "Qua đèo rồi đó. Kể đi anh."},
         {"who": "loi", "text": "Chưa qua. Mới tới đỉnh."},
-        {"who": "vy", "text": "Thảo tra hoài không ra nơi nhận. Anh biết mà, đúng không?"},
-        {"who": "loi", "text": "Giữ được trạm quan sát ni thì nhìn xuống là thấy."},
-        {"who": "vy", "text": "Anh cứ nói đi. Tin hay không là chuyện của tụi tôi."},
+        {"who": "vy", "text": "Thảo tra hoài không ra nơi nhận. Anh biết mà, đúng không? Em mới nhìn cái là anh né mắt liền."},
+        {"who": "loi", "text": "Sếp Rây giữ được trạm quan sát ni thì nhìn xuống là thấy."},
+        {"who": "vy", "text": "Anh cứ nói đi. Tin hay không là chuyện của tụi em."},
         {"who": "an", "text": "Gió lớn rồi. Đánh xong anh kể, không hẹn nữa."}
       ],
       "radio": {
@@ -683,13 +683,13 @@
           {"who": "loa", "text": "Gió lớn. Mời quý khách vịn chắc."}
         ],
         "wave:9": [
-          {"who": "vy", "text": "Đánh xong là kể đó nha."},
+          {"who": "vy", "text": "Đánh xong là phải chiều em đó nha."},
           {"who": "loi", "text": "Biết rồi."}
         ]
       },
       "after": [
         {"who": "loi", "text": "Tàu 66, bốn người: tôi, Tuấn, Nga, Tú. Mười năm trước, cũng mười hai chiếc."},
-        {"who": "vy", "text": "Trên kia nói tụi tôi là đợt đầu tiên."},
+        {"who": "vy", "text": "Trên kia nói tụi em là đợt đầu tiên."},
         {"who": "loi", "text": "Hồi đó họ cũng nói với tôi y rứa."},
         {"who": "an", "text": "Rồi sao nữa?"},
         {"who": "loi", "text": "Nga thấy khói bếp. Tôi báo về: dưới ni có người. Sáng hôm sau, sóng tắt."},
@@ -707,10 +707,10 @@
     },
     "level12": {
       "before": [
-        {"who": "vy", "text": "Toàn tàu là tàu. Tàu biển, tàu đổ bộ, chất đống như đồ chơi."},
+        {"who": "vy", "text": "Toàn tàu là tàu sếp ơi. Chiếc nằm trên, chiếc nằm dưới, đè nhau ngổn ngang hết trơn."},
         {"who": "ngan", "text": "Tôi tra được rồi. Hàng xuống cảng này, có sổ giao nhận. Sổ giấy, để ở phòng trực."},
         {"who": "an", "text": "Sao chị giúp chúng tôi?"},
-        {"who": "ngan", "text": "Chữ ký là của tôi. Tôi muốn biết mình ký cái gì."},
+        {"who": "ngan", "text": "Chữ ký là của tôi, sếp Rây ạ. Tôi muốn biết mình ký cái gì."},
         {"who": "bao", "text": "Ai để cái kiệu giữa bến cảng vậy? Nó vừa nhúc nhích."},
         {"who": "loi", "text": "Lươn Ném Đá Giấu Tay đó. Ném xong là rụt tay vô kiệu, hỏi thì chỉ qua người khác."},
         {"who": "an", "text": "Dọn đường tới phòng trực. Hắn chắn thì hạ."}
@@ -718,13 +718,13 @@
       "radio": {
         "wave:4": [
           {"who": "loa", "text": "Tàu số 84, mời lùi lại."},
-          {"who": "vy", "text": "Nó biết số tàu mình."}
+          {"who": "vy", "text": "Nó biết số tàu mình sếp ơi."}
         ],
         "crane": [
           {"who": "bao", "text": "Cẩu còn chạy ngon!"}
         ],
         "boss": [
-          {"who": "vy", "text": "Ai lại ngồi kiệu ra trận vậy trời?"}
+          {"who": "vy", "text": "Ngồi kiệu ra trận, làm giá dữ ha!"}
         ],
         "husk": [
           {"who": "loi", "text": "Hắn ra khỏi kiệu rồi, bắn!"}
@@ -740,10 +740,10 @@
         {"who": "an", "text": "84 không phải số bệ phóng. Mình là chiếc thứ tám mươi tư."},
         {"who": "vy", "text": "Mỗi đợt mười hai chiếc. Vậy là bảy đợt rồi."},
         {"who": "an", "text": "Sổ ghi giao hàng đi đâu?"},
-        {"who": "vy", "text": "\"Phòng Điều Độ, Ga Cuối.\" Tận ngoài Bắc."}
+        {"who": "vy", "text": "\"Phòng Điều Độ, Ga Cuối.\" Tận ngoài Bắc lận sếp."}
       ],
       "lose": [
-        {"who": "ngan", "text": "Tôi mất hình các anh rồi. Còn ai nghe không?"}
+        {"who": "ngan", "text": "Tôi mất hình rồi. Sếp Rây còn nghe không?"}
       ],
       "replay": [
         {"who": "loa", "text": "Khu tháo dỡ. Mời quý khách lùi lại."}
@@ -755,7 +755,7 @@
         {"who": "han", "text": "Âm mười tám độ. Ai tê tay thì nói, đừng cố."},
         {"who": "bao", "text": "Em tê từ lúc xuống tàu rồi chị."},
         {"who": "loi", "text": "Trên mỏm đá có vết chém. Một nhát, ngọt xớt."},
-        {"who": "vy", "text": "Anh quen hả?"},
+        {"who": "vy", "text": "Chém ngọt vậy là người quen của anh hả? Đẹp trai hông?"},
         {"who": "loi", "text": "Quen."}
       ],
       "radio": {
@@ -777,16 +777,16 @@
       },
       "after": [
         {"who": "loi", "text": "Tuấn! Trời ơi, Tuấn!"},
-        {"who": "quang", "text": "Ừ."},
+        {"who": "quang", "text": "Ừ, anh đây. Chú Phong làm gì mà hét như gặp ma thế?"},
         {"who": "loi", "text": "Tôi tìm chú hai mùa đông. Tôi tưởng chú chết rồi."},
-        {"who": "quang", "text": "Hôm đó anh bay đi. Tôi thấy."},
+        {"who": "quang", "text": "Chết thế nào được. Hôm đó chú bay đi, anh đứng dưới vẫy mỏi cả tay."},
         {"who": "loi", "text": "Pin chỉ đủ một người. Tôi tính bay đi kiếm người rồi quay lại."},
-        {"who": "quang", "text": "Tôi chờ sáu ngày."},
+        {"who": "quang", "text": "Anh chờ sáu ngày, đói rã họng. Vụ này ghi sổ, chú cứ ngồi chiếu dưới đã."},
         {"who": "an", "text": "Chúng tôi đi tìm Phòng Điều Độ ở Ga Cuối. Anh biết đường không?"},
-        {"who": "quang", "text": "Biết. Phải ngược sông. Nhưng đừng thắp đèn trên sông."}
+        {"who": "quang", "text": "Tôi đi như đi chợ, sếp Rây ạ. Phải ngược sông. Nhưng đừng thắp đèn trên sông."}
       ],
       "lose": [
-        {"who": "bao", "text": "Đèn tắt rồi! Tàu trôi ra băng kìa!"}
+        {"who": "bao", "text": "Đèn tắt rồi sếp ơi! Tàu trôi ra băng kìa!"}
       ],
       "replay": [
         {"who": "loa", "text": "Luồng tàu tạm ngừng khai thác."}
@@ -794,45 +794,45 @@
     },
     "level14": {
       "before": [
-        {"who": "quang", "text": "Khỏi họp. Đừng dựng ở đây."},
+        {"who": "quang", "text": "Khỏi họp, sếp Rây ạ. Chiếu này tôi xếp chỗ: đừng dựng ở đây."},
         {"who": "an", "text": "Có sẵn lò, dây còn tốt. Tìm đâu ra chỗ hơn?"},
-        {"who": "quang", "text": "Chỗ nào cũng được. Chỗ này thì không."},
+        {"who": "quang", "text": "Chỗ nào tôi cũng chiều sếp. Riêng chỗ này thì miễn."},
         {"who": "bao", "text": "Ông run cầm cập mười năm nay, có lò sưởi mà không cho bật?"},
-        {"who": "quang", "text": "Cái nhà có khói kia. Bốn mươi ba người."},
-        {"who": "vy", "text": "Người thật hả?"},
-        {"who": "quang", "text": "Mọi người thắp đèn rồi đi. Máy kéo tới thì ai ở lại?"},
+        {"who": "quang", "text": "Nhóc nhìn cái nhà có khói kia đi. Bốn mươi ba người."},
+        {"who": "vy", "text": "Người thật hả anh?"},
+        {"who": "quang", "text": "Các vị thắp đèn rồi đi. Máy kéo tới thì ai ở lại, sếp Rây ở à?"},
         {"who": "an", "text": "Vậy lần này không đi liền. Giữ xong, mình chỉ cho họ cách giữ."}
       ],
       "radio": {
         "wave:1": [
-          {"who": "quang", "text": "Băng mỏng dần. Tôi nghe tiếng."}
+          {"who": "quang", "text": "Băng mỏng dần. Tai anh thính lắm."}
         ],
         "wave:3": [
           {"who": "loa", "text": "Trạm sưởi đang chờ trực ban."}
         ],
         "wave:7": [
-          {"who": "quang", "text": "Sắp nứt rồi. Phía bắc."}
+          {"who": "quang", "text": "Sắp nứt rồi. Phía bắc, mấy nhóc!"}
         ],
         "stage:0": [
           {"who": "han", "text": "Nứt thật rồi, thêm một lối!"}
         ],
         "wave:10": [
           {"who": "bao", "text": "Ai đang khuân củi vô lò vậy?"},
-          {"who": "quang", "text": "Người trong xóm."}
+          {"who": "quang", "text": "Người trong xóm. Đệ của anh cả."}
         ]
       },
       "after": [
         {"who": "may", "text": "Cho cháu hỏi, ấn cái nút này rồi thì làm gì nữa ạ?"},
-        {"who": "vy", "text": "Ấn rồi thì ngồi canh cây kim. Nó xuống vạch đỏ thì gọi tôi."},
+        {"who": "vy", "text": "Ấn rồi thì ngồi canh cây kim. Nó xuống vạch đỏ thì gọi chị, nửa đêm chị cũng bắt máy."},
         {"who": "han", "text": "Sao mọi người không ra gặp chúng tôi sớm hơn?"},
         {"who": "may", "text": "Bà cháu dặn, chỗ nào có đèn là máy tới. Thấy đèn thì phải tránh."},
         {"who": "vy", "text": "Nải chuối. Đồi trà. Mấy cái thuyền thúng."},
         {"who": "an", "text": "Họ ở đó suốt. Tại mình thắp đèn nên họ mới trốn."},
-        {"who": "quang", "text": "Đêm nay Hạnh trực thử. Mai mình đi."},
+        {"who": "quang", "text": "Đêm nay Hạnh trực thử. Mai mình đi, sếp Rây nhé, cấm khóc nhè."},
         {"who": "loa", "text": "Trạm sưởi: đã ghi nhận trực ban.", "sfx": "lamp"}
       ],
       "lose": [
-        {"who": "quang", "text": "Tôi đã nói rồi. Đứng dậy, làm lại cho xong."}
+        {"who": "quang", "text": "Đã bảo mà. Sếp Rây đứng dậy, tôi chấm điểm lại cho."}
       ],
       "replay": [
         {"who": "loa", "text": "Trạm sưởi đang chờ trực ban."}
@@ -840,27 +840,27 @@
     },
     "level15": {
       "before": [
-        {"who": "vy", "text": "Lạ ghê. Đêm qua không có con máy nào tới trạm sưởi. Hạnh ngủ gật mà cũng không sao."},
-        {"who": "quang", "text": "Cầu Long Biên. Tàu vẫn chạy đúng giờ, không ai lái."},
+        {"who": "vy", "text": "Lạ ghê sếp. Đêm qua hổng có con máy nào mò tới trạm sưởi. Hạnh ngủ gật mà cũng không sao."},
+        {"who": "quang", "text": "Cầu Long Biên đấy. Tàu không ai lái mà còn đúng giờ hơn cả đội mình."},
         {"who": "bao", "text": "Có còi là né nha mọi người. Nó không dừng lại hỏi thăm đâu."},
         {"who": "han", "text": "Hôm nay mùng một tháng mười một. Đúng trăm năm Đêm Trắng."},
         {"who": "vy", "text": "Hồi nhỏ, ngày này trên trạm tắt đèn một phút. Tưởng nhớ người dưới đất."},
-        {"who": "quang", "text": "Người dưới đất thì tắt một trăm năm."},
+        {"who": "quang", "text": "Trên ấy tắt một phút. Dưới này anh tắt một trăm năm, có ai tưởng nhớ anh đâu."},
         {"who": "an", "text": "Giữ đầu cầu tới chín giờ tối. Sau giờ đó hết tàu, mình qua sông."}
       ],
       "radio": {
         "train": [
-          {"who": "quang", "text": "Còi! Rời đường ray!"}
+          {"who": "quang", "text": "Còi! Rời đường ray, mấy nhóc!"}
         ],
         "wave:3": [
-          {"who": "vy", "text": "Con này làm tắt tháp mình!"}
+          {"who": "vy", "text": "Con này làm tháp mình xìu hết rồi!"}
         ],
         "wave:8": [
           {"who": "loi", "text": "Tuấn, coi sau lưng!"},
-          {"who": "quang", "text": "Thấy rồi."}
+          {"who": "quang", "text": "Thấy rồi. Chú lo thân chú đi."}
         ],
         "wave:12": [
-          {"who": "quang", "text": "Buông tay ra. Tàu qua rồi."},
+          {"who": "quang", "text": "Buông tay anh ra. Tàu qua rồi."},
           {"who": "loi", "text": "Ừ. Chắc chưa?"}
         ],
         "wave:15": [
@@ -874,28 +874,30 @@
         {"who": "vy", "text": "Theo yêu cầu. Vậy đâu phải sự cố."},
         {"who": "han", "text": "Chín mươi ngày. Có người đã hẹn chín mươi ngày."},
         {"who": "bao", "text": "Năm nào nó cũng đọc cái này hả anh Tuấn?"},
-        {"who": "quang", "text": "Năm nào cũng đọc. Loa trên sông hỏng, tôi chỉ nghe được khúc cuối."},
-        {"who": "vy", "text": "Tôi muốn hỏi thẳng Hội đồng."},
+        {"who": "quang", "text": "Năm nào sếp Loa chả đọc. Mà loa trên sông hỏng, anh chỉ nghe được khúc cuối."},
+        {"who": "vy", "text": "Em muốn hỏi thẳng Hội đồng, sếp Rây."},
         {"who": "an", "text": "Phòng Điều Độ ở ga phía trước. Tới đó rồi hỏi."}
       ],
       "lose": [
-        {"who": "quang", "text": "Hết tàu rồi vẫn còn máy. Lùi lại, làm lại."}
+        {"who": "quang", "text": "Thua có tí mà mặt dài thế. Lùi lại, anh dạy lại cho."}
       ],
       "replay": [
-        {"who": "quang", "text": "Còi hú là rời đường ray."}
+        {"who": "quang", "text": "Còi hú là rời đường ray, nhớ chưa?"}
       ]
     },
     "level16": {
       "before": [
-        {"who": "ngan", "text": "Mi Nhon, họ nối máy xuống đấy. Tôi giữ đường dây, cứ nói đi."},
+        {"who": "ngan", "text": "Mi Nhon, bác Ba nối máy xuống đấy. Tôi giữ đường dây. Nhớ dạ thưa cẩn thận."},
         {"who": "khue", "text": "Bác Ba Liêm, Hội đồng Quỹ đạo đây. Các cháu bỏ trạm, về điểm đón. Bác không nói lần hai."},
-        {"who": "vy", "text": "Cái thông báo hẹn chín mươi ngày. Bác biết không?"},
+        {"who": "an", "text": "Dạ, cháu chào bác Ba."},
+        {"who": "quang", "text": "Cháu Tuấn cũng chào bác Ba ạ."},
+        {"who": "vy", "text": "Dạ thưa bác Ba, cái thông báo hẹn chín mươi ngày. Bác có biết không ạ?"},
         {"who": "khue", "text": "Biết. Bác nhận bàn giao chuyện đó năm bốn mươi tuổi. Người trước bác cũng vậy."},
         {"who": "khue", "text": "Điện chỉ có chừng ấy. Các cháu thắp một đèn dưới đó, trên này tắt một đèn."},
         {"who": "ngan", "text": "Trạm 3 đang cắt mỗi ngày hai tiếng. Khu bệnh thì vẫn được chừa."},
-        {"who": "vy", "text": "Má tôi nằm khu đó."},
+        {"who": "vy", "text": "Dạ, má con nằm khu đó, bác Ba."},
         {"who": "an", "text": "Tàu đang vào ga. Nó đi tới đâu, trạm mình tắt tới đó. Mi Nhon tính sao?"},
-        {"who": "vy", "text": "Giữ ga trước đã. Để tôi nghĩ."}
+        {"who": "vy", "text": "Giữ ga trước đã sếp. Để em nghĩ."}
       ],
       "radio": {
         "wave:3": [
@@ -905,11 +907,15 @@
         "wave:8": [
           {"who": "ngan", "text": "Tôi vẫn thả hàng. Ghi là hàng hỏng."}
         ],
+        "wave:11": [
+          {"who": "bao", "text": "Ông Tuấn mà cũng biết dạ hả?"},
+          {"who": "quang", "text": "Bác Ba thì dạ. Còn lại chiếu dưới."}
+        ],
         "wave:14": [
           {"who": "loa", "text": "Tàu cắt điện sắp vào ga."}
         ],
         "boss": [
-          {"who": "quang", "text": "Lươn DDM. Nó không định dừng đâu."}
+          {"who": "quang", "text": "Lươn DDM. Gặp anh cũng chả phanh."}
         ]
       },
       "after": [
@@ -921,12 +927,12 @@
         {"who": "chap", "text": "Cô Diệu đi chuyến tàu cuối, tôi nhường ghế. Cô mang bản ghi lệnh cắt điện tới tháp ở Sài Gòn."},
         {"who": "vy", "text": "Cô ấy có nói cách nào cứu được cả hai không? Trên đó với dưới này."},
         {"who": "chap", "text": "Có. Cô nói: \"Chia được mà, sao không ai chịu chia.\""},
-        {"who": "vy", "text": "Vậy tôi không rút. Mà tôi cũng không bỏ trên đó. Tôi đi Sài Gòn."},
+        {"who": "vy", "text": "Vậy em không rút. Mà em cũng không bỏ trên đó. Em đi Sài Gòn, sếp Rây."},
         {"who": "an", "text": "Tàu về nam mấy giờ chạy?"},
-        {"who": "chap", "text": "Đúng giờ, thưa quý khách."}
+        {"who": "chap", "text": "Đúng giờ, thưa sếp Rây."}
       ],
       "lose": [
-        {"who": "ngan", "text": "Bảng của tôi tắt thêm một đèn nữa. Các anh còn đó không?"}
+        {"who": "ngan", "text": "Bảng của tôi tắt thêm một đèn nữa. Sếp Rây còn đó không?"}
       ],
       "replay": [
         {"who": "loa", "text": "Tàu cắt điện sắp vào ga."}
@@ -934,12 +940,12 @@
     },
     "level17": {
       "before": [
-        {"who": "bao", "text": "Trong nhà có đèn kìa. Nhiều lắm."},
+        {"who": "bao", "text": "Trong nhà có đèn kìa sếp. Nhiều lắm."},
         {"who": "sau", "text": "Mấy đứa đứng dưới nước đó làm gì? Lên đây. Ăn gì chưa?"},
         {"who": "an", "text": "Dạ, chỗ này sắp có máy tới, cô vào trong đi ạ."},
         {"who": "sau", "text": "Biết. Xuồng chở con nít với người già đang qua hẻm. Chừng nào qua hết rồi tính."},
         {"who": "chap", "text": "Hẻm bên trái là đường tắt. Mời một người ra đứng chặn."},
-        {"who": "bao", "text": "Để tôi. Hẻm này tôi đứng là chật."},
+        {"who": "bao", "text": "Để em. Hẻm này em đứng là chật."},
         {"who": "vy", "text": "Ở đây có bao nhiêu người vậy cô?"},
         {"who": "sau", "text": "Đếm chi con. Cả thành phố chớ nhiêu."}
       ],
@@ -951,7 +957,7 @@
           {"who": "chap", "text": "Có khách đi lối tắt."}
         ],
         "wave:6": [
-          {"who": "vy", "text": "Cả bầy ong máy!"}
+          {"who": "vy", "text": "Cả bầy ong đòi chích em kìa!"}
         ],
         "wave:10": [
           {"who": "sau", "text": "Xuồng qua nửa rồi, ráng nghen."}
@@ -968,7 +974,7 @@
         {"who": "vy", "text": "Nói gì vậy cô?"},
         {"who": "sau", "text": "Hỏi có điện chưa. Rồi kể ai đau, ai đẻ, ai mới cưới. Kể như cho người nhà nghe."},
         {"who": "sau", "text": "Bả để lại tờ lịch này, dặn đừng bỏ. Nhà cô toàn lấy mặt sau ghi nợ."},
-        {"who": "vy", "text": "Toàn giờ với tên trạm, xếp so le, mỗi chỗ hai tiếng. Chắc lịch trực gì đó."},
+        {"who": "vy", "text": "Toàn giờ với tên trạm, xếp so le, mỗi chỗ hai tiếng. Hai tiếng là dai dữ rồi. Chắc lịch trực đó sếp."},
         {"who": "an", "text": "Cô cho chúng tôi mượn nhé."}
       ],
       "lose": [
@@ -985,15 +991,15 @@
         {"who": "bao", "text": "Tháng chín thì sao chị?"},
         {"who": "han", "text": "Tháng chín Nấm Com Mếch còn sống. Sông này chảy từ trên đó xuống."},
         {"who": "an", "text": "Là tôi quyết."},
-        {"who": "han", "text": "Tôi cũng đứng đó. Đánh đi, lát nữa tôi cần người xách nước."},
-        {"who": "loi", "text": "Trời mưa thì sét chạy xa. Để tôi với Chập gánh cho."}
+        {"who": "han", "text": "Tôi cũng đứng đó, sếp Rây. Đánh đi, lát nữa tôi cần người xách nước."},
+        {"who": "loi", "text": "Trời mưa thì sét chạy xa. Để tôi với Chập gánh cho, sếp Rây."}
       ],
       "radio": {
         "rain:on": [
           {"who": "loi", "text": "Mưa rồi, sét chạy xa hơn!"}
         ],
         "rain:off": [
-          {"who": "vy", "text": "Tạnh rồi, tới lượt laser."}
+          {"who": "vy", "text": "Hết ướt rồi, tới lượt laser của em."}
         ],
         "wave:3": [
           {"who": "chap", "text": "Vệ Binh. Trước đây gác nhà ga."}
@@ -1010,7 +1016,7 @@
         {"who": "han", "text": "Tôi thả hết túi bào tử xuống bể lọc rồi. Sang năm nước trong lại, nếu không ai vội."},
         {"who": "bao", "text": "Cho em quay một ca. Mấy ông bà mỏi tay hết rồi."},
         {"who": "chap", "text": "Thưa, đường dây cuối cùng vào đây vẫn có điện. Rất yếu."},
-        {"who": "vy", "text": "Yếu cỡ nào?"},
+        {"who": "vy", "text": "Yếu cỡ nào hả cưng?"},
         {"who": "chap", "text": "Không phẩy ba phần trăm."},
         {"who": "vy", "text": "Tổn thất đường dây, trong báo cáo ở Ga Cuối. Nó giấu nguyên cái bệnh viện vô đó."},
         {"who": "han", "text": "Suốt một trăm năm, năm nào cũng khai đúng một con số."},
@@ -1026,14 +1032,14 @@
     },
     "level19": {
       "before": [
-        {"who": "quang", "text": "Đêm qua tôi với cô Huệ gọi hết các trạm mình đã thắp. Nhờ người ra trực."},
+        {"who": "quang", "text": "Sếp Rây, đêm qua tôi với cô Huệ gọi khắp các trạm mình đã thắp, rủ họ ra trực."},
         {"who": "an", "text": "Có ai chịu không?"},
-        {"who": "quang", "text": "Họ nghe. Chưa ai nói gì."},
+        {"who": "quang", "text": "Nghe thì có nghe. Mà im như học trò chưa thuộc bài."},
         {"who": "chap", "text": "Tổng Quản không được tự sửa hồ sơ. Phải có lệnh gốc chứng minh hồ sơ sai."},
         {"who": "vy", "text": "Thì bản ghi của Diệu đó. Nối đủ hai bờ là mở được cửa tháp."},
         {"who": "an", "text": "Tôi giữ bờ này. Tuấn với anh Phong giữ bờ kia, cứ tự quyết, khỏi hỏi tôi."},
         {"who": "loi", "text": "Lần ni tôi không bay đi mô hết."},
-        {"who": "quang", "text": "Biết rồi. Đứng xích vào."}
+        {"who": "quang", "text": "Bay thử xem, anh xích chân chú lại. Đứng sát vào đây."}
       ],
       "radio": {
         "wave:4": [
@@ -1047,7 +1053,7 @@
         ],
         "wave:9": [
           {"who": "loi", "text": "Bờ ni ổn!"},
-          {"who": "quang", "text": "Ổn."}
+          {"who": "quang", "text": "Có anh đây, không ổn mới lạ."}
         ],
         "wave:14": [
           {"who": "chap", "text": "Lần nào nó cũng báo trước."}
@@ -1057,7 +1063,7 @@
         ]
       },
       "after": [
-        {"who": "vy", "text": "Hai bờ sáng rồi. Cửa dưới chân tháp vừa mở."},
+        {"who": "vy", "text": "Hai bờ sáng rồi sếp. Cửa dưới chân tháp vừa hé ra, mời gọi ghê chưa."},
         {"who": "chap", "text": "Mười chín trạm, mười chín lần cắt. Lần nào nó cũng báo trước cho mình."},
         {"who": "bao", "text": "Ờ ha. Ai đi đánh người ta mà báo giờ trước?"},
         {"who": "ngan", "text": "Mi Nhon, có người muốn nói chuyện. Bác tháo mặt nạ được một phút thôi."},
@@ -1067,7 +1073,7 @@
         {"who": "vy", "text": "Dạ."}
       ],
       "lose": [
-        {"who": "quang", "text": "Mất một bờ rồi. Phong còn đây. Làm lại."}
+        {"who": "quang", "text": "Mất một bờ rồi. Chú Phong còn đây. Làm lại, sếp Rây."}
       ],
       "replay": [
         {"who": "loa", "text": "Sắp cắt điện. Quý khách tránh xa."}
@@ -1076,25 +1082,26 @@
     "level20": {
       "before": [
         {"who": "an", "text": "Điểm danh. Mi Nhon, Đạt, chị Dung, anh Phong, Tuấn, Chập."},
-        {"who": "bao", "text": "Thiếu con Vện."},
+        {"who": "bao", "text": "Thiếu con Vện, sếp Rây."},
         {"who": "ven", "text": "Gâu."},
         {"who": "an", "text": "Đủ. Mi Nhon dò bản ghi, mọi người giữ trạm cho Mi Nhon."},
-        {"who": "vy", "text": "Cô Huệ nói bà Diệu hay ngồi ở bậc thứ ba. Tôi tìm từ đó."},
+        {"who": "vy", "text": "Cô Huệ nói bà Diệu hay ngồi ở bậc thứ ba. Em mò từ dưới mò lên nha sếp."},
         {"who": "tq", "text": "Chào tàu số 84. Tổng Quản Meo Meo đây. Đây là thông báo cuối. Mời quý khách rời khỏi khu vực. Meo."},
-        {"who": "an", "text": "Lần này thì không."}
+        {"who": "an", "text": "Lần này thì không, thưa sếp Tổng."},
+        {"who": "quang", "text": "Em chào sếp Meo! Trực trăm năm mỏi chưa? Xuống chiếu dưới đây em rót trà cho."}
       ],
       "radio": {
         "wave:5": [
-          {"who": "vy", "text": "Bậc thứ ba có viên gạch lỏng."}
+          {"who": "vy", "text": "Em mò trúng viên gạch lỏng rồi!"}
         ],
         "wave:7": [
           {"who": "tq", "text": "Đợt sau mở cổng bắc. Xin lưu ý."}
         ],
         "stage:0": [
-          {"who": "quang", "text": "Cổng bắc mở rồi. Đúng như nó báo."}
+          {"who": "quang", "text": "Sếp Meo mở cổng bắc, đúng giờ ghê!"}
         ],
         "wave:12": [
-          {"who": "vy", "text": "Có cái hộp thiếc. Rỉ hết rồi."}
+          {"who": "vy", "text": "Có cái hộp. Kín quá, cạy hổng ra."}
         ],
         "wave:14": [
           {"who": "tq", "text": "Đợt sau mở cổng nam. Xin lưu ý."}
@@ -1103,19 +1110,19 @@
           {"who": "loi", "text": "Ba phía rồi, giữ cho chắc!"}
         ],
         "wave:18": [
-          {"who": "vy", "text": "Mở được rồi, là bản ghi âm!"}
+          {"who": "vy", "text": "Nó chịu mở rồi! Bản ghi âm sếp ơi!"}
         ],
         "aid:1": [
-          {"who": "dan1", "text": "Nam Kênh Cạn nghe! Ra liền!"}
+          {"who": "dan1", "text": "Nam Kênh Cạn nghe sếp! Ra liền!"}
         ],
         "aid:2": [
-          {"who": "dan2", "text": "Thiện Cao Nguyên nghe! Thuốc tới!"}
+          {"who": "dan2", "text": "Thiện Cao Nguyên nghe sếp!"}
         ],
         "aid:3": [
-          {"who": "dan3", "text": "Long Phố Cổ nghe! Né cho bắn!"}
+          {"who": "dan3", "text": "Long Phố Cổ nghe sếp! Né cho bắn!"}
         ],
         "aid:4": [
-          {"who": "may", "text": "Phía Bắc nghe! Thả băng xuống nhé!"}
+          {"who": "may", "text": "Phía Bắc nghe sếp! Thả băng nhé!"}
         ],
         "aid:0": [
           {"who": "an", "text": "Chưa ai tới kịp. Mình tự giữ."}
@@ -1123,10 +1130,11 @@
       },
       "bossStory": [
         {"who": "tq", "text": "Không còn máy nào để cử đi nữa. Tôi xin trực tiếp làm việc."},
-        {"who": "vy", "text": "Có bản ghi rồi! Nghe nè."},
+        {"who": "quang", "text": "Sếp Meo đích thân xuống à? Quý hoá quá, để em trải chiếu."},
+        {"who": "vy", "text": "Có bản ghi rồi sếp Rây! Nghe nè."},
         {"who": "banghi", "text": "Trên này bốn trăm ngàn người. Hết điện thì sáu tiếng nữa là hết khí."},
         {"who": "banghi", "text": "Dưới đó hết điện thì còn thở được. Cứ ghi là mặt đất không còn ai. Chín mươi ngày thôi."},
-        {"who": "an", "text": "Phát cho nó nghe. Mở hết cỡ."}
+        {"who": "an", "text": "Phát cho sếp Tổng nghe. Mở hết cỡ."}
       ],
       "phases": [
         [
@@ -1139,7 +1147,7 @@
           {"who": "han", "text": "Nấm tràn vào lõi rồi! Nó không điều khiển được thân mình nữa!"},
           {"who": "tq", "text": "Xin quý khách tránh xa. Xin quý khách tránh xa."},
           {"who": "an", "text": "Tàu 84 gọi các trạm. Ai nghe được thì lên tiếng."},
-          {"who": "may", "text": "Trạm sưởi có người. Mấy trạm khác cũng đang gọi, anh chờ máy nhé."}
+          {"who": "may", "text": "Trạm sưởi có người. Mấy trạm khác cũng đang gọi, sếp Rây chờ máy nhé."}
         ]
       ],
       "after": [
@@ -1150,24 +1158,26 @@
         {"who": "vy", "text": "Thì tắt. Tắt hai tiếng rồi sáng, xoay vòng. Tờ lịch của Diệu là vậy đó, xếp sẵn hết rồi."},
         {"who": "tq", "text": "Tờ lịch này cần người đóng cắt ở từng trạm. Mặt đất không có trực ban."},
         {"who": "an", "text": "Hỏi thử đi. Tàu 84 gọi các trạm, báo trực."},
-        {"who": "may", "text": "Trạm sưởi, có trực."},
-        {"who": "dan1", "text": "Kênh Cạn, có trực. Chuối bữa đó ngọt không mấy đứa?"},
+        {"who": "may", "text": "Trạm sưởi, có trực, thưa sếp Rây."},
+        {"who": "dan1", "text": "Kênh Cạn, có trực. Chuối bữa đó ngọt không sếp Rây?"},
         {"who": "dan3", "text": "Phố cổ, có trực. Đèn lồng cũng có trực luôn."},
-        {"who": "cactram", "text": "Ngọc, có trực. Hùng, có trực. Dương với Quí trực chung một ca."},
-        {"who": "haibua", "text": "Hải Bựa có trực. Nằm võng trực được không?"},
+        {"who": "cactram", "text": "Ngọc, có trực. Hùng, có trực. Quí, có trực, dắt theo một người."},
+        {"who": "thinh", "text": "Dạ, Dương đây. Nồi lẩu em rút điện rồi. Sếp Rây cho em trực chuộc lỗi nha."},
+        {"who": "an", "text": "Trực đi. Cấm cắm lẩu."},
+        {"who": "haibua", "text": "Hải Bựa có trực. Nằm võng trực được không sếp Rây?"},
         {"who": "cactram", "text": "Chị Tiến với chị Dung Sup có trực. Có luôn cơm khuya."},
-        {"who": "chap", "text": "Mười chín trạm. Đủ mười chín, thưa quý khách."},
+        {"who": "chap", "text": "Mười chín trạm. Đủ mười chín, thưa sếp Rây."},
         {"who": "tq", "text": "Trước khi bàn giao còn một việc. Tàu 79 mất ba người. Tôi đã tắt sóng dẫn đường của họ."},
         {"who": "han", "text": "Nhật, Khang, Trang. Ghi tên họ vào sổ. Ghi cho đúng."},
         {"who": "tq", "text": "Đã ghi. Còn trống một ca. Ca đêm, ba mươi sáu ngàn năm trăm tám mươi bốn đêm."},
         {"who": "an", "text": "Ghi tên tôi vào."},
-        {"who": "tq", "text": "Tôi xin bàn giao ca.", "sfx": "lamp"}
+        {"who": "tq", "text": "Rây, tôi xin bàn giao ca.", "sfx": "lamp"}
       ],
       "lose": [
         {"who": "tq", "text": "Khu vực đã ngừng cấp điện. Tôi xin lỗi."}
       ],
       "replay": [
-        {"who": "tq", "text": "Chào trực ban. Mời kiểm tra trạm."}
+        {"who": "tq", "text": "Chào Rây. Mời kiểm tra trạm."}
       ]
     }
   },
@@ -1189,7 +1199,7 @@
       ],
       "heroes": [],
       "title": "Phiếu xuất kho 02",
-      "note": "Có vật thể bay gần chỗ các anh. Gửi loại bắn xa."
+      "note": "Có vật thể bay gần chỗ sếp Rây. Gửi loại bắn xa."
     },
     "level4": {
       "towers": [
@@ -1272,7 +1282,7 @@
       {
         "art": "truyen3",
         "caption": "Ca sáng.",
-        "line": "RÂY: Bảy giờ. Tới lượt mình tắt, đúng không?\nTỔNG QUẢN: Đúng giờ. Cảm ơn trực ban."
+        "line": "SẾP RÂY: Bảy giờ rồi sếp Tổng. Tới lượt mình tắt, đúng không?\nTỔNG QUẢN: Đúng giờ. Cảm ơn Rây."
       }
     ],
     "true": [
@@ -1289,7 +1299,7 @@
       {
         "art": "ket3",
         "caption": "Tới lượt quỹ đạo.",
-        "line": "Các trạm tắt đèn, từng cái một, đúng lịch.\nBÁC BA: Dưới đó còn chỗ không? / RÂY: Còn. Đi từ từ thôi."
+        "line": "Các trạm tắt đèn, từng cái một, đúng lịch.\nBÁC BA: Rây ơi, dưới đó còn chỗ không? / SẾP RÂY: Dạ còn. Mời bác Ba xuống."
       },
       {
         "art": "ket2",
@@ -1300,10 +1310,10 @@
   },
   "epilogue": [
     {"who": "an", "text": "Điểm danh. Tàu 1. Tàu 2. Tàu 3."},
-    {"who": "vy", "text": "Anh tính đọc hết tám mươi bốn chiếc thiệt hả?"},
+    {"who": "vy", "text": "Sếp tính đọc hết tám mươi bốn chiếc thiệt hả? Để em pha trà, mình thức tới sáng."},
     {"who": "an", "text": "Đọc cho đủ."},
     {"who": "an", "text": "Tàu 16. Tàu 17."},
     {"who": "tau17", "text": "Hải Tặc, tàu 17 nghe. Đang ở Trường Sa. Tụi tôi tưởng không ai gọi nữa."},
-    {"who": "vy", "text": "Anh Rây. Đọc tiếp đi."}
+    {"who": "vy", "text": "Sếp Rây. Đọc tiếp đi."}
   ]
 }

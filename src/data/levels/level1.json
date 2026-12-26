@@ -16,7 +16,7 @@
   "gold": 250,
   "lives": 20,
   "waveBonus": 15,
-  "legend": 1.67,
+  "legend": 1.87,
   "dropFromWave": 4,
   "pace": { "hero": 0.6, "enemy": 0.72 },
   "juice": true,

@@ -25,12 +25,13 @@ const STALE = 14;
 
 export class Radio {
   readonly root = new Container();
-  private queue: { line: Line; at: number }[] = [];
+  private queue: { line: Line; at: number; keep: boolean }[] = [];
   private left = 0; private t = 0; private clock = 0;
 
   constructor() { this.root.visible = false; }
 
-  say(lines: Line[]) { for (const line of lines) this.queue.push({ line, at: this.clock }); }
+  /** keep: lời cốt truyện, chờ lâu cũng không bỏ. */
+  say(lines: Line[], keep = false) { for (const line of lines) this.queue.push({ line, at: this.clock, keep }); }
   clear() { this.queue.length = 0; this.left = 0; this.root.visible = false; }
 
   /** hold: đang có chữ lớn giữa màn hình thì chờ cho nó tắt. */
@@ -44,17 +45,17 @@ export class Radio {
     }
     if (hold) return;
     let q = this.queue.shift();
-    while (q && this.clock - q.at > STALE) q = this.queue.shift();
+    while (q && !q.keep && this.clock - q.at > STALE) q = this.queue.shift();
     if (q) this.show(q.line);
   }
 
   private show(line: Line) {
     this.root.removeChildren().forEach(c => c.destroy({ children: true }));
-    const name = plain(speakerName(line.who), 12, speakerColor(line.who), { fontWeight: '700' }), text = plain(line.text, 14, C.armor), face = speakerFace(line.who, 24);
+    const name = plain(speakerName(line.who), 12, speakerColor(line.who), { fontWeight: '700' }), text = plain(line.text, 13, C.armor, { wordWrap: true, wordWrapWidth: 340 }), face = speakerFace(line.who, 24);
     name.anchor.set(0, 0.5); text.anchor.set(0, 0.5);
-    const w = 40 + name.width + 8 + text.width + 14, x = -w / 2;
+    const w = 40 + name.width + 8 + text.width + 14, h = Math.max(28, text.height + 8), x = -w / 2;
     face.position.set(x + 19, 0); name.position.set(x + 38, 0); text.position.set(x + 38 + name.width + 8, 0);
-    this.root.addChild(new Graphics().poly(cut(w, 30, 7)).fill({ color: 0x1c1b1e, alpha: 0.88 }).stroke({ width: 1.5, color: C.line }), face, name, text);
+    this.root.addChild(new Graphics().poly(cut(w, h, 7)).fill({ color: 0x1c1b1e, alpha: 0.88 }).stroke({ width: 1.5, color: C.line }), face, name, text);
     this.root.visible = true; this.root.alpha = 0; this.t = 0;
     this.left = Math.max(1.8, line.text.length / 16) + 0.3;
     audio.play('tap', 0.4);

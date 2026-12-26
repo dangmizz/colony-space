@@ -42,8 +42,8 @@ await Promise.all([
       await quiet(); await until(`!${S}.intro`);
       if (n === 1) {
         await ev(`(()=>{const s=${S},w=s.world;w.lives=999;w.wave.started=19;s.cmd({c:'callWave'})})()`); let got = [];
-        for (let i = 0; i < 160 && !got.some(g => g.includes('Nấm tràn')); i++) { const k = await kind(); if (k) { got.push(k); if (k.includes('Bản ghi này')) { await sleep(500); await shot('6_ban_ghi'); } await skip(); } await ev(`(()=>{const s=${S},w=s.world;w.lives=999;for(let i=0;i<10;i++)if(!s.overlay.active)s.update(33);const b=w.enemies.find(e=>e.type==='tongquan');if(b){b.shield=0;const p=b.boss.phase??0;if(${got.some(g => g.includes('Không còn máy')) || 'false'})b.hp=Math.min(b.hp,b.maxHp*(p?0.2:0.6))}})()`); await sleep(40); }
-        for (const [a, t] of [['Boss xuất hiện', 'Không còn máy'], ['Giai đoạn KHIÊN', 'Bản ghi này'], ['Giai đoạn DỊ THỂ', 'Nấm tràn']]) check(`${a} có thoại`, got.some(g => g.includes(t)));
+        for (let i = 0; i < 420 && !got.some(g => g.includes('Nấm tràn')); i++) { const k = await kind() || await ev(`${S}.radio.root.visible?${S}.radio.root.children.at(-1).text:''`); if (k && k !== got.at(-1)) { got.push(k); if (k.includes('Bản ghi này')) { await ev(`${S}.radio.root.alpha=1`); await shot('6_ban_ghi'); } if (await kind()) await skip(); } await ev(`(()=>{const s=${S},w=s.world;w.lives=999;for(let i=0;i<10;i++)if(!s.overlay.active)s.update(33);const b=w.enemies.find(e=>e.type==='tongquan');if(b){b.shield=0;const p=b.boss.phase??0;if(${got.some(g => g.includes('Không còn máy')) || 'false'})b.hp=Math.min(b.hp,b.maxHp*(p?0.2:0.6))}})()`); await sleep(40); }
+        for (const [a, t] of [['Boss xuất hiện', 'Không còn máy'], ['Giai đoạn KHIÊN', 'Bản ghi này'], ['Giai đoạn DỊ THỂ', 'Nấm tràn']]) check(`${a} có lời bộ đàm`, got.some(g => g.includes(t)));
       }
       await win(); await ev(`${S}.resultTap(0)`); for (let i = 0; i < 40 && !await ev(`!!(${comic})`); i++) { await quiet(); await sleep(150); }
       check(`Kết ${name} 4 khung`, await flip(c, 'ket_' + name) === 4); await until(`${S}.markL`); await sleep(400);

@@ -148,16 +148,18 @@ export function drawPrep(h: SheetHost, first: string, saved: World | null, start
       const b = fit(plain(`máu ${Math.round(d.hp * 100)}%${(prog?.diff ?? -1) >= i ? ' · đã thắng' : ''}`, 10.5, on ? 0x3a2408 : C.muted), 122); b.y = 10; c.addChild(b);
     });
   }
-  const kit = kitFor(m, levelId), ch = chapterOf(m);
+  const kit = kitFor(m, levelId), ch = chapterOf(m), slots = DATA.rules.towerSlots, picked = m.kit.filter(id => lv.towers.includes(id)).slice(0, slots), none = !!kit && !picked.length;
+  // chưa tích tháp nào thì chưa vào được, mở lại ngăn tháp cho thấy
+  const enter = () => { if (none) { gear = 'thap'; kitNote = 'Chạm để chọn ít nhất một tháp'; audio.play('tap', 0.5); h.redraw(); } else play(false); };
   const byes = () => {
   const by = -T - 26, go = !mode && prog?.wins ? 'Chơi lại' : 'Vào trận';
   if (resumeWave !== null) {
     button(h, 'Đóng', -190, by, 110, 38, C.panelHi, 14, () => h.close());
     button(h, `Tiếp tục · đợt ${resumeWave}`, -20, by, 190, 38, C.panelHi, 15, () => play(true));
-    button(h, go, 170, by, 150, 38, C.accent, 16, () => play(false));
+    button(h, go, 170, by, 150, 38, C.accent, 16, () => enter(), !none);
   } else {
     button(h, 'Đóng', -90, by, 130, 38, C.panelHi, 14, () => h.close());
-    button(h, go, 80, by, 170, 38, C.accent, 17, () => play(false));
+    button(h, go, 80, by, 170, 38, C.accent, 17, () => enter(), !none);
   }
   };
   // thử thách và Vô Tận không mang vật phẩm
@@ -167,18 +169,24 @@ export function drawPrep(h: SheetHost, first: string, saved: World | null, start
     lv.towers.forEach((id, i) => { const c = tile(h, L + 50 + i * 72, T + 207, 67, 80, C.line, 0x262528), nm = fit(plain(DATA.towers[id].name, 9.5, C.armor, { fontWeight: '700' }), 61); nm.y = 27; c.addChild(nm); if (pics) { const a = Art.towerIcon(id, 50); a.y = -10; c.addChild(a); } });
     byes(); return;
   }
-  if (kit && !mode) (['thap', 'vat'] as const).forEach((q, i) => button(h, q === 'thap' ? `Tháp ${kit.length}/${kit.length}` : 'Vật phẩm', L + 74 + i * 112, T + 149, 104, 26, gear === q ? C.accent : C.panelHi, 12, () => { gear = q; audio.play('tap'); h.redraw(); }));
+  if (kit && !mode) (['thap', 'vat'] as const).forEach((q, i) => button(h, q === 'thap' ? `Tháp ${picked.length}/${slots}` : 'Vật phẩm', L + 74 + i * 112, T + 149, 104, 26, gear === q ? C.accent : C.panelHi, 12, () => { gear = q; audio.play('tap'); h.redraw(); }));
   if (kit && (mode || gear === 'thap')) {
-    // mang năm tháp: chạm tháp ngoài bộ thì nó thế chỗ tháp chọn lâu nhất
-    left(h, 'Chọn 5 tháp mang vào trận', L + (mode ? 22 : 250), T + 149, 12, C.muted);
-    const cur = m.kit.filter(id => kit.includes(id)), order = [...kit.filter(id => !cur.includes(id)), ...cur];
+    // chạm để tích, chạm lại để bỏ; bộ vừa mang trận trước còn nguyên tích
+    const room = slots - picked.length, note = kitNote || (room ? `Chạm để chọn, còn ${room} chỗ` : `Đủ ${slots} tháp, chạm lại để bỏ`), x0 = L + (mode ? 22 : 250);
+    left(h, note, x0, T + 149, 12, kitNote ? C.gold : C.muted); kitNote = '';
+    const keep = (ids: string[]) => { m.kit = [...ids, ...m.kit.filter(id => !lv.towers.includes(id))].slice(0, slots); saveMeta(m); };
+    button(h, 'Bỏ hết', -L - 58, T + 149, 84, 26, C.panelHi, 12, () => { keep([]); audio.play('tap'); h.redraw(); }, picked.length > 0);
     lv.towers.forEach((id, i) => {
-      const on = kit.includes(id), c = tile(h, L + 50 + i * 72, T + 207, 67, 80, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { kitPicked = id; if (!on) { m.kit = [...order.slice(1), id]; saveMeta(m); } audio.play('tap'); h.redraw(); });
-      if (pics) { const a = Art.towerIcon(id, 50); a.y = -10; a.alpha = on ? 1 : 0.5; c.addChild(a); }
-      const nm = fit(plain(DATA.towers[id].name, 9.5, on ? C.gold : C.muted, { fontWeight: '700' }), 61); nm.y = 27; c.addChild(nm);
+      const on = picked.includes(id), c = tile(h, L + 50 + i * 72, T + 207, 67, 80, on ? 0x6fd36a : 0x3a3733, on ? 0x2c3a26 : 0x1f1e21, () => {
+        if (on) keep(picked.filter(q => q !== id)); else if (room) { kitPicked = id; keep([...picked, id]); } else { kitPicked = id; kitNote = `Đã đủ ${slots}, bỏ bớt một tháp đã`; }
+        audio.play('tap'); h.redraw();
+      });
+      if (pics) { const a = Art.towerIcon(id, 50); a.y = -10; a.alpha = on ? 1 : 0.35; c.addChild(a); }
+      const nm = fit(plain(DATA.towers[id].name, 9.5, on ? C.armor : C.muted, { fontWeight: '700' }), 61); nm.y = 27; c.addChild(nm);
+      if (on) c.addChild(new Graphics().circle(24, -30, 9).fill(0x3fae49).stroke({ width: 1.5, color: 0x16301a }).moveTo(19.5, -30).lineTo(23, -26.5).lineTo(28.8, -33.5).stroke({ width: 2.4, color: 0xffffff, cap: 'round', join: 'round' }));
       if (kitPicked === id) c.addChild(new Graphics().rect(-24, 37, 48, 2.5).fill(C.accent));
     });
-    const t = DATA.towers[lv.towers.includes(kitPicked) ? kitPicked : kit[0]]; left(h, `${t.name}: ${t.blurb}`, L + 22, T + 256, 12, C.armor, 556);
+    const t = DATA.towers[lv.towers.includes(kitPicked) ? kitPicked : picked[0] ?? lv.towers[0]]; left(h, `${t.name}: ${t.blurb}`, L + 22, T + 256, 12, C.armor, 556);
     byes(); return;
   }
   left(h, kit ? `Mang tối đa ${DATA.rules.itemSlots}` : `Vật phẩm: mang tối đa ${DATA.rules.itemSlots}, dùng rồi mới mất`, kit ? L + 250 : L + 22, T + 150, 13, kit ? C.muted : C.gold, 0, !kit);
@@ -211,7 +219,7 @@ function roads(lv: (typeof DATA.levels)[string]) {
   const a = n(p => p[0]), b = n(p => p[p.length - 1]);
   return `${so[a]} lối vào${b > 1 ? `, ${so[b]} lối ra` : ''}`;
 }
-let gear: 'thap' | 'vat' = 'thap', kitPicked = 'laserbeam';
+let gear: 'thap' | 'vat' = 'thap', kitPicked = 'laserbeam', kitNote = '';
 let itemPicked = 'bomlanh';
 
 // ---------------- sổ tay ----------------
