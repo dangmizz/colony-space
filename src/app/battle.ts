@@ -868,17 +868,19 @@ export class Battle implements Scene {
       case 'beam': {
         const t = this.world.towers.find(t => t.id === e.tower), v = t && this.towerViews.get(t.id);
         if (!t || !v) break;
-        const spec = Art.towerSpec(t.type), base = this.slotViewPos(t.slot), my = this.midY(e.targets[0]);
-        // chặng nào cũng vẽ ở tầm ngực địch; chặng cuối cấp 1 dừng ngay trên mục tiêu
-        const pts = e.pts.map((p, i) => ({ x: p.x, y: i ? p.y + my : p.y }));
-        const foe = this.enemyViews.get(e.targets[0]), at = foe ? { x: foe.lx, y: foe.ly + my } : pts[1];
-        v.art.aim = Math.atan2((at.y - (base.y + spec.aimY)) / spec.aimSquash, at.x - base.x);
-        const m = v.art.fire(); pts[0] = { x: base.x + m.x * TOWER_Z, y: base.y + m.y * TOWER_Z };
-        for (let i = 1; i < pts.length; i++) {
-          this.beams.push({ x1: pts[i - 1].x, y1: pts[i - 1].y, x2: pts[i].x, y2: pts[i].y, life: 0.2 - i * 0.02, w: 1.5 / i ** 0.6 });
-          if (i < pts.length - 1 || pts.length > 2) glowAt(this.bits, pts[i].x, pts[i].y, 26, 0.25, C.laser, 0.9);
-        }
-        for (const id of e.targets) { const f = this.enemyViews.get(id); if (f) beamHit(this.bits, f.lx, f.ly + this.midY(id)); this.hitEnemy(id, 0, true); }
+        const spec = Art.towerSpec(t.type), base = this.slotViewPos(t.slot);
+        // đích ở tầm ngực địch; con vừa gục thì suy từ đầu tia
+        const seen = e.rays.map(r => { const f = this.enemyViews.get(r.target); return f ? { x: f.lx, y: f.ly + this.midY(r.target) } : { x: base.x + (r.x - base.x) / r.reach, y: base.y + (r.y - base.y) / r.reach }; });
+        v.art.aim = Math.atan2((seen[0].y - (base.y + spec.aimY)) / spec.aimSquash, seen[0].x - base.x);
+        const m = v.art.fire(), x1 = base.x + m.x * TOWER_Z, y1 = base.y + m.y * TOWER_Z;
+        e.rays.forEach((r, i) => {
+          // các tia dồn vào một con thì tách nhau vài điểm ảnh cho đếm được
+          const same = e.rays.slice(0, i).filter(o => o.target === r.target).length, off = same ? (same % 2 ? 1 : -1) * Math.ceil(same / 2) * 5 : 0;
+          const p = seen[i], d = Math.hypot(p.x - x1, p.y - y1) || 1, k = Math.max(1, Math.min(r.reach, Math.hypot(r.x - base.x, r.y - base.y) / d)), ox = -(p.y - y1) / d * off, oy = (p.x - x1) / d * off;
+          this.beams.push({ x1: x1 + ox, y1: y1 + oy, x2: x1 + (p.x - x1) * k + ox, y2: y1 + (p.y - y1) * k + oy, life: 0.32, w: e.rays.length > 1 ? 1.1 : 1.5 });
+          beamHit(this.bits, p.x + ox, p.y + oy); this.hitEnemy(r.target, 0, true);
+          for (const id of r.through) { const f = this.enemyViews.get(id); if (f) glowAt(this.bits, f.lx, f.ly + this.midY(id), 18, 0.2, C.laser, 0.8); this.hitEnemy(id, 0, true); }
+        });
         audio.play('beam');
         break;
       }

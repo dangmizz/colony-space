@@ -58,6 +58,9 @@ export interface Projectile {
 export interface Zone { id: number; kind: 'wall' | 'fire' | 'rain' | 'strike' | 'storm' | 'dog' | 'mini' | 'over'; x: number; y: number; r: number; dps: number; from: number; until: number; path: number; a: number; b: number; hit: number[] }
 export interface Spawn { at: number; type: string; path: number }
 
+/** Một tia Laser Gun: `reach` là chiều dài tia so với khoảng cách tới con bị nhắm; `through` là các con bị xuyên qua. */
+export interface BeamRay { target: number; reach: number; x: number; y: number; through: number[] }
+
 export type GameEvent =
   | { k: 'shot'; tower: number; x: number; y: number; tx: number; ty: number; target: number }
   | { k: 'bomb'; tower: number; drone: number; tx: number; ty: number; flight: number; last: boolean }
@@ -65,7 +68,7 @@ export type GameEvent =
   | { k: 'heroShot'; hero: number; x: number; y: number; tx: number; ty: number; target: number }
   | { k: 'heroHit'; hero: number; target: number }
   | { k: 'explode'; x: number; y: number; r: number }
-  | { k: 'beam'; tower: number; pts: { x: number; y: number }[]; targets: number[] }
+  | { k: 'beam'; tower: number; rays: BeamRay[] }
   | { k: 'turbine' }
   | { k: 'cone'; tower: number; tx: number; ty: number; target: number }
   | { k: 'aura'; tower: number }
@@ -1249,7 +1252,10 @@ function updateTowers(w: World, ctx: Ctx, dt: number) {
     t.last = tgt.id;
     t.aim = Math.atan2(tgt.y - s.y, tgt.x - s.x);
     const dmg = st.damage * (st.focus ? 1 + st.focus * t.heat : 1);
-    if (st.shot === 'beam') fireBeam(w, ctx, st, t, s, tgt, dmg);
+    if (st.shot === 'beam') {
+      const foes = w.enemies.filter(e => e !== tgt && e.hp > 0 && inTowerRange(ctx, e, s.x, s.y, st.range, st.air) && !hidden(w, ctx, e)).sort((a, b) => b.hp + b.shield - a.hp - a.shield || a.id - b.id);
+      fireBeams(w, ctx, st, t, s, [tgt, ...foes], dmg);
+    }
     else if (st.shot === 'ray') { w.events.push({ k: 'ray', tower: t.id, target: tgt.id, heat: t.heat }); hurtEnemy(w, ctx, tgt, dmg * (1 + st.ramp * t.heat), st.group, false, false); }
     else if (st.shot === 'wave') fireWave(w, ctx, st, t, s, dmg);
     else if (st.shot === 'chain') fireChain(w, ctx, st, t, s, tgt, dmg);
@@ -1479,47 +1485,22 @@ function updateZones(w: World, ctx: Ctx, dt: number) {
 /** Chỗ tia vệ tinh đang rọi. */
 export function strikeAt(w: World, ctx: Ctx, z: Zone) { const u = Math.min(1, Math.max(0, w.time - z.from) / (z.until - z.from)); return ctx.paths[z.path].at(z.a + (z.b - z.a) * u); }
 
-/** Laser Gun: tia qua mục tiêu rồi đi tới mép bản đồ, dội lại và tự lệch tối đa 15° về con địch dễ trúng nhất. */
-function fireBeam(w: World, ctx: Ctx, st: TowerStats, t: Tower, s: { x: number; y: number }, tgt: Enemy, dmg: number) {
-  const W = ctx.level.world, n = st.bounces;
-  const pts = [{ x: s.x, y: s.y }], targets = [tgt.id];
-  let x = s.x, y = s.y, a = Math.atan2(tgt.y - y, tgt.x - x);
-  const hits: [Enemy, number][] = [[tgt, 1]];
-  if (st.pierceLine) {
-    // Xuyên Hàng: tia đi hết tầm, trúng mọi địch dọc đường
-    const dx = Math.cos(a), dy = Math.sin(a), len = st.range * 1.15;
-    pts.push({ x: x + dx * len, y: y + dy * len });
-    for (const e of w.enemies) { const u = (e.x - x) * dx + (e.y - y) * dy; if (e !== tgt && e.hp > 0 && u > 0 && u < len && Math.abs((e.x - x) * dy - (e.y - y) * dx) <= 14) { hits.push([e, st.pierceLine]); targets.push(e.id); } }
-  } else if (!n) pts.push({ x: tgt.x, y: tgt.y });
-  else for (let leg = 0; leg <= n; leg++) {
-    const dx = Math.cos(a), dy = Math.sin(a);
-    const lx = dx > 1e-6 ? (W.width - x) / dx : dx < -1e-6 ? -x / dx : Infinity, ly = dy > 1e-6 ? (W.height - y) / dy : dy < -1e-6 ? -y / dy : Infinity;
-    const len = Math.max(0, Math.min(lx, ly));
-    if (leg > 0) {
-      let hit: Enemy | undefined, near = Infinity;
-      for (const e of w.enemies) {
-        if (e.hp <= 0) continue;
-        const along = (e.x - x) * dx + (e.y - y) * dy;
-        if (along > 0 && along < Math.min(len, near) && Math.abs((e.x - x) * dy - (e.y - y) * dx) <= 14) { near = along; hit = e; }
-      }
-      if (hit) { hits.push([hit, st.factors[leg]]); targets.push(hit.id); }
+/** Laser Gun: mỗi tia một con, nhiều máu trước; thiếu địch thì tia thừa dồn vào con đầu. Tia đi hết tầm, con khác trên đường chịu `pierceLine` phần. */
+function fireBeams(w: World, ctx: Ctx, st: TowerStats, t: Tower, s: { x: number; y: number }, foes: Enemy[], dmg: number) {
+  const rays: BeamRay[] = [], hits: [Enemy, number][] = [], sq = ctx.rules.groundSquash;
+  for (let i = 0; i < st.beams; i++) {
+    const tgt = foes[i] ?? foes[0], d = Math.hypot(tgt.x - s.x, tgt.y - s.y) || 1, dx = (tgt.x - s.x) / d, dy = (tgt.y - s.y) / d;
+    const len = st.pierceLine ? Math.max(d + 12, st.range * 1.1 / Math.hypot(dx, dy / sq)) : d, ray: BeamRay = { target: tgt.id, reach: len / d, x: s.x + dx * len, y: s.y + dy * len, through: [] };
+    hits.push([tgt, 1]); rays.push(ray);
+    if (st.pierceLine) for (const e of w.enemies) {
+      const u = (e.x - s.x) * dx + (e.y - s.y) * dy;
+      if (e !== tgt && e.hp > 0 && u > 0 && u < len && Math.abs((e.x - s.x) * dy - (e.y - s.y) * dx) <= 14 && !hidden(w, ctx, e)) { hits.push([e, st.pierceLine]); ray.through.push(e.id); }
     }
-    x += dx * len; y += dy * len; pts.push({ x, y });
-    if (leg === n) break;
-    a = lx < ly ? Math.PI - a : -a;
-    // lệch về con địch gần hướng tia nhất
-    let off = 0, best = Math.PI / 12;
-    for (const e of w.enemies) {
-      if (e.hp <= 0) continue;
-      let d = Math.atan2(e.y - y, e.x - x) - a;
-      d = Math.atan2(Math.sin(d), Math.cos(d));
-      if (Math.abs(d) < best) { best = Math.abs(d); off = d; }
-    }
-    a += off;
   }
-  w.events.push({ k: 'beam', tower: t.id, pts, targets });
+  w.events.push({ k: 'beam', tower: t.id, rays });
   for (const [e, k] of hits) {
-    hurtEnemy(w, ctx, e, dmg * k, st.group, true, false);
+    // con bị xuyên qua (k < 1) không Nứt Giáp, nên không tan băng
+    hurtEnemy(w, ctx, e, dmg * k, st.group, true, false, 0, k < 1);
     if (st.burnDps && e.hp > 0) burn(w, e, st.burnDps, 3);
     if (st.execute && e.hp > 0 && !e.boss && e.hp <= e.maxHp * st.execute) hurtEnemy(w, ctx, e, 1e6, st.group, true, false);
   }
@@ -1587,7 +1568,7 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
   }
   const def = ctx.enemies[e.type], D0 = defenceOf(ctx, e);
   // Nứt Giáp: địch đang lạnh trúng laser thì giáp còn một nửa 4 giây, nhưng tan băng.
-  if (group === 'laser' && D0.armor > 0 && ctx.level.reactions?.includes('crack') && w.time < e.slowUntil && w.time - e.reactAt >= rest) {
+  if (group === 'laser' && !plain && D0.armor > 0 && ctx.level.reactions?.includes('crack') && w.time < e.slowUntil && w.time - e.reactAt >= rest) {
     react = true;
     e.reactAt = w.time; e.slowUntil = w.time;
     e.crackUntil = w.time + R.crack.seconds * (1 + ctx.mods.reactionPower);

@@ -158,7 +158,7 @@ export function crackArmor(b: Bits, x: number, y: number) {
   glowAt(b, x, y, 34, 0.25, 0x2bf5a6, 0.9);
   sparks(b, x, y, 12, 170, 0xa8ffe4);
 }
-/** Tia laser chạm đích hoặc dội ở mép bản đồ. */
+/** Tia laser chạm đích. */
 export function beamHit(b: Bits, x: number, y: number, k = 1) {
   b.put('fx3', 'cham', x, y, true, { life: 0.22, from: 0.3 * k, to: 0.5 * k, rot: R(0, 6) });
   glowAt(b, x, y, 20 * k, 0.18, 0x2bf5a6, 0.85); sparks(b, x, y, 5, 120, 0xa8ffe4);
