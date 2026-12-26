@@ -126,7 +126,7 @@ export class SpriteCuaXac extends SpriteBeast {
   protected animate(s: Side, dt: number) {
     super.animate(s, dt);
     const on = this.open > 0; s.body.visible = !on; this.k.visible = this.vo.visible = on;
-    if (on) { this.vo.position.set(-34, -6); this.k.position.set(16, Math.sin(this.t * 13) * 0.8); this.k.tint = this.hitT > 0 ? 0xffd0a0 : 0xffffff; if (Math.random() < dt * 6) smoke(this.bits, 16 * this.flipX, -44, { size: 8, spread: 8, up: 22 }); }
+    if (on) { this.vo.position.set(-50, -8); this.k.position.set(32, Math.sin(this.t * 13) * 0.8); this.k.tint = this.hitT > 0 ? 0xffd0a0 : 0xffffff; if (Math.random() < dt * 6) smoke(this.bits, 32 * this.flipX, -44, { size: 8, spread: 8, up: 22 }); }
   }
 }
 

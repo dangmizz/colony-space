@@ -7,7 +7,7 @@ import { cut } from '../art/icons';
 import { Art } from '../art/registry';
 import { audio } from '../audio/audio';
 import { DATA } from '../core/data';
-import { loadBattle, loadMeta, Meta, saveMeta, starsTotal } from '../save/save';
+import { loadBattle, loadMeta, Meta, saveMeta, starsTotal, trueEnding } from '../save/save';
 import type { BattleResult } from './battle';
 import { Btn, C, HEAD, panel, txt, hitRect } from './draw';
 import { drawCodex, drawPrep, prepMode, drawUpgrades, freeStars, SHEET, SheetHost } from './sheets';
@@ -101,6 +101,17 @@ export class WorldMap extends UiScene {
     }
     this.drawLand();
     if (got.length) this.overlay.card({ kicker: 'THÀNH TỰU', title: got.length > 1 ? `${got.length} thành tựu mới` : got[0].name, text: `${got.slice(0, 4).map(a => a.name).join(', ')}${got.length > 4 ? '…' : ''}\n+${got.reduce((a, q) => a + q.cores, 0)} Lõi Năng Lượng. Xem ở Sổ tay.`, buttons: [{ label: 'Nhận', onTap: () => { this.overlay.close(); this.layout(); } }], tapAnywhere: true });
+    if (result?.won && !result.mode && DATA.levels[result.levelId].finale) this.after = () => this.epilogue();
+  }
+  /** Việc làm khi lớp phủ đã đóng hết (sau thẻ thành tựu). */
+  private after?: () => void;
+  /** Lần đầu về bản đồ sau cái kết: An điểm danh các tàu. Chưa đủ sao thì nhắc còn một cái kết nữa. */
+  private epilogue() {
+    const m = this.meta, first = !m.seen.includes('st.epilogue');
+    const hint = () => { audio.music('menu'); if (first && !trueEnding(m)) this.overlay.card({ title: 'Còn một cái kết', text: story.map.endingHint, buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true }); };
+    if (!first) return;
+    m.seen.push('st.epilogue'); saveMeta(m); audio.music('off');
+    this.overlay.dialogue(story.epilogue, hint);
   }
 
   private full(r: number) { return levelsOf(r).reduce((a, id) => a + reclaimGain(id, 3), 0) || 1; }
@@ -416,6 +427,7 @@ export class WorldMap extends UiScene {
   update(dtMs: number) {
     const dt = Math.min(0.1, dtMs / 1000);
     this.time += dt;
+    if (this.after && !this.overlay.active) { const f = this.after; this.after = undefined; f(); }
     if (this.panT >= 0) {
       this.panT += dt;
       const k = Math.min(1, this.panT / this.panDur), to = this.view(this.region);

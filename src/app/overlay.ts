@@ -2,12 +2,11 @@
 // Khi lớp phủ đang mở, mọi chạm đi vào đây trước.
 
 import { Container, Graphics, Text } from 'pixi.js';
-import { Art } from '../art/registry';
 import { audio } from '../audio/audio';
 import { cut } from '../art/icons';
-import { Btn, C, hitRect, inRect, makeButton, panel, plain, txt } from './draw';
+import { Btn, C, fit, hitRect, inRect, makeButton, panel, plain, txt } from './draw';
 import type { Screen } from './screen';
-import heroes from '../data/heroes.json';
+import { speakerColor, speakerFace, speakerName } from './radio';
 
 export interface CardButton { label: string; color?: number; onTap: () => void }
 export interface CardSpec {
@@ -23,7 +22,7 @@ export interface CardSpec {
   tapAnywhere?: boolean;
   dim?: number;
 }
-export interface Line { who: string; text: string }
+export interface Line { who: string; text: string; /** Tiếng kèm theo câu này, thay cho tiếng bộ đàm. */ sfx?: string }
 
 type Spec = { k: 'card'; card: CardSpec } | { k: 'dialogue'; lines: Line[]; i: number; onDone: () => void };
 
@@ -37,6 +36,8 @@ export class Overlay {
   private fullText = '';
   private appear = 0;
   private box: Container | null = null;
+  /** Cỡ của khung đang mở: thẻ cao quá màn hình thì nhỏ hơn cỡ chung. */
+  private boxK = 1;
 
   constructor(private screen: Screen) {}
 
@@ -67,7 +68,8 @@ export class Overlay {
       const body = plain(cd.text, 14, C.armor, { wordWrap: true, wordWrapWidth: w - 40, align: 'center', lineHeight: 19 });
       const h = 74 + artH + rows * STEP + body.height + (cd.kicker ? 16 : 0);
       const box = new Container();
-      box.scale.set(k);
+      this.boxK = Math.min(k, (s.LH - 8) / (h + 8));
+      box.scale.set(this.boxK);
       box.position.set(s.LW / 2, s.LH / 2);
       box.addChild(panel(w, h));
       let y = -h / 2 + 18;
@@ -92,11 +94,12 @@ export class Overlay {
       body.position.set(0, y);
       box.addChild(body);
       y = h / 2 - rows * STEP - 7;
+      const fitK = this.boxK;
       cd.buttons.forEach((b, i) => {
         const wide = two && i === nb - 1 && nb % cols === 1, bw = wide ? w - 40 : two ? (w - 30 - cols * 10) / cols : Math.min(210, w - 40), mb = makeButton(b.label, bw, BH, b.color ?? C.accent, 15);
         mb.view.position.set(two && !wide ? (i % cols - (cols - 1) / 2) * (bw + 10) : 0, y + STEP / 2 + Math.floor(i / cols) * STEP);
         box.addChild(mb.view);
-        this.btns.push({ view: mb.view, hit: () => hitRect(s, mb.view, bw, 46), onTap: b.onTap });
+        this.btns.push({ view: mb.view, hit: () => hitRect(s, mb.view, bw, 46, fitK), onTap: b.onTap });
       });
       this.root.addChild(box);
       this.box = box;
@@ -106,17 +109,16 @@ export class Overlay {
       const dim = new Graphics().rect(0, 0, s.LW, s.LH).fill({ color: C.dim, alpha: 0.3 });
       this.root.addChild(dim);
       const box = new Container();
-      box.scale.set(k);
+      this.boxK = k; box.scale.set(k);
       const w = Math.min(560, (s.LW - s.safe.l - s.safe.r) / k - 20);
       box.position.set(s.LW / 2, s.LH - s.safe.b - 70 * k);
       box.addChild(panel(w, 104));
       const left = line.who === 'an';
       const px = left ? -w / 2 + 52 : w / 2 - 52;
-      const por = Art.portrait('hero.' + line.who, 74, line.who === 'vy' ? C.laser : line.who === 'tq' ? C.red : C.accent);
+      const por = speakerFace(line.who, 74);
       por.position.set(px, -4);
       box.addChild(por);
-      const name = (heroes as any)[line.who]?.name ?? (line.who === 'tq' ? 'Tổng Quản' : line.who);
-      const nt = txt(name.toUpperCase(), 13, line.who === 'vy' ? C.laser : C.gold);
+      const nt = fit(txt(speakerName(line.who).toUpperCase(), 13, speakerColor(line.who)), 98);
       nt.position.set(px, 41);
       box.addChild(nt);
       const tx = left ? -w / 2 + 100 : -w / 2 + 22;
@@ -136,7 +138,7 @@ export class Overlay {
       this.btns.push({ view: skip.view, hit: () => hitRect(s, skip.view, 100, 56), onTap: () => { const d = spec.onDone; this.close(); d(); } });
       this.box = box;
       // tiếng bộ đàm
-      audio.play('tap', 0.6);
+      if (line.sfx) audio.play(line.sfx as Parameters<typeof audio.play>[0]); else audio.play('tap', 0.6);
     }
   }
 
@@ -146,7 +148,7 @@ export class Overlay {
       this.appear = Math.min(1, this.appear + dt * 6);
       const e = 1 - Math.pow(1 - this.appear, 3);
       this.box.alpha = e;
-      this.box.scale.set(this.screen.ui * (0.92 + 0.08 * e));
+      this.box.scale.set(this.boxK * (0.92 + 0.08 * e));
     }
     if (this.typeText) {
       this.typeT += dt;

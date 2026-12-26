@@ -10,7 +10,7 @@ import type { Mode } from './core/modes';
 import { battleFiles, MAP_FILES } from './app/needs';
 import { updates } from './app/updates';
 import { Title } from './app/title';
-import { Comic, Page } from './app/comic';
+import { Comic, comicFiles, Page } from './app/comic';
 import story from './data/story.json';
 import { WorldMap } from './app/worldmap';
 import { Battle, BattleResult } from './app/battle';
@@ -63,9 +63,17 @@ async function boot() {
     screen.setScene(make()); Art.keep(files);
   };
   const toTitle = () => change(['momay.webp'], () => new Title(screen, { start: onStart, resume: () => resumeBattle() }));
-  /** Thắng trận cuối: chiếu cảnh kết rồi mới về bản đồ. */
-  const ending = (r: BattleResult) => { const pages: Page[] = story.ending[trueEnding(loadMeta()) ? 'true' : 'open']; return change(pages.map(p => `${p.art}.webp`), () => new Comic(screen, () => { change(MAP_FILES, () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); }, pages)); };
-  const toMap = (r?: BattleResult) => { if (r) void autoCopy(); if (r?.won && !r.mode && DATA.levels[r.levelId]?.finale) return ending(r); return draft ? startBattle('thu', false) : change(MAP_FILES, () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); };
+  const worldMap = (r?: BattleResult) => change(MAP_FILES, () => new WorldMap(screen, { play: startBattle, title: toTitle }, r));
+  /** Thắng trận cuối: chiếu cảnh kết rồi mới đi tiếp. */
+  const ending = (next: () => void) => { const pages: Page[] = story.ending[trueEnding(loadMeta()) ? 'true' : 'open']; return change(comicFiles(pages), () => new Comic(screen, next, pages)); };
+  /** Hạ boss vùng lần đầu (theo cốt truyện mới): vài khung truyện dẫn sang chương sau. Tải hình hụt thì bỏ qua, lần thắng sau chiếu lại. */
+  const chapter = async (r: BattleResult, next: () => void) => {
+    const pages = (story.chapters as unknown as Record<string, Page[] | undefined>)[r.levelId], key = 'st.chapter.' + r.levelId;
+    if (!r.won || r.mode || !pages || loadMeta().seen.includes(key)) return next();
+    try { await Art.need(comicFiles(pages)); } catch { return next(); }
+    return change(comicFiles(pages), () => { const m = loadMeta(); m.seen.push(key); saveMeta(m); return new Comic(screen, next, pages); });
+  };
+  const toMap = (r?: BattleResult) => { if (r) void autoCopy(); if (r?.won && !r.mode && DATA.levels[r.levelId]?.finale) return ending(() => worldMap(r)); if (draft) return startBattle('thu', false); return r ? chapter(r, () => worldMap(r)) : worldMap(); };
   function onStart() {
     requestPersist();
     const m = loadMeta();
@@ -85,7 +93,8 @@ async function boot() {
       const b = loadBattle();
       if (b && b.world.levelId === levelId && b.world.mode === mode) restored = b.world;
     } else clearBattle();
-    const deps = { screen, levelId, mode, toMap, restart: () => { startBattle(levelId, false, mode); }, reload: () => { startBattle(levelId, true, mode); } };
+    const deps = { screen, levelId, mode, toMap, restart: () => { startBattle(levelId, false, mode); }, reload: () => { startBattle(levelId, true, mode); },
+      again: (r: BattleResult) => { const next = () => { startBattle(levelId, false, mode); }; if (r.firstWin && DATA.levels[levelId]?.finale) ending(next); else chapter(r, next); } };
     return change(battleFiles(loadMeta(), levelId, mode, restored), () => {
       try { return new Battle(deps, restored); } catch (e) {
         // Bản lưu trận hỏng hoặc không khớp dữ liệu: bỏ và mở trận mới.
@@ -107,7 +116,7 @@ async function boot() {
   app.ticker.add(t => { screen.scene?.update(t.deltaMS); app.ticker.maxFPS = screen.busy && !settings.eco ? 70 : 32; });
   if (draft) { DATA.levels.thu = { ...JSON.parse(draft), id: 'thu', test: true }; startBattle('thu', false); }
   else toTitle();
-  (window as any).__db84 = { screen, app, startBattle, toMap, toTitle, art: Art, audio, loadMeta, saveMeta, save, backup, lessons: tutorial.lessons };
+  (window as any).__db84 = { story: () => story, screen, app, startBattle, toMap, toTitle, art: Art, audio, loadMeta, saveMeta, save, backup, lessons: tutorial.lessons };
 }
 
 boot().catch(e => {

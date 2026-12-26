@@ -8,7 +8,7 @@ import { atlas } from './sprite/atlas';
 export type IconId =
   | 'gold' | 'lives' | 'star' | 'star.empty' | 'drop' | 'wave' | 'lock' | 'upgrade' | 'sell' | 'rally' | 'pause' | 'check' | 'skip'
   | 'no' | 'ngam' | 'dan' | 'khien' | 'nhom' | 'set'
-  | 'bomlanh' | 'cuuthuong' | 'phao' | 'emp' | 'tiepte' | 'khientram' | 'loi' | 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack' | 'line' | 'over' | 'red' | 'ration' | 'page' | 'endless';
+  | 'bomlanh' | 'cuuthuong' | 'phao' | 'emp' | 'tiepte' | 'khientram' | 'loi' | 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack' | 'line' | 'over' | 'red' | 'ration' | 'page' | 'endless' | 'radio' | 'loa';
 
 const TINT: Partial<Record<IconId, number>> = { gold: P.amberHi, lives: P.sand, star: P.amberHi, drop: 0xffffff, upgrade: P.amberHi };
 
@@ -42,6 +42,8 @@ export function drawIcon(id: IconId, tint?: number): Container {
   else if (id === 'ration') g.poly(cut(30, 20, 5, 0, 2)).fill(tint ?? P.moss).stroke({ width: 2, color: 0xe6f0b8 }).rect(-15, -1, 30, 2.4).fill(P.ink).rect(-2.2, -4, 4.4, 9).fill(0xf6f2d8);
   else if (id === 'page') { g.poly([-10, -14, 6, -14, 11, -9, 11, 14, -10, 14]).fill(tint ?? 0xe9dcbc); for (const y of [-6, 0, 6]) g.rect(-6, y, 12, 1.8); g.fill(0x6f604a); }
   else if (id === 'endless') g.moveTo(0, 0).bezierCurveTo(5, -10, 15, -9, 15, 0).bezierCurveTo(15, 9, 5, 10, 0, 0).bezierCurveTo(-5, -10, -15, -9, -15, 0).bezierCurveTo(-15, 9, -5, 10, 0, 0).stroke({ width: 4, color: tint ?? P.amberHi, join: 'round' });
+  else if (id === 'radio') g.poly(cut(18, 24, 4, 0, 4)).fill(col).moveTo(5, -8).lineTo(5, -18).stroke({ width: 3, color: col, cap: 'round' }).rect(-5, -3, 10, 5).fill(P.ink).rect(-5, 6, 10, 1.8).rect(-5, 10, 10, 1.8).fill(P.ink);
+  else if (id === 'loa') g.poly([-13, -5, -6, -5, 7, -13, 7, 13, -6, 5, -13, 5]).fill(col).arc(7, 0, 8, -0.8, 0.8).stroke({ width: 2.6, color: col, cap: 'round' });
   else if (id === 'loi') g.poly([0, -15, 11, -5, 7, 13, -7, 13, -11, -5]).fill(0x1f6f7d).stroke({ width: 2.4, color: P.ice }).poly([0, -8, 5, -2, 0, 8, -5, -2]).fill(0xe6fbff);
   else if (id === 'wall') g.poly([-15, 10, -15, -8, -5, -13, 5, -13, 15, -8, 15, 10]).fill({ color: tint ?? P.ice, alpha: 0.35 }).stroke({ width: 3, color: tint ?? P.ice }).moveTo(-5, -12).lineTo(-5, 10).moveTo(5, -12).lineTo(5, 10).stroke({ width: 2, color: tint ?? P.ice });
   else if (id === 'strike') g.moveTo(9, -16).lineTo(-5, 9).stroke({ width: 5, color: tint ?? 0x6dffcf, cap: 'round' }).ellipse(-5, 10, 11, 5).stroke({ width: 2.5, color: tint ?? 0x6dffcf });

@@ -2210,9 +2210,9 @@
    200
   ],
   "tq": [
-   0.55,
-   10,
-   330
+   0.555,
+   -8,
+   235
   ],
   "chap": [
    0.45,
@@ -3711,7 +3711,7 @@
   "dronekhien": {"cao": 17, "bay": 1, "den": [172, 215, 0.25, 0.75], "F": ["concept/dich_04.png", 4, 1], "B": ["enemies/sau_04.png", 4, 1], "manh": 7},
   "cotkhien": {"cao": 54, "bay": 0, "den": [172, 215, 0.25, 0.75], "F": ["concept/dich_04.png", 4, 3], "B": ["enemies/sau_04.png", 4, 2], "manh": 9},
   "menam": {"cao": 108, "bay": 0, "den": [55, 95, 0.5, 0.55], "F": ["enemies/menam.png", 2, 0], "B": ["enemies/menam.png", 2, 1], "manh": 14},
-  "cuaxac": {"cao": 100, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/cuaxac.png", 4, 1], "B": ["enemies/cuaxac.png", 4, 3], "manh": 14, "K": ["enemies/cuaxac.png", 4, 0], "V": ["enemies/cuaxac.png", 4, 2]},
+  "cuaxac": {"cao": 100, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/thaigiam.png", 4, 0], "B": ["enemies/thaigiam.png", 4, 2], "manh": 14, "K": ["enemies/thaigiam.png", 4, 1], "V": ["enemies/thaigiam.png", 4, 3]},
   "maybang": {"cao": 50, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_05.png", 4, 1], "B": ["enemies/sau_05.png", 4, 1], "manh": 10},
   "soithep": {"cao": 36, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_05.png", 4, 2], "B": ["enemies/sau_05.png", 4, 3], "manh": 8},
   "xetangco": {"cao": 46, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["concept/dich_05.png", 4, 0], "B": ["enemies/sau_05.png", 4, 0], "manh": 10},
@@ -3725,7 +3725,7 @@
   "tau3": {"cao": 46, "bay": 0, "den": [172, 215, 0.25, 0.75], "F": ["enemies/truoc_tau.png", 5, 4], "B": ["enemies/sau_tau.png", 5, 4], "manh": 9},
   "tau4": {"cao": 50, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/truoc_tau.png", 5, 1], "B": ["enemies/sau_tau.png", 5, 1], "manh": 9},
   "tau5": {"cao": 58, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/truoc_tau.png", 5, 3], "B": ["enemies/sau_tau.png", 5, 3], "manh": 9},
-  "tongquan": {"cao": 158, "sang": 1.45, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/tongquan.png", 3, 1], "B": ["enemies/tongquan.png", 3, 0], "manh": 14, "S": ["concept/boss_05.png", 1, 0], "D": ["enemies/tongquan.png", 3, 2]}
+  "tongquan": {"cao": 158, "sang": 1.3, "bay": 0, "den": [340, 25, 0.6, 0.6], "F": ["enemies/robotmat.png", 4, 3], "B": ["enemies/robotmat.png", 4, 2], "manh": 14, "S": ["enemies/robotmat.png", 4, 1], "D": ["enemies/robotmat.png", 4, 0]}
  },
  "khung": {
   "loi": {"cao": 46, "n": 6, "F": [1, 2, 4], "B": [0, 3, 5]},

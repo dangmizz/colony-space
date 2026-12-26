@@ -63,7 +63,7 @@ export function restore(code: string): boolean {
 /** Lưu ra tệp: iPhone mở bảng chia sẻ (Lưu vào Tệp), máy khác thì tải xuống. */
 export async function saveFile(): Promise<string> {
   const m = loadMeta(), d = new Date(), z = (n: number) => `${n}`.padStart(2, '0');
-  const name = `DoBo84-man${topLevel(m)}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.txt`, code = exportFull(m, loadBattle());
+  const name = `ColonySpace-man${topLevel(m)}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.txt`, code = exportFull(m, loadBattle());
   const f = new File([code], name, { type: 'text/plain' });
   const mark = () => { try { localStorage.setItem('db84.tep', JSON.stringify({ at: Date.now(), top: topLevel(m) })); } catch { /* */ } };
   if (navigator.canShare?.({ files: [f] }) && /iPhone|iPad|Android/.test(navigator.userAgent)) {

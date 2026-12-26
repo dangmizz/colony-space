@@ -183,6 +183,12 @@ export const Art = {
     c.scale.set(size / 40);
     return c;
   },
+  /** Ô vuông cùng khung chân dung nhưng chỉ có biểu tượng, cho người nói qua bộ đàm. */
+  badge(id: IconId, size = 40, line: number = P.amber): Container {
+    const c = portraitFrame(Art.icon(id, 26), line);
+    c.scale.set(size / 40);
+    return c;
+  },
   unit(id: string): UnitSpec { return ((spec.units as Record<string, UnitSpec>)[id]) ?? { height: 24, hpBarY: -30 }; },
   towerSpec(type: string): TowerSpec { return ((spec.towers as Record<string, TowerSpec>)[type]) ?? { height: 40, aimY: -20, aimSquash: 1 }; },
   slot: spec.slot,

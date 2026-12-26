@@ -1,7 +1,7 @@
 {
  "an": {
-  "name": "An",
-  "title": "Thành Trì",
+  "name": "Rây Mông",
+  "title": "Dạ Để Em Xem",
   "hp": 250,
   "speed": 100,
   "attack": "melee",
@@ -21,8 +21,8 @@
   }
  },
  "vy": {
-  "name": "Vy",
-  "title": "Hồng Tâm",
+  "name": "Meo Mi Nhon",
+  "title": "Bắn Phát Đổ Luôn",
   "hp": 170,
   "speed": 100,
   "attack": "ranged",
@@ -45,8 +45,8 @@
   }
  },
  "bao": {
-  "name": "Bảo",
-  "title": "Nòng Thép",
+  "name": "Đạt",
+  "title": "Để Em",
   "hp": 210,
   "speed": 85,
   "attack": "ranged",
@@ -89,8 +89,8 @@
   }
  },
  "han": {
-  "name": "Hàn",
-  "title": "Tiến sĩ",
+  "name": "Chị Dung",
+  "title": "Lệch Một Đồng",
   "hp": 180,
   "speed": 95,
   "attack": "ranged",
@@ -128,7 +128,7 @@
   }
  },
  "loi": {
-  "name": "Lôi",
+  "name": "Phong PUN",
   "title": "Mắt Bão",
   "hp": 190,
   "speed": 165,
@@ -204,8 +204,8 @@
   }
  },
  "quang": {
-  "name": "Quang",
-  "title": "Lưỡi Sáng",
+  "name": "Tuấn Miền Bắc",
+  "title": "Khỏi Họp",
   "hp": 230,
   "speed": 125,
   "attack": "melee",

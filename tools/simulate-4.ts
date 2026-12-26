@@ -1,7 +1,7 @@
 // Kiểm tra Phase 4 (màn 13–20), chạy cùng lúc với hai bộ kia qua `npm run sim`.
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { makeCtx, modsFrom } from '../src/core/data';
+import { DATA, makeCtx, modsFrom } from '../src/core/data';
 import { alleyHeld, applyCommand, createWorld, migrateWorld, snapshot, step, World } from '../src/core/sim';
 import story from '../src/data/story.json';
 import { play, randomTeam, Team } from './can-bang';
@@ -84,6 +84,16 @@ if (process.send) {
   { // truyện liền mạch
     const S = story as any, ids = Array.from({ length: 20 }, (_, i) => `level${i + 1}`);
     check('Truyện: đủ thoại trước và sau 20 màn, ba lời của boss cuối, hai cái kết', ids.every(i => S.levels[i]?.before?.length >= 2 && S.levels[i]?.after?.length >= 1) && S.levels.level20.phases.length === 2 && S.ending.true.length === 4 && S.ending.open.length === 4);
+    // lời trong trận: đúng mốc có thật, đủ ngắn để đọc trong lúc đánh, người nói có tên
+    const bad: string[] = [], need: Record<string, string> = { barge: 'bargeEvery', bargeGo: 'bargeEvery', turbine: 'turbine', gate: 'gates', sand: 'shift', lamp: 'lamps', wind: 'wind', crane: 'crane', train: 'rail', alley: 'alley', 'rain:on': 'rain', 'rain:off': 'rain', boss: 'boss', husk: 'boss', reap: 'boss', jam: 'boss', spore: 'boss', barrack: 'towers' };
+    for (const i of ids) {
+      const T = S.levels[i], L = DATA.levels[i] as any, say = (at: string, lines: { who: string; text: string }[], max: number) => { for (const l of lines) if (!S.speakers[l.who] || l.text.length > max) bad.push(`${i}.${at}: ${l.text}`); };
+      for (const k of ['before', 'after', 'join', 'bossStory']) say(k, T[k] ?? [], 110); for (const p of T.phases ?? []) say('phases', p, 110); say('lose', T.lose ?? [], 60); say('replay', T.replay ?? [], 35);
+      if (T.lose?.length !== 1 || !T.replay?.length) bad.push(`${i} thiếu lời thua hoặc chơi lại`);
+      for (const [k, lines] of Object.entries<any>(T.radio)) { say(k, lines, 35); const [m, n] = k.split(':'); if (m === 'wave' ? +n < 1 || +n > L.waves.length : m === 'stage' ? !L.stages?.[+n] : m === 'aid' ? !L.finale : !need[k] || !L[need[k]]) bad.push(`${i} mốc ${k}`); }
+    }
+    for (const p of [S.comic, ...Object.values<any>(S.chapters), S.ending.true, S.ending.open]) if (p.length > 4 || p.some((f: any) => f.line.split('\n').length > 2)) bad.push('truyện tranh quá dài');
+    check(`Truyện: lời trong trận đúng mốc, vừa khung, có tên người nói ${bad.slice(0, 5).join(' | ')}`, !bad.length);
   }
   if (!ok) process.exitCode = 1;
 }

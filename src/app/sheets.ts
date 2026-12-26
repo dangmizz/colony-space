@@ -107,7 +107,7 @@ export function drawPrep(h: SheetHost, first: string, saved: World | null, start
   });
   // lần đầu vào game: chỉ nói phải làm gì, độ khó và vật phẩm để sau khi thắng màn 1
   if (!mode && levelId === 'level1' && !Object.values(m.levels).some(l => l.wins)) {
-    const steps: [string, string][] = [['Giữ trạm phát sóng', `Đừng để địch chạy tới trạm. Mất hết ${lv.lives} mạng là thua.`], ['Dựng tháp trên bãi đáp', 'Chạm bãi trống rồi chọn tháp. Hạ địch thì có thêm vàng.'], ['Đưa An ra chặn đường', 'Kéo An tới chỗ địch đi qua. An gục thì nửa phút sau quay lại.']];
+    const steps: [string, string][] = [['Giữ trạm phát sóng', `Đừng để địch chạy tới trạm. Mất hết ${lv.lives} mạng là thua.`], ['Dựng tháp trên bãi đáp', 'Chạm bãi trống rồi chọn tháp. Hạ địch thì có thêm vàng.'], ['Đưa Rây Mông ra chặn đường', 'Kéo Rây Mông tới chỗ địch đi qua. Anh gục thì nửa phút sau quay lại.']];
     const ready = h.art(lv.towers.map(t => 'tower.' + t));
     steps.forEach(([a, b], i) => {
       const c = tile(h, 0, T + 112 + i * 54, 556, 48, C.line, 0x262528), p = i === 0 ? Art.icon('lives', 28) : i === 2 ? Art.portrait('hero.an', 36, C.accent) : ready ? Art.towerIcon(lv.towers[0], 42) : null;

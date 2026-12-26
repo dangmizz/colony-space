@@ -1,6 +1,6 @@
 // Truyện tranh 4 khung (0:20–1:00). Chạm để sang khung, có nút bỏ qua. Hình ở public/art/truyen0..3.webp.
 
-import { Container, Graphics, Sprite, Text } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js';
 import { cut } from '../art/icons';
 import { Art } from '../art/registry';
 import { Bits, smoke } from '../art/sprite/fx';
@@ -10,8 +10,22 @@ import type { Screen } from './screen';
 import { UiScene } from './ui-scene';
 import story from '../data/story.json';
 
-export interface Page { art: string; caption: string; line: string }
-const INTRO: Page[] = story.comic.map((p, i) => ({ ...p, art: `truyen${i}` }));
+export interface Page {
+  art: string; caption: string; line: string;
+  /** Lấy một góc của ảnh lớn (nền màn): tâm ngang, tâm dọc, bề rộng, theo phần của ảnh. */
+  crop?: number[];
+  /** Hình rời đặt thêm trong khung, tên trong tấm "vatthe4". */
+  over?: string;
+}
+const INTRO: Page[] = story.comic;
+/** Ảnh một đoạn truyện cần. */
+export const comicFiles = (pages: Page[]) => [...new Set(pages.flatMap(p => [`${p.art}.webp`, ...(p.over ? ['vatthe4'] : [])]))];
+function pictureOf(p: Page): Sprite {
+  const s = Art.picture(p.art); if (!p.crop) return s;
+  const [u, v, w] = p.crop, W = s.texture.width, H = s.texture.height, cw = W * w, ch = cw * PH / PW;
+  const frame = new Rectangle(Math.max(0, Math.min(W - cw, W * u - cw / 2)), Math.max(0, Math.min(H - ch, H * v - ch / 2)), cw, ch);
+  return new Sprite(new Texture({ source: s.texture.source, frame }));
+}
 
 const PW = 300, PH = 164, GAP = 12;
 
@@ -22,7 +36,7 @@ export class Comic extends UiScene {
   private panels: Panel[] = [];
   private idx = 0;
   private bg = new Graphics();
-  private lineT: Text = plain('', 15, C.armor, { wordWrap: true, wordWrapWidth: 560, align: 'center', lineHeight: 21 });
+  private lineT: Text = plain('', 15, C.armor, { align: 'center', lineHeight: 21 });
   private lineBg = new Graphics();
   private skip = new Container();
   private hint = txt('tiếp »', 14, C.gold);
@@ -33,11 +47,13 @@ export class Comic extends UiScene {
     super(screen);
     this.root.addChild(this.bg, this.page, this.lineBg, this.lineT, this.hint, this.skip);
     pages.forEach((p, i) => {
-      const c = new Container(), art = Art.picture(p.art), bits = new Bits();
+      const c = new Container(), art = pictureOf(p), bits = new Bits();
       const mask = new Graphics().poly(cut(PW, PH, 10, PW / 2, PH / 2)).fill(0xffffff);
       const k = Math.max(PW / art.texture.width, PH / art.texture.height);
       art.anchor.set(0.5); art.position.set(PW / 2, PH / 2); art.scale.set(k);
-      const inside = new Container(); inside.addChild(art, bits.normal, bits.add); inside.mask = mask;
+      const inside = new Container(); inside.addChild(art);
+      if (p.over) { const o = Art.sheet('vatthe4').sprite(p.over, false, inside); o.scale.set(118 / o.texture.height); o.anchor.set(0.5, 1); o.position.set(PW * 0.56, PH - 10); }
+      inside.addChild(bits.normal, bits.add); inside.mask = mask;
       const frame = new Graphics().poly(cut(PW, PH, 10, PW / 2, PH / 2)).stroke({ width: 2.5, color: C.line });
       const cap = plain(p.caption, 11, 0x1d140a, { fontWeight: '700' });
       cap.anchor.set(0, 0.5); cap.position.set(12, 13);
@@ -59,24 +75,33 @@ export class Comic extends UiScene {
     this.page.scale.set(avail);
     this.page.position.set(Math.min(s.LW / 2, s.LW - s.safe.r - 100 * k - (PW * 2 + GAP) * avail / 2) - (PW * 2 + GAP) * avail / 2, s.safe.t + 8);
     this.panels.forEach((p, i) => p.c.position.set((i % 2) * (PW + GAP), Math.floor(i / 2) * (PH + GAP)));
-    this.lineT.scale.set(k);
+    this.fitLine();
     this.lineT.position.set(s.LW / 2, s.LH - s.safe.b - 29 * k);
     this.hint.scale.set(k); this.hint.anchor.set(1, 0.5);
-    this.hint.position.set(s.LW / 2 + 288 * k, s.LH - s.safe.b - 13 * k); // trong góc khung lời
+    this.hint.position.set(s.LW / 2 + (this.boxW / 2 - 12) * k, s.LH - s.safe.b - 13 * k); // trong góc khung lời
     this.btns = [];
     this.skip.removeChildren().forEach(c => c.destroy({ children: true }));
     this.skip.scale.set(k);
     this.skip.position.set(s.LW - s.safe.r - 52 * k, s.safe.t + 30 * k);
     this.button(this.skip, 'Bỏ qua', 0, 0, 88, 44, C.panelHi, 13, () => this.finish());
-    this.lineBg.clear().poly(cut(600 * k, 50 * k, 10 * k, s.LW / 2, s.LH - s.safe.b - 29 * k)).fill({ color: 0x1c1b1e, alpha: 0.95 }).stroke({ width: 1.5, color: C.line });
+    this.lineBg.clear().poly(cut(this.boxW * k, 50 * k, 10 * k, s.LW / 2, s.LH - s.safe.b - 29 * k)).fill({ color: 0x1c1b1e, alpha: 0.95 }).stroke({ width: 1.5, color: C.line });
     this.overlay.layout();
+  }
+
+  /** Bề rộng khung lời, đơn vị thiết kế. */
+  private get boxW() { const s = this.screen; return Math.min(660, (s.LW - s.safe.l - s.safe.r) / s.ui - 16); }
+  /** Lời đã ngắt dòng sẵn trong dữ liệu; máy hẹp hoặc chữ lớn thì thu nhỏ cho vừa khung. */
+  private fitLine() {
+    const now = this.lineT.text; this.lineT.text = this.pages[this.idx].line; this.lineT.scale.set(1);
+    const f = Math.min(1, (this.boxW - 30) / this.lineT.width, 46 / this.lineT.height);
+    this.lineT.text = now; this.lineT.scale.set(this.screen.ui * f);
   }
 
   private show(i: number) {
     this.idx = i;
     const p = this.panels[i];
     p.c.visible = true; p.shown = true; p.t = 0;
-    this.lineT.text = '';
+    this.lineT.text = ''; this.fitLine();
     this.typeT = 0;
     audio.play(this.panels[i].id === 'truyen1' ? 'leak' : /truyen2|ket2/.test(this.panels[i].id) ? 'land' : this.panels[i].id === 'ket1' ? 'lamp' : 'card', 0.7);
   }

@@ -27,7 +27,7 @@
       "show": "waveEnd:1",
       "done": "heroMove",
       "point": "hero:0",
-      "text": "Kéo An tới chỗ địch đi qua",
+      "text": "Kéo Rây Mông tới chỗ địch đi qua",
       "drag": true
     },
     {
@@ -206,7 +206,7 @@
       "text": "Hai mặt trận tách hẳn nhau, mỗi bờ một lối ra. Xà lan chở tháp sang đầu kia sau mỗi 3 đợt."
     },
     "tower3": {
-      "title": "Tổng Quản",
+      "title": "Tổng Quản Meo Meo",
       "text": "Ba giai đoạn, mỗi lúc sợ một thứ: giáp dày sợ laser, khiên sợ điện, Dị Thể sợ bom và lạnh. Mỗi vùng từ 9 sao gửi một đợt viện binh ở giai đoạn cuối."
     }
   },
@@ -284,13 +284,13 @@
       "show": "husk",
       "done": "callWave",
       "point": null,
-      "text": "Cua ra khỏi vỏ: dồn hết vào nó!"
+      "text": "Lươn ra khỏi kiệu: dồn hết vào hắn!"
     }
   ],
   "lose": {
-    "maygat": "Mẹo: lưỡi gặt sáng đỏ thì chạm vào nó, Máy Gặt đứng im 4 giây rưỡi. Dồn Laser Gun và Phản Ứng vào lúc đó.",
-    "menam": "Mẹo: Mẹ Nấm đang lạnh thì không hồi được máu. Đặt Frozen ở đoạn cuối, và chạm dọn bào tử ngay.",
-    "cuaxac": "Mẹo: giữ tuyệt chiêu cho lúc Cua chui ra khỏi vỏ. Laser xuyên được vỏ tàu.",
+    "maygat": "Mẹo: lưỡi gặt sáng đỏ thì chạm vào nó, Máy Quan Liêu đứng im 4 giây rưỡi. Dồn Laser Gun và Phản Ứng vào lúc đó.",
+    "menam": "Mẹo: Nấm Com Mếch đang lạnh thì không hồi được máu. Đặt Frozen ở đoạn cuối, và chạm dọn bào tử ngay.",
+    "cuaxac": "Mẹo: giữ tuyệt chiêu cho lúc Lươn ra khỏi kiệu. Laser xuyên được lớp giáp kiệu.",
     "level5": "Mẹo: tháp ở đoạn leo dốc bắn được lâu gần gấp đôi.",
     "level6": "Mẹo: để Barrack hoặc hero đứng trong sương, tháp sẽ thấy địch quanh đó.",
     "level7": "Mẹo: đóng cổng xa tháp nhất, dồn địch về lối đã xây dày.",

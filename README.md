@@ -1,8 +1,8 @@
-# Đổ Bộ 84 (mã nguồn)
+# Colony Space (mã nguồn)
 
-Kế hoạch chuẩn: `Master_Plan_Do_Bo_84.md` (để ở thư mục kế hoạch, ngoài kho này).
+Kế hoạch chuẩn: `Master_Plan_Colony_Space.md` (để ở thư mục kế hoạch, ngoài kho này).
 
-Bản chơi thử: https://dangmizz.github.io/do-bo-84/
+Bản chơi thử: https://dangmizz.github.io/colony-space/
 
 ## Lệnh
 

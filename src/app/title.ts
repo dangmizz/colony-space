@@ -51,13 +51,15 @@ export class Title extends UiScene {
     for (let i = 0; i < 8; i++) this.shade.rect(0, 0, s.LW * (0.5 - i * 0.05), s.LH).fill({ color: 0x0b0a0c, alpha: 0.07 });
     this.titleC.removeChildren().forEach(c => c.destroy({ children: true }));
     const tx = s.safe.l + 140 * k;
-    const title = txt(DATA.rules.title.toUpperCase(), 54, C.armor, { letterSpacing: 2, padding: 40, stroke: { color: C.ink, width: 6, join: 'round' }, dropShadow: { color: 0xff8a1a, alpha: 0.55, distance: 0, blur: 14, angle: 0 } });
+    // tên dài thì mỗi chữ một dòng, cho vừa khoảng trống bên trái con tàu
+    const name = DATA.rules.title.toUpperCase(), rows = name.length > 9 ? name.split(' ') : [name], half = (rows.length - 1) * 24;
+    const title = txt(rows.join('\n'), rows.length > 1 ? 50 : 54, C.armor, { letterSpacing: 2, align: 'center', lineHeight: 48, padding: 40, stroke: { color: C.ink, width: 6, join: 'round' }, dropShadow: { color: 0xff8a1a, alpha: 0.55, distance: 0, blur: 14, angle: 0 } });
     const w2 = title.width / 2;
     const line = new Graphics().poly([-w2, 25, w2 - 24, 25, w2 - 28, 28, -w2, 28]).fill(C.accent).poly([w2 - 18, 25, w2 - 8, 25, w2 - 12, 28, w2 - 22, 28]).fill(C.accent);
     const tag = txt(story.intro.tagline, 13, C.muted, { letterSpacing: 1 });
-    tag.position.set(0, 42);
+    line.y = half; tag.position.set(0, half + 42);
     this.titleC.addChild(title, line, tag);
-    this.titleC.position.set(tx, s.safe.t + 104 * k);
+    this.titleC.position.set(tx, s.safe.t + (104 - half * 0.7) * k);
     this.titleC.scale.set(k);
     this.titleC.visible = this.stamped;
     this.box.position.set(tx, s.LH * 0.61);

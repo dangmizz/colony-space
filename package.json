@@ -1,7 +1,7 @@
 {
-  "name": "do-bo-84",
-  "version": "1.1.0",
-  "description": "Đổ Bộ 84: tower defense PWA",
+  "name": "colony-space",
+  "version": "1.2.0",
+  "description": "Colony Space: tower defense PWA",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

@@ -87,7 +87,7 @@
    "wave": 8,
    "path": 1,
    "name": "CỔNG BẮC MỞ",
-   "text": "Tổng Quản mở cổng phía bắc. Thêm một lối, thêm ô để xây.",
+   "text": "Cổng bắc mở đúng giờ báo. Thêm một lối, thêm ô để xây.",
    "cover": [
     { "x": 120, "y": 0, "r": 90 },
     { "x": 260, "y": 40, "r": 80 },
