@@ -77,7 +77,7 @@ export class WorldMap extends UiScene {
     this.world.addChild(this.land, this.fogL, this.links);
     this.root.addChild(this.sea, this.world, this.markL, this.hud);
     this.mountOverlay();
-    audio.music('menu');
+    audio.music('map');
     this.makeFog();
     // bản lưu cũ đã đủ điều kiện thì nhận thành tựu ngay
     const got = claim(this.meta); if (got.length) saveMeta(this.meta);
@@ -108,9 +108,9 @@ export class WorldMap extends UiScene {
   /** Lần đầu về bản đồ sau cái kết: An điểm danh các tàu. Chưa đủ sao thì nhắc còn một cái kết nữa. */
   private epilogue() {
     const m = this.meta, first = !m.seen.includes('st.epilogue');
-    const hint = () => { audio.music('menu'); if (first && !trueEnding(m)) this.overlay.card({ title: 'Còn một cái kết', text: story.map.endingHint, buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true }); };
+    const hint = () => { audio.music('map'); if (first && !trueEnding(m)) this.overlay.card({ title: 'Còn một cái kết', text: story.map.endingHint, buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true }); };
     if (!first) return;
-    m.seen.push('st.epilogue'); saveMeta(m); audio.music('off');
+    m.seen.push('st.epilogue'); saveMeta(m); audio.music('ending');
     this.overlay.dialogue(story.epilogue, hint);
   }
 

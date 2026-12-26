@@ -43,6 +43,6 @@ Bản chơi thử: https://dangmizz.github.io/colony-space/
 - `src/phong.css`: phông Chakra Petch và Be Vietnam Pro đóng gói sẵn.
 - `thu-1a.html`, `src/app/thu1a.ts`: màn thử 1A, giữ để đối chiếu; chỉ mở được khi chạy `npm run dev`, không lên bản công khai.
 - `tools/anh/`: quy trình ảnh. Số đo cắt ở `cat.json`, đường đi của góc nền ở `thu1a.json`; `soi.py` ghép bảng soi.
-- `src/audio/`: âm thanh và nhạc tổng hợp bằng Web Audio, không có tệp tiếng. Nhạc năm vùng ở `music.ts`.
+- `src/audio/`: tiếng trong trận tổng hợp bằng Web Audio, không có tệp. Nhạc nền là chín bản AAC ở `public/nhac`, phát và lặp ở `music.ts`; thay bản nào thì sửa luôn mốc lặp của bản đó.
 - `src/data/story.json`, `tutorial.json`: thoại, truyện tranh, hai cái kết, mẹo và thẻ dạy.
 - `tools/`: mô phỏng và kiểm tra offline.

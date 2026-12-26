@@ -1,9 +1,8 @@
-// Âm thanh tự tổng hợp bằng Web Audio: không dùng tệp tiếng nào của người khác.
-// Mỗi nhóm sát thương và mỗi Phản Ứng có tiếng riêng. Nhạc nền soạn ở music.ts, ba lớp: yên (đệm, giai điệu),
-// căng (trống, bè trầm, rải hợp âm) lên theo số địch, và cao trào (dây, trống lớn) khi sân thật đông hoặc có boss.
+// Tiếng trong trận tự tổng hợp bằng Web Audio; mỗi nhóm sát thương và mỗi Phản Ứng có tiếng riêng.
+// Nhạc nền là các bản phối sẵn, phát ở music.ts: tệp này chỉ chọn bản theo cảnh, vùng và boss.
 // iPhone chỉ cho phát tiếng sau lần chạm đầu: gọi unlock() trong nút Đổ bộ.
 
-import { Bar, barAt, Lead, Song, SONGS } from './music';
+import { Music, REGIONS, Track } from './music';
 
 type SfxName =
   | 'mg' | 'drone' | 'boom' | 'frost' | 'laser' | 'bash' | 'robotDie' | 'build' | 'land' | 'tap' | 'wave'
@@ -13,26 +12,22 @@ type SfxName =
 
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
+export type MusicMode = 'off' | 'menu' | 'map' | 'battle' | 'ending';
+
 export class GameAudio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private sfxBus!: GainNode;
   private musicBus!: GainNode;
-  private calm!: GainNode;
-  private tense!: GainNode;
+  private swell!: GainNode;
+  private player!: Music;
   private noise!: AudioBuffer;
   private last = new Map<string, number>();
   private musicOn = true;
   private sfxOn = true;
-  private mode: 'off' | 'menu' | 'battle' = 'off';
-  private nextNote = 0;
-  private step = 0;
-  private timer: number | null = null;
-  private intensity = 0;
-  private song = SONGS[0];
-  private bar: Bar | null = null;
+  private mode: MusicMode = 'off';
+  private region: Track = REGIONS[0];
   private boss = false;
-  private hot!: GainNode;
 
   unlock() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
@@ -46,40 +41,38 @@ export class GameAudio {
     this.master.connect(comp).connect(ctx.destination);
     this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = this.sfxOn ? 0.9 : 0; this.sfxBus.connect(this.master);
     this.musicBus = ctx.createGain(); this.musicBus.gain.value = this.musicOn ? 0.45 : 0; this.musicBus.connect(this.master);
-    this.calm = ctx.createGain(); this.calm.gain.value = 1; this.calm.connect(this.musicBus);
-    this.tense = ctx.createGain(); this.tense.gain.value = 0; this.tense.connect(this.musicBus);
-    this.hot = ctx.createGain(); this.hot.gain.value = 0; this.hot.connect(this.musicBus);
+    this.swell = ctx.createGain(); this.swell.connect(this.musicBus);
+    this.player = new Music(ctx, this.swell);
     const len = ctx.sampleRate;
     this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    if (this.mode !== 'off') this.startLoop();
+    this.sync();
   }
 
-  setMusic(on: boolean) { this.musicOn = on; if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? 0.45 : 0, this.ctx.currentTime, 0.1); }
+  setMusic(on: boolean) { this.musicOn = on; if (this.ctx) this.musicBus.gain.setTargetAtTime(on ? 0.45 : 0, this.ctx.currentTime, 0.1); this.sync(); }
   setSfx(on: boolean) { this.sfxOn = on; if (this.ctx) this.sfxBus.gain.setTargetAtTime(on ? 0.9 : 0, this.ctx.currentTime, 0.05); }
   /** Tạm tắt hết khi ứng dụng bị ẩn. */
   suspend(on: boolean) { if (!this.ctx) return; if (on) this.ctx.suspend(); else this.ctx.resume(); }
 
-  /** Vùng đang chơi (chương 1–5). Vào trận mới thì bản nhạc chơi lại từ đoạn mở. */
-  setRegion(chapter: number) { this.song = SONGS[Math.min(SONGS.length, Math.max(1, chapter)) - 1]; this.boss = false; this.step = 0; }
-  /** Boss trên sân: trống lớn dồn, hạ bản nhạc xuống một quãng, bỏ đoạn nghỉ. */
-  setBoss(on: boolean) { this.boss = on; }
+  /** Vùng đang chơi (chương 1–5). */
+  setRegion(chapter: number) { this.region = REGIONS[Math.min(REGIONS.length, Math.max(1, chapter)) - 1]; this.boss = false; this.sync(); }
+  /** Boss trên sân: chuyển sang bản nhạc boss, hạ xong thì về nhạc của vùng. */
+  setBoss(on: boolean) { this.boss = on; this.sync(); }
+  music(mode: MusicMode) { this.mode = mode; this.setIntensity(0); this.sync(); }
 
-  music(mode: 'off' | 'menu' | 'battle') {
-    if (mode === this.mode) return;
-    this.mode = mode;
+  /** Chọn bản nhạc hợp với lúc này. Tắt nhạc thì không tải. */
+  private sync() {
     if (!this.ctx) return;
-    if (mode === 'off') this.stopLoop(); else this.startLoop();
+    const battle = this.mode === 'battle';
+    const name: Track | null = !this.musicOn || this.mode === 'off' ? null : battle ? (this.boss ? 'boss' : this.region) : this.mode === 'menu' ? 'menu' : this.mode === 'map' ? 'bando' : 'ket';
+    void this.player.play(name, battle ? this.region : undefined);
   }
-  /** 0..1: độ căng của trận (số địch trên bản đồ). */
+  /** 0..1: độ căng của trận (số địch trên bản đồ). Sân vắng thì nhạc nhỏ bớt. */
   setIntensity(k: number) {
-    this.intensity = Math.max(0, Math.min(1, k));
     if (!this.ctx) return;
-    const tgt = this.mode === 'battle' ? this.intensity : 0;
-    this.tense.gain.setTargetAtTime(Math.min(1, tgt * 1.6), this.ctx.currentTime, 1.2);
-    // cao trào: chỉ dâng khi sân thật đông hoặc có boss
-    this.hot.gain.setTargetAtTime(this.mode === 'battle' ? (this.boss ? 1 : Math.max(0, tgt - 0.55) * 2.2) : 0, this.ctx.currentTime, 1.5);
+    const v = this.mode !== 'battle' || this.boss ? 1 : 0.72 + 0.28 * Math.min(1, Math.max(0, k) * 1.6);
+    this.swell.gain.setTargetAtTime(v, this.ctx.currentTime, 1.2);
   }
 
   play(name: SfxName, vol = 1) {
@@ -152,7 +145,7 @@ export class GameAudio {
 
   // ---------- khối tạo tiếng ----------
 
-  private tone(t: number, type: OscillatorType, f0: number, f1: number, dur: number, vol: number, lp = 0, bus: AudioNode = this.sfxBus) {
+  private tone(t: number, type: OscillatorType, f0: number, f1: number, dur: number, vol: number, lp = 0) {
     const ctx = this.ctx!;
     const o = ctx.createOscillator();
     o.type = type;
@@ -164,7 +157,7 @@ export class GameAudio {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     let node: AudioNode = o;
     if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); node = f; }
-    node.connect(g).connect(bus);
+    node.connect(g).connect(this.sfxBus);
     o.start(t); o.stop(t + dur + 0.02);
   }
 
@@ -195,137 +188,6 @@ export class GameAudio {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f).connect(g).connect(this.sfxBus);
     s.start(t); s.stop(t + dur + 0.02);
-  }
-
-  // ---------- nhạc ----------
-
-  private startLoop() {
-    if (!this.ctx || this.timer !== null) return;
-    this.nextNote = this.ctx.currentTime + 0.1;
-    this.step = 0;
-    this.timer = window.setInterval(() => this.schedule(), 50);
-  }
-  private stopLoop() { if (this.timer !== null) { clearInterval(this.timer); this.timer = null; } }
-
-  private schedule() {
-    const ctx = this.ctx!, battle = this.mode === 'battle', S: Song = battle ? this.song : SONGS[0];
-    const spb = 60 / (battle ? S.bpm * (this.boss ? 1.08 : 1) : 76) / 4; // một phách 16
-    // quay lại sau khi máy ngủ: bỏ phần đã lỡ thay vì dồn hết ra một lúc
-    if (this.nextNote < ctx.currentTime - 0.3) this.nextNote = ctx.currentTime + 0.05;
-    while (this.nextNote < ctx.currentTime + 0.25) {
-      const t = this.nextNote, beat = this.step % 16;
-      if (beat === 0 || !this.bar) this.bar = barAt(S, Math.floor(this.step / 16));
-      const B = this.bar, low = this.boss ? -2 : 0, root = B.root + low, dense = this.boss ? 3 : B.dense, third = B.minor ? 3 : 4;
-      if (beat === 0) {
-        for (const iv of [0, third, 7, ...(dense > 1 ? [12] : [])]) this.pad(t, midi(root + iv - 12), spb * 16);
-        this.tone(t, 'sine', midi(root - 24), midi(root - 24), spb * 15, 0.12, 0, this.calm);
-        if (S.air) this.breath(t, spb * 16, S.air);
-      }
-      for (const n of B.notes) if (n.at === beat) this.lead(S.lead, t, midi(n.midi + low), spb * n.len, dense);
-      if (battle) {
-        this.beat(S, t, beat, dense, B.fill);
-        // bè trầm chạy theo gốc hợp âm: đoạn càng dày càng chạy nhanh
-        if (dense > 0 && (dense > 2 ? beat % 2 === 0 : beat % 4 === 0 || beat === 14)) this.tone(t, 'sawtooth', midi(root - 24 + (beat === 14 ? 7 : beat % 8 === 6 ? 12 : 0)), midi(root - 24), spb * 1.7, 0.09, 420, this.tense);
-        const a = S.arp[(beat + B.cycle * 2) % 8], soft = S.lead === 'chuong' || S.lead === 'thuytinh';
-        if (dense > 1 || beat % 2 === 0) this.tone(t, soft ? 'triangle' : 'square', midi(root + (a % 12 === 3 || a % 12 === 4 ? a - (a % 12) + third : a)), midi(root + a), spb * 0.9, soft ? 0.05 : 0.022, 1800, this.tense);
-        // cao trào: dây nén theo phách và một câu kèn lặp trên quãng tám
-        if (beat % 8 === 0) for (const iv of [0, 7, 12]) this.tone(t, 'sawtooth', midi(root + iv), midi(root + iv), spb * 6, 0.035, 1500, this.hot);
-        if (beat % 4 === 2) this.tone(t, 'sawtooth', midi(root + 12 + [0, third, 7, third][beat >> 2]), midi(root + 12 + [0, third, 7, third][beat >> 2]), spb * 1.4, 0.03, 2400, this.hot);
-        if (beat === 0 || (this.boss && (beat === 6 || beat === 10))) this.drum(t);
-      }
-      this.nextNote += spb;
-      this.step++;
-    }
-  }
-
-  /** Tiếng giai điệu của từng vùng; đoạn cao trào thêm bè quãng tám. */
-  private lead(k: Lead, t: number, f: number, len: number, dense: number) {
-    if (k === 'dan') this.monochord(t, f, len);
-    else if (k === 'chuong') this.bell(t, f);
-    else if (k === 'sao') this.flute(t, f, len);
-    else if (k === 'thuytinh') { this.tone(t, 'sine', f, f, 1.1, 0.06, 0, this.calm); this.tone(t + 0.012, 'sine', f * 3.01, f * 3, 0.35, 0.016, 0, this.calm); this.tone(t + 0.24, 'sine', f, f, 0.8, 0.018, 0, this.calm); }
-    else { this.monochord(t, f, len); this.tone(t, 'sawtooth', f * 0.97, f, len * 0.8, 0.02, 1500, this.calm); }
-    if (dense > 2) this.tone(t, 'triangle', f * 2, f * 2, len * 0.8, 0.03, 3200, this.hot);
-  }
-
-  /** Trống theo vùng; ô nhịp cuối mỗi đoạn có câu dồn. */
-  private beat(S: Song, t: number, b: number, dense: number, fill: boolean) {
-    if (fill && b >= 12 && dense) { this.wood(t, 200 + (b - 12) * 60); if (b % 2) this.snare(t); }
-    if (!dense) { if (b === 0) this.kick(t); if (b === 8) this.hat(t); return; }
-    const has = (...x: number[]) => x.includes(b);
-    if (S.drum === 'thep') { if (dense > 1 ? b % 4 === 0 : has(0, 8)) this.kick(t); if (b % 2) this.hat(t); if (has(4, 12)) this.snare(t); if (dense > 2 && has(7, 15)) this.kick(t); }
-    else if (S.drum === 'go') { if (has(0, 6, 10)) this.kick(t); if (has(3, 7, 8, 11, 14)) this.wood(t, b % 2 ? 620 : 880); if (b === 12) this.snare(t); if (dense > 1 && b % 4 === 2) this.hat(t); }
-    else if (S.drum === 'tay') { if (has(0, 3, 8)) this.kick(t); if (has(2, 6, 7, 10, 12, 14, 15)) this.wood(t, [250, 330, 210][b % 3]); if (b % 2) this.hat(t); if (has(4, 12) && dense > 1) this.snare(t); }
-    else if (S.drum === 'bang') { if (has(0, 10)) this.kick(t); if (b === 8) this.snare(t); if (has(4, 7, 13)) this.wood(t, 1500 + b * 60); if (dense > 1 && b % 2 === 0) this.hat(t); }
-    else { if (has(0, 5, 8, 11)) this.kick(t); if (has(4, 12)) this.snare(t); if (b % 4 !== 0) this.hat(t); if (dense > 1 && has(2, 6, 9, 14)) this.wood(t, 480); }
-  }
-  /** Trống lớn. */
-  private drum(t: number) { this.tone(t, 'sine', 92, 38, 0.5, 0.34, 0, this.hot); this.tone(t, 'triangle', 170, 60, 0.12, 0.1, 0, this.hot); }
-
-  private pad(t: number, f: number, dur: number) {
-    const ctx = this.ctx!;
-    for (const det of [-6, 6]) {
-      const o = ctx.createOscillator();
-      o.type = 'triangle'; o.frequency.value = f; o.detune.value = det;
-      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.04, t + dur * 0.3);
-      g.gain.linearRampToValueAtTime(0.0001, t + dur);
-      o.connect(lp).connect(g).connect(this.calm);
-      o.start(t); o.stop(t + dur + 0.05);
-    }
-  }
-
-  /** Tiếng đàn một dây: vào nốt từ dưới trượt lên, giữ, rung, rồi luyến xuống như tín hiệu vô tuyến tắt dần. */
-  private monochord(t: number, f: number, dur: number) {
-    const ctx = this.ctx!;
-    const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(f * 0.94, t);
-    o.frequency.exponentialRampToValueAtTime(f, t + 0.12);
-    o.frequency.setValueAtTime(f, t + dur * 0.6);
-    o.frequency.exponentialRampToValueAtTime(f * (Math.random() < 0.5 ? 1.06 : 0.94), t + dur);
-    const vib = ctx.createOscillator(); vib.frequency.value = 5.5;
-    const vg = ctx.createGain(); vg.gain.value = f * 0.012;
-    vib.connect(vg).connect(o.frequency);
-    const h = ctx.createOscillator(); h.type = 'sine'; h.frequency.value = f * 2;
-    const hg = ctx.createGain(); hg.gain.value = 0.25;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.09, t + 0.05);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); h.connect(hg).connect(g);
-    g.connect(this.calm);
-    for (const n of [o, vib, h]) { n.start(t); n.stop(t + dur + 0.05); }
-  }
-
-  /** Chuông gỗ ngân lệch: hai sóng không hoà nhau, tắt chậm. */
-  private bell(t: number, f: number) { this.tone(t, 'sine', f, f, 1.6, 0.07, 0, this.calm); this.tone(t, 'sine', f * 2.76, f * 2.74, 0.5, 0.025, 0, this.calm); }
-  /** Sáo khàn: sóng tam giác vuốt vào nốt, kèm hơi. */
-  private flute(t: number, f: number, dur: number) { this.tone(t, 'triangle', f * 0.97, f, dur, 0.06, 2600, this.calm); this.tone(t, 'sine', f * 2, f * 2.01, dur * 0.7, 0.012, 0, this.calm); }
-  /** Lớp gió hoặc hơi rừng thở theo ô nhịp. */
-  private breath(t: number, dur: number, freq: number) {
-    const ctx = this.ctx!, s = ctx.createBufferSource(); s.buffer = this.noise; s.loop = true;
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(freq * 0.6, t); f.frequency.linearRampToValueAtTime(freq, t + dur * 0.5); f.frequency.linearRampToValueAtTime(freq * 0.6, t + dur);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035, t + dur * 0.5); g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    s.connect(f).connect(g).connect(this.calm); s.start(t); s.stop(t + dur + 0.05);
-  }
-  private wood(t: number, f: number) { this.tone(t, 'sine', f * 1.3, f, 0.09, 0.13, 0, this.tense); }
-  private kick(t: number) { this.tone(t, 'sine', 130, 40, 0.18, 0.25, 0, this.tense); }
-  private hat(t: number) {
-    const ctx = this.ctx!;
-    const s = ctx.createBufferSource(); s.buffer = this.noise;
-    const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-    s.connect(f).connect(g).connect(this.tense); s.start(t, Math.random()); s.stop(t + 0.05);
-  }
-  private snare(t: number) {
-    const ctx = this.ctx!;
-    const s = ctx.createBufferSource(); s.buffer = this.noise;
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
-    s.connect(f).connect(g).connect(this.tense); s.start(t, Math.random()); s.stop(t + 0.16);
   }
 }
 

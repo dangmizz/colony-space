@@ -65,7 +65,7 @@ async function boot() {
   const toTitle = () => change(['momay.webp'], () => new Title(screen, { start: onStart, resume: () => resumeBattle() }));
   const worldMap = (r?: BattleResult) => change(MAP_FILES, () => new WorldMap(screen, { play: startBattle, title: toTitle }, r));
   /** Thắng trận cuối: chiếu cảnh kết rồi mới đi tiếp. */
-  const ending = (next: () => void) => { const pages: Page[] = story.ending[trueEnding(loadMeta()) ? 'true' : 'open']; return change(comicFiles(pages), () => new Comic(screen, next, pages)); };
+  const ending = (next: () => void) => { const pages: Page[] = story.ending[trueEnding(loadMeta()) ? 'true' : 'open']; return change(comicFiles(pages), () => { audio.music('ending'); return new Comic(screen, next, pages); }); };
   /** Hạ boss vùng lần đầu (theo cốt truyện mới): vài khung truyện dẫn sang chương sau. Tải hình hụt thì bỏ qua, lần thắng sau chiếu lại. */
   const chapter = async (r: BattleResult, next: () => void) => {
     const pages = (story.chapters as unknown as Record<string, Page[] | undefined>)[r.levelId], key = 'st.chapter.' + r.levelId;
