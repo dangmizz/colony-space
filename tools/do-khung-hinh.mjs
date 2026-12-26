@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const out = process.argv[2] || join(tmpdir(), 'db84-anh');
-const url = process.argv[3] || 'http://localhost:4173/thu-1a.html';
+const url = process.argv[3] || 'http://localhost:5173/thu-1a.html';
 const mode = process.argv[4] || 'tat-ca';
 mkdirSync(out, { recursive: true });
 const exe = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';

@@ -41,7 +41,7 @@ Bản chơi thử: https://dangmizz.github.io/do-bo-84/
 - `src/art/`: lớp hình. Mọi hình lấy qua `Art` trong `registry.ts`; số đo hoạt hình ở `src/data/art.json`. Tài liệu cho hoạ sĩ: `src/art/README.md`. Xem tất cả hình: `npm run dev` rồi mở `/preview-art.html`.
 - `src/art/sprite/`: hình bằng ảnh. `atlas.ts` đọc ảnh, `tower.ts` Súng Máy và Frozen, `pads.ts` Drone và Barrack, `trooper.ts` An, Vy, lính (mảnh rời ghép khớp), `bogi.ts` và `robots.ts` địch, `maps.ts` bản đồ, `fx.ts` hiệu ứng có trần số hạt. `Art.load()` nạp hết trước màn mở máy.
 - `src/phong.css`: phông Chakra Petch và Be Vietnam Pro đóng gói sẵn.
-- `thu-1a.html`, `src/app/thu1a.ts`: màn thử 1A, giữ để đối chiếu.
+- `thu-1a.html`, `src/app/thu1a.ts`: màn thử 1A, giữ để đối chiếu; chỉ mở được khi chạy `npm run dev`, không lên bản công khai.
 - `tools/anh/`: quy trình ảnh. Số đo cắt ở `cat.json`, đường đi của góc nền ở `thu1a.json`; `soi.py` ghép bảng soi.
 - `src/audio/`: âm thanh và nhạc tổng hợp bằng Web Audio, không có tệp tiếng. Nhạc năm vùng ở `music.ts`.
 - `src/data/story.json`, `tutorial.json`: thoại, truyện tranh, hai cái kết, mẹo và thẻ dạy.

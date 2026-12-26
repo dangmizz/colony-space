@@ -82,7 +82,7 @@ self.addEventListener('fetch', e => {
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  build: { target: 'es2020', chunkSizeWarningLimit: 1200, rollupOptions: { input: { main: 'index.html', thu1a: 'thu-1a.html', suaman: 'trinh-sua-man.html' } } },
+  build: { target: 'es2020', chunkSizeWarningLimit: 1200, rollupOptions: { input: { main: 'index.html', suaman: 'trinh-sua-man.html' } } },
   server: { host: true },
   preview: { host: true, port: 4173 },
   plugins: [offlineServiceWorker()],
