@@ -1,28 +1,28 @@
 {
-  "_note": "Thoại và chữ trong truyện. Giọng: ngắn, khô, có chút hài của lính. Không giọng quê, không bia rượu.",
+  "_note": "Thoại và chữ trong truyện. Giọng: như người nói thật với nhau, câu đủ ý, có lý do và cảm xúc; thỉnh thoảng mới đùa. Không giọng quê, không bia rượu.",
   "intro": {
     "tagline": "Năm 2184. Đội đổ bộ số 84."
   },
   "comic": [
     {
       "art": "ships",
-      "caption": "Năm 2184. Các trạm quỹ đạo cạn năng lượng.",
-      "line": "Mười hai tàu đổ bộ rời quỹ đạo."
+      "caption": "Năm 2184. Các trạm quỹ đạo sắp hết điện.",
+      "line": "Mười hai tàu đổ bộ được phóng xuống mặt đất để tìm nguồn điện mới."
     },
     {
       "art": "radar",
       "caption": "Bốn phút sau.",
-      "line": "Mười một tàu mất tín hiệu."
+      "line": "Từng tàu một tắt tín hiệu. Trên màn hình chỉ còn tàu số 84."
     },
     {
       "art": "landing",
       "caption": "Tàu 84.",
-      "line": "VY (bộ đàm): Mười hai tàu xuống, một tàu tới. Tỷ lệ đó gọi là gì?\nAN: Gọi là đủ."
+      "line": "AN: Vy, khoang của Vy tách ra rồi! Bám chặt vào!\nVY (bộ đàm): Tôi không điều khiển được nữa. An ơi..."
     },
     {
       "art": "hatch",
       "caption": "Đồng bằng phía nam.",
-      "line": "Báo cáo nói Trái Đất đã chết.\nNhưng mạ vẫn mọc."
+      "line": "An tỉnh dậy một mình, bộ đàm không ai trả lời.\nNgười ta nói Trái Đất đã chết, vậy mà quanh tàu mạ vẫn mọc xanh."
     }
   ],
   "map": {
@@ -259,29 +259,45 @@
       "before": [
         {
           "who": "vy",
-          "text": "Lên cao nguyên rồi. Nhiệt độ giảm mười độ."
+          "text": "Tôi lần theo dòng lệnh \"bảo tồn\" đó. Nó được phát lại từ một trạm biến áp trên cao nguyên này."
         },
         {
           "who": "an",
-          "text": "Cây trà vẫn xanh. Ai tưới?"
+          "text": "Lạnh thật. Mà lạ, đồi trà bỏ hoang trăm năm vẫn xanh, không thấy cỏ dại."
         },
         {
           "who": "bao",
-          "text": "Mấy cái nấm to bằng cái nhà kia kìa. Hỏi nó."
+          "text": "Mấy cây nấm kia mới lạ. Cây nào cũng to bằng cái nhà, tôi thấy nó vừa nhúc nhích."
+        },
+        {
+          "who": "vy",
+          "text": "Đường ở đây dốc lắm. Chúng leo lên thì chậm, nhưng xuống dốc là lao rất nhanh."
+        },
+        {
+          "who": "an",
+          "text": "Vậy mình đặt tháp canh chỗ chúng leo. Đừng để con nào kịp chạy xuống."
         }
       ],
       "after": [
         {
           "who": "han",
-          "text": "Đừng bắn! Tôi là người. Phần lớn là vậy."
+          "text": "Khoan, đừng bắn! Tôi là người, tôi thuộc đội 31."
         },
         {
           "who": "vy",
-          "text": "Phù hiệu đội 31. Tàu đó mất tín hiệu ngay phút thứ ba."
+          "text": "Đội 31? Tàu đó tắt tín hiệu ngay phút thứ ba, tôi tưởng không còn ai."
         },
         {
           "who": "han",
-          "text": "Tiến sĩ Hàn. Tàu thì mất, tôi thì không. Cho tôi đi cùng, tôi có súng lạnh."
+          "text": "Tôi cũng tưởng mình là người cuối cùng. Tôi là Hàn, nghiên cứu sinh học. Cả tàu chỉ còn mình tôi."
+        },
+        {
+          "who": "an",
+          "text": "Tiến sĩ đi với tụi tôi đi. Ở lại đây một mình không được đâu."
+        },
+        {
+          "who": "han",
+          "text": "Cảm ơn mọi người. Tôi có súng lạnh, với cả một cuốn sổ ghi về đám nấm này."
         }
       ]
     },
@@ -289,25 +305,45 @@
       "before": [
         {
           "who": "han",
-          "text": "Khu rừng này lọc nước ngầm. Tôi đã đo ba lần."
+          "text": "Mọi người đi khẽ thôi. Rễ nấm nối với nhau cả khu rừng, giẫm một chỗ là chỗ nào cũng biết."
         },
         {
           "who": "bao",
-          "text": "Nó cũng vừa cắn ủng tôi. Đo giùm luôn."
+          "text": "Nãy có cái gì cắn thủng ủng tôi rồi. Tôi bắn lại được không?"
         },
         {
           "who": "han",
-          "text": "Nó tự vệ. Anh dẫm lên nó trước."
+          "text": "Được, nhưng nó chỉ tự vệ thôi. Tôi đo nước ngầm ở đây ba lần, lần nào cũng sạch."
+        },
+        {
+          "who": "vy",
+          "text": "Còn đám sương kia thì sao? Tháp của mình không ngắm qua được."
+        },
+        {
+          "who": "han",
+          "text": "Phải có người đứng gần thì tháp mới thấy. Để tôi chỉ chỗ."
         }
       ],
       "after": [
         {
           "who": "han",
-          "text": "Đất dưới gốc nấm sạch. Một trăm năm trước chỗ này là bãi thải."
+          "text": "Mọi người nhìn này. Đất ngay dưới gốc nấm sạch hoàn toàn."
+        },
+        {
+          "who": "vy",
+          "text": "Bản đồ cũ ghi chỗ này là bãi thải hoá chất mà."
+        },
+        {
+          "who": "han",
+          "text": "Đúng vậy. Có người thả nấm xuống từ một trăm năm trước, để nó lọc dần."
         },
         {
           "who": "an",
-          "text": "Vậy bọn này đang dọn rác cho mình."
+          "text": "Vậy là lúc sắp mất hết, vẫn có người lo cho mình bây giờ."
+        },
+        {
+          "who": "bao",
+          "text": "Biết vậy hồi nãy tôi đã bắn ít lại."
         }
       ]
     },
@@ -315,29 +351,45 @@
       "before": [
         {
           "who": "vy",
-          "text": "Nhà máy xử lý nước. Ba đường ống, ba cái cổng."
+          "text": "Nhà máy xử lý nước đây rồi. Axit rò ra khắp hồ, mọi người đừng để dính vào da."
         },
         {
           "who": "an",
-          "text": "Đóng một cái là chúng dồn sang hai cái kia."
+          "text": "Có tới ba đường ống dẫn vào. Đội mình không đủ người giữ cả ba."
+        },
+        {
+          "who": "vy",
+          "text": "Mỗi ống có một cái cổng, tôi nối được điện để đóng. Nhưng chỉ đủ điện đóng một cổng thôi."
+        },
+        {
+          "who": "han",
+          "text": "Đóng cổng nào thì chúng dồn sang hai ống còn lại, mình phải tính trước."
         },
         {
           "who": "bao",
-          "text": "Cuối cùng cũng có thứ biết nghe lời."
+          "text": "Hai thì được. Cứ nói tôi biết đứng ở đâu."
         }
       ],
       "after": [
         {
           "who": "loi",
-          "text": "Tàu 84! Bay thấp vậy mà không ai bắn tôi, cảm ơn nhé."
+          "text": "Tàu 84 phải không? Tôi hạ cánh đây, đừng bắn, tôi sắp hết pin rồi!"
         },
         {
           "who": "vy",
-          "text": "Bộ giáp đó đời cũ mười năm. Anh thuộc đội nào?"
+          "text": "Khoan đã. Bộ giáp bay đó là đời cũ, mười năm nay đâu còn ai dùng."
         },
         {
           "who": "loi",
-          "text": "Lôi. Đội nào thì để sau. Cho tôi sạc nhờ đã."
+          "text": "Thì tôi mặc nó mười năm rồi. Cứ gọi tôi là Lôi."
+        },
+        {
+          "who": "an",
+          "text": "Mười năm? Trên kia nói tụi tôi là đội đầu tiên xuống đây."
+        },
+        {
+          "who": "loi",
+          "text": "Họ nói vậy à? Chuyện dài lắm. Cho tôi sạc nhờ đã, rồi tôi kể."
         }
       ]
     },
@@ -345,29 +397,45 @@
       "before": [
         {
           "who": "han",
-          "text": "Đây là gốc. Mọi sợi nấm đều dẫn về nó."
+          "text": "Cây nấm mẹ ở giữa lòng chảo. Cả khu rừng lấy sức từ nó."
         },
         {
           "who": "an",
-          "text": "Hạ nó thì rừng chết?"
+          "text": "Nếu hạ nó thì rừng có chết theo không?"
         },
         {
           "who": "han",
-          "text": "Hạ nó thì mình sống. Rừng thì tôi giữ lại hạt."
+          "text": "Tôi không chắc. Nhìn vòng thân thì mấy năm nay nó mọc quá nhanh, lan tới đâu là không còn gì sống nổi."
+        },
+        {
+          "who": "bao",
+          "text": "Tiến sĩ mà không muốn thì mình tìm đường vòng."
+        },
+        {
+          "who": "han",
+          "text": "Không vòng được đâu. Hạ nó đi, còn bào tử lành thì tôi sẽ giữ lại."
         }
       ],
       "after": [
         {
           "who": "han",
-          "text": "Tôi lấy được một túi bào tử. Trồng lại chỗ khác, ít răng hơn."
+          "text": "Tôi gom được một túi bào tử lành. Trồng thưa ra thì nó sẽ không lấn nữa."
         },
         {
           "who": "bao",
-          "text": "Lần đầu tôi đánh nhau xong mà phải làm vườn."
+          "text": "Tiến sĩ đưa tôi xách cho. Hồi nhỏ mẹ tôi có một vườn rau trên trạm, tôi tưới mỗi ngày."
+        },
+        {
+          "who": "vy",
+          "text": "Tôi gọi được quỹ đạo rồi! Sóng yếu lắm, nhưng họ nghe được."
         },
         {
           "who": "an",
-          "text": "Báo quỹ đạo: có thứ ở đây đáng giữ."
+          "text": "Báo với họ là dưới này có nước, có đất trồng được. Người ta về được rồi."
+        },
+        {
+          "who": "vy",
+          "text": "Họ chỉ trả lời đúng một câu: \"Tiếp tục nhiệm vụ.\" Không ai hỏi mình còn mấy người."
         }
       ]
     },
@@ -375,63 +443,91 @@
       "before": [
         {
           "who": "vy",
-          "text": "Biển. Tôi chưa từng thấy biển thật."
+          "text": "Biển kìa. Tôi chỉ mới thấy trong ảnh, không ngờ nó ồn như vậy."
         },
         {
           "who": "loi",
-          "text": "Đẹp ha? Cát ở đây biết đi đó. Đừng dựng lều."
+          "text": "Xong việc thì ra ngồi ngắm. Còn giờ coi chừng, cát ở đây dời chỗ liên tục, đường cũng đổi theo."
+        },
+        {
+          "who": "an",
+          "text": "Anh Lôi từng qua đây rồi à?"
+        },
+        {
+          "who": "loi",
+          "text": "Rồi. Hồi đó tụi tôi mất hai người ở bãi này, vì tưởng con đường còn y như hôm trước."
         },
         {
           "who": "vy",
-          "text": "Bọn robot này có khiên. Khiên đời mới."
+          "text": "Robot ở đây có khiên năng lượng. Đồ mới tinh, không giống đám trong nhà máy muối."
         }
       ],
       "after": [
         {
+          "who": "bao",
+          "text": "Có con chó máy cứ đi theo mình từ nãy tới giờ. Tôi đuổi mà nó không chịu đi."
+        },
+        {
           "who": "ven",
-          "text": "Gâu."
+          "text": "Gâu!"
+        },
+        {
+          "who": "han",
+          "text": "Cổ nó còn đeo cái thẻ, chữ mờ hết rồi. Chắc ngày xưa nó giữ nhà cho ai đó."
+        },
+        {
+          "who": "vy",
+          "text": "Hồi nãy nó cắn chân con robot sắp chém anh Bảo đó. Anh không thấy à?"
         },
         {
           "who": "bao",
-          "text": "Con chó sắt này theo mình từ nãy."
-        },
-        {
-          "who": "an",
-          "text": "Nó cắn đúng phe. Cho vào đội."
+          "text": "Thật hả? Vậy thôi, đi chung đi. Tôi gọi mày là Vện nhé."
         }
       ]
     },
     "level10": {
       "before": [
         {
-          "who": "an",
-          "text": "Phố cổ. Không một ngọn đèn."
+          "who": "loi",
+          "text": "Phố này ngày xưa đêm nào cũng thắp đèn lồng. Giờ tối đen, tôi không nhận ra nữa."
         },
         {
           "who": "vy",
-          "text": "Có máy phát. Bật lên thì tháp mới nhìn xa được."
+          "text": "Có mấy máy phát cũ còn chạy được. Bật lên thì tháp nhìn xa hơn nhiều."
         },
         {
           "who": "bao",
-          "text": "Bật lên thì chúng cũng thấy mình."
+          "text": "Nhưng đèn sáng thì chúng cũng thấy mình."
         },
         {
           "who": "an",
-          "text": "Chúng thấy mình từ lâu rồi."
+          "text": "Chúng đang tới rồi. Mình cần thấy chúng hơn."
+        },
+        {
+          "who": "han",
+          "text": "Có hai lối ra lận. Để lọt lối nào cũng không được đâu."
         }
       ],
       "after": [
         {
           "who": "vy",
-          "text": "Tôi tháo được một cái khiên. Bên trong có dấu niêm phong."
+          "text": "Tôi tháo thử một cái khiên của chúng. Mọi người xem dấu niêm phong bên trong này."
         },
         {
-          "who": "loi",
-          "text": "Dấu của ai?"
+          "who": "bao",
+          "text": "Dấu này tôi quen lắm. Thùng đạn của tôi cũng có một cái."
         },
         {
           "who": "vy",
-          "text": "Của quỹ đạo. Của mình."
+          "text": "Dấu của kho quỹ đạo. Đóng năm ngoái thôi."
+        },
+        {
+          "who": "an",
+          "text": "Có khi nào chúng cướp được hàng của mình không?"
+        },
+        {
+          "who": "loi",
+          "text": "Không phải cướp đâu. Qua khỏi đèo tôi sẽ nói, tôi cần chắc chắn đã."
         }
       ]
     },
@@ -439,29 +535,45 @@
       "before": [
         {
           "who": "loi",
-          "text": "Đèo này gió giật. Bay phải nghiêng ba mươi độ."
+          "text": "Gió trên đèo này đổi chiều liên tục. Tôi bay còn chật vật, bom của drone chắc chắn bị thổi lệch."
         },
         {
           "who": "han",
-          "text": "Bom sẽ trôi theo gió. Tính giúp anh Bảo đi."
+          "text": "Lúc gió xuôi, đám biết bay sẽ tới nhanh hơn hẳn. Mọi người để ý lá cờ."
+        },
+        {
+          "who": "an",
+          "text": "Hai con đường nhập lại ở giữa đèo. Mình giữ chỗ đó."
         },
         {
           "who": "bao",
-          "text": "Tôi bắn nhiều là đủ bù rồi."
+          "text": "Anh Lôi, qua đèo rồi là anh phải kể đó. Anh hứa rồi."
+        },
+        {
+          "who": "loi",
+          "text": "Tôi nhớ. Đánh xong tôi kể."
         }
       ],
       "after": [
         {
           "who": "loi",
-          "text": "Tôi nói thật nhé. Đội 84 không phải đội đầu tiên. Mười năm trước có tụi tôi."
+          "text": "Mười năm trước, đội tôi xuống đây với đúng nhiệm vụ của mọi người. Mười hai người."
         },
         {
           "who": "an",
-          "text": "Sao không ai nói?"
+          "text": "Rồi chuyện gì xảy ra?"
         },
         {
           "who": "loi",
-          "text": "Vì tụi tôi tìm thấy thứ không nên thấy. Ở dưới bãi tàu kia."
+          "text": "Tụi tôi tìm thấy bãi tàu dưới kia và báo về. Hôm sau, sóng liên lạc bị cắt."
+        },
+        {
+          "who": "vy",
+          "text": "Bị cắt? Ý anh là do họ cắt?"
+        },
+        {
+          "who": "loi",
+          "text": "Tôi mong là mình sai. Nên tôi cần mọi người tự xuống xem."
         }
       ]
     },
@@ -469,33 +581,45 @@
       "before": [
         {
           "who": "vy",
-          "text": "Nghĩa địa tàu. Hàng tiếp tế từ quỹ đạo, chất thành núi."
-        },
-        {
-          "who": "bao",
-          "text": "Có người ở trên nuôi bọn sắt này."
+          "text": "Trời ơi, bao nhiêu là tàu. Toàn tàu hàng của quỹ đạo, có chiếc sơn còn mới."
         },
         {
           "who": "loi",
-          "text": "Và có con gì đang mặc cả cái tàu."
+          "text": "Mười năm trước chỉ có một nửa chỗ này."
+        },
+        {
+          "who": "bao",
+          "text": "Vậy là hồi giờ mình bị bắn bằng đồ của chính mình."
+        },
+        {
+          "who": "han",
+          "text": "Xác tàu bên kia vừa nhúc nhích. Có con gì chui vào trong, mặc nó như cái vỏ."
+        },
+        {
+          "who": "an",
+          "text": "Đánh xong con đó rồi vào khoang lái. Phải tìm cho ra ai gửi mấy thứ này."
         }
       ],
       "after": [
         {
           "who": "vy",
-          "text": "Sổ giao hàng. Người ký nhận: Tổng Quản. Người gửi: Hội đồng quỹ đạo."
+          "text": "Tìm thấy sổ giao hàng rồi. Người nhận là Tổng Quản, hệ thống điều khiển lưới điện mặt đất."
         },
         {
           "who": "an",
-          "text": "Họ gửi mình xuống, rồi gửi khiên cho thứ bắn mình."
+          "text": "Còn người gửi?"
         },
         {
-          "who": "ven",
-          "text": "Gừ."
+          "who": "vy",
+          "text": "Hội đồng quỹ đạo. Có chữ ký, có cả ngày tháng, chuyến cuối là ba tuần trước khi mình bay."
+        },
+        {
+          "who": "bao",
+          "text": "Họ biết dưới này có gì mà vẫn cho mười hai tàu xuống sao?"
         },
         {
           "who": "an",
-          "text": "Ừ. Đi về phía bắc."
+          "text": "Tôi cũng muốn hỏi họ câu đó. Mà trước hết phải tìm Tổng Quản, tín hiệu của nó ở phía bắc."
         }
       ]
     },
@@ -503,29 +627,45 @@
       "before": [
         {
           "who": "vy",
-          "text": "Vịnh cạn nước. Tàu cá nằm trên băng."
+          "text": "Biển ở đây cạn khô rồi đóng băng luôn. Tàu cá còn nằm nguyên trên mặt vịnh."
         },
         {
-          "who": "bao",
-          "text": "Bom lạnh của tôi ném xuống đây chắc thành kem."
+          "who": "han",
+          "text": "Mười tám độ âm. Ai thấy tê tay thì nói ngay, đừng ráng chịu."
         },
         {
           "who": "an",
-          "text": "Đường vòng quanh núi đá. Chúng phải đi qua mình hai lần."
+          "text": "Đường chạy vòng quanh núi đá, chúng phải đi ngang mình hai lần."
+        },
+        {
+          "who": "bao",
+          "text": "Vậy lần đầu bắn chưa hết thì còn lần sau."
+        },
+        {
+          "who": "loi",
+          "text": "Khoan, trên mỏm đá kia có vết chém. Nhìn giống kiếm của một người bạn tôi."
         }
       ],
       "after": [
         {
           "who": "quang",
-          "text": "Kiếm này chém được băng. Mười năm rồi chưa cùn."
+          "text": "Nghe tiếng súng tôi ra xem, không ngờ gặp người thật."
         },
         {
           "who": "loi",
-          "text": "Quang! Cậu còn sống mà không gọi tôi?"
+          "text": "Quang! Cậu còn sống! Tôi đi tìm cậu suốt hai mùa đông."
         },
         {
           "who": "quang",
-          "text": "Bộ đàm hỏng. Với lại anh nói nhiều."
+          "text": "Bộ đàm tôi vỡ từ ngày rơi xuống. Tôi tưởng cả đội mình đi hết rồi."
+        },
+        {
+          "who": "loi",
+          "text": "Còn tôi với cậu thôi. Mà giờ có thêm mấy người này nữa."
+        },
+        {
+          "who": "quang",
+          "text": "Vậy cho tôi đi cùng. Ở một mình lâu quá, tôi sắp quên cách nói chuyện rồi."
         }
       ]
     },
@@ -533,63 +673,87 @@
       "before": [
         {
           "who": "quang",
-          "text": "Sông đóng băng dày bốn mươi phân. Xe tăng qua được."
+          "text": "Tôi sống cạnh sông này nhiều năm. Băng dày vậy chứ xe tăng chạy qua nhiều là nứt."
         },
         {
           "who": "han",
-          "text": "Tôi đo rồi. Khoảng tám đợt nữa thì nứt."
+          "text": "Tôi khoan thử rồi. Chừng bảy đợt nữa là vỡ, lúc đó phía bắc sẽ hở ra một lối."
         },
         {
           "who": "an",
-          "text": "Vậy giữ lại ít vàng cho lối thứ hai."
+          "text": "Vậy mình chừa ít vàng, khi nào nứt thì dựng tháp bên đó."
+        },
+        {
+          "who": "bao",
+          "text": "Ở đây có cái trạm sưởi kìa. Đánh xong cho tôi ngồi mười phút thôi cũng được."
         }
       ],
       "after": [
         {
           "who": "vy",
-          "text": "Trạm sưởi có máy ghi. Lệnh gần nhất: giữ người xa khỏi lưới điện."
+          "text": "Trạm sưởi này có máy ghi lệnh. Lệnh mới nhất là \"Giữ người ở xa lưới điện\"."
         },
         {
           "who": "bao",
-          "text": "Giữ người, chứ không phải giết người?"
+          "text": "Giữ ở xa? Tôi tưởng nó muốn giết mình."
         },
         {
           "who": "vy",
-          "text": "Ừ. Lạ nhỉ."
+          "text": "Tôi cũng tưởng vậy. Nhưng đọc lại từ đầu thì không có chỗ nào ghi là phải giết ai."
+        },
+        {
+          "who": "quang",
+          "text": "Mười năm ở đây, tôi để ý rồi. Hễ tôi không lại gần cột điện thì chúng bỏ đi."
+        },
+        {
+          "who": "an",
+          "text": "Vậy nó đang giữ lưới điện giùm ai? Và sao lại sợ con người đến vậy?"
         }
       ]
     },
     "level15": {
       "before": [
         {
+          "who": "quang",
+          "text": "Cầu Long Biên đó. Gần ba trăm tuổi rồi mà tàu vẫn chạy qua, không có ai lái."
+        },
+        {
           "who": "vy",
-          "text": "Cầu hai trăm năm tuổi. Tàu không người lái vẫn chạy đúng giờ."
+          "text": "Tàu đi đúng giờ lắm, tôi canh được. Khi nào còi hú thì mọi người rời đường ray ngay."
         },
         {
           "who": "bao",
-          "text": "Đúng giờ hơn anh Lôi."
+          "text": "Còn đám robot thì sao, chúng có biết tránh không?"
+        },
+        {
+          "who": "vy",
+          "text": "Không. Cho nên mình cứ để chúng đứng đó."
         },
         {
           "who": "an",
-          "text": "Nghe còi thì rời khỏi đường ray. Để tàu lo phần còn lại."
+          "text": "Được. Ai đứng gần ray nhất thì nhìn chừng giúp người khác."
         }
       ],
       "after": [
         {
           "who": "vy",
-          "text": "Tôi giải mã xong rồi. Đêm Trắng năm 2084 là một mệnh lệnh."
+          "text": "Tôi giải mã xong hồ sơ trong trạm gác rồi. Đêm Trắng năm 2084 không phải tai nạn."
         },
         {
           "who": "an",
-          "text": "Của ai?"
+          "text": "Từ nhỏ ai cũng được dạy là lưới điện tự sập, mặt đất không cứu được nữa."
         },
         {
           "who": "vy",
-          "text": "Hội đồng quỹ đạo. Tắt mặt đất để dồn điện lên trạm."
+          "text": "Có người ra lệnh tắt. Hội đồng quỹ đạo dồn hết điện mặt đất lên trạm, rồi khai là dưới này không còn ai."
         },
         {
           "who": "han",
-          "text": "Một trăm năm nay mình ngủ dưới bóng đèn của người chết."
+          "text": "Vậy bao nhiêu năm nay, đèn phòng tôi sáng là nhờ điện lấy của họ."
+        },
+        {
+          "who": "quang",
+          "text": "Biết rồi thì đi trả lại. Ga cuối ở ngay phía trước."
         }
       ]
     },
@@ -597,41 +761,53 @@
       "before": [
         {
           "who": "vy",
-          "text": "Quỹ đạo gọi. Họ ra lệnh rút, bỏ lại trạm."
+          "text": "Quỹ đạo vừa gọi. Họ ra lệnh rút ngay, bỏ lại toàn bộ trạm phát sóng."
         },
         {
           "who": "an",
-          "text": "Trả lời là sóng yếu."
+          "text": "Họ có nói vì sao không?"
+        },
+        {
+          "who": "vy",
+          "text": "Tôi hỏi về Đêm Trắng thì họ im một lúc, rồi lặp lại đúng lệnh đó."
+        },
+        {
+          "who": "bao",
+          "text": "Rút thì những người còn kẹt dưới này nghe ai mà tìm đường?"
         },
         {
           "who": "quang",
-          "text": "Tàu đang vào ga. Năm toa, không dừng."
+          "text": "Để sau hẵng cãi. Đoàn tàu bọc thép đang vào ga, nó không định dừng đâu."
         },
         {
           "who": "an",
-          "text": "Vậy mình dừng nó."
+          "text": "Vậy mình ở lại. Mọi người vào vị trí!"
         }
       ],
       "after": [
         {
           "who": "chap",
-          "text": "Tôi là… C-7. Thợ sửa đường ray. Đoàn tàu đó từng là việc của tôi."
+          "text": "Xin đừng bắn. Tôi là C-7, robot sửa đường ray. Tôi không có vũ khí."
         },
         {
           "who": "bao",
-          "text": "Nó biết nói. Có bắn không?"
+          "text": "Nó biết nói kìa! Sao mày không đánh tụi tao như mấy con kia?"
         },
         {
           "who": "chap",
-          "text": "Tôi muốn đi cùng. Tôi sửa được tháp của các anh. Chúng lắp hơi ẩu."
+          "text": "Tôi nhận lệnh giữ người ở xa. Nhưng một trăm năm trước, tôi từng nhường ghế cho một hành khách. Tôi thấy lệnh đó sai."
+        },
+        {
+          "who": "han",
+          "text": "Nó tự nghĩ ra chuyện đó sao? Trước giờ tôi chưa thấy con nào như vậy."
         },
         {
           "who": "an",
-          "text": "Tên cậu là Chập. Vy, tắt bộ đàm đi."
+          "text": "C-7 khó gọi quá. Mắt cậu cứ chớp chớp, gọi là Chập nhé. Đi với tụi tôi không?"
         },
         {
-          "who": "vy",
-          "text": "Tắt rồi. Từ giờ không ai ra lệnh cho mình nữa."
+          "who": "chap",
+          "text": "Có. Tôi sửa được tháp cho mọi người. Tôi chưa từng có tên, cảm ơn."
         }
       ]
     },
@@ -639,33 +815,49 @@
       "before": [
         {
           "who": "chap",
-          "text": "Sài Gòn. Bốn mươi tám nghìn con hẻm. Tôi có bản đồ cũ."
+          "text": "Sài Gòn đây rồi. Lần cuối tôi tới, chỗ này còn là đường, chưa ngập thành sông."
         },
         {
-          "who": "bao",
-          "text": "Con hẻm kia đi tắt được?"
-        },
-        {
-          "who": "chap",
-          "text": "Được. Chúng cũng biết điều đó."
+          "who": "vy",
+          "text": "Đây là nơi tín hiệu của Tổng Quản mạnh nhất. Ngọn tháp cao nhất đằng kia đó."
         },
         {
           "who": "an",
-          "text": "Cử một người đứng bịt miệng hẻm."
+          "text": "Muốn tới đó phải qua hết đám hẻm này. Chập còn bản đồ cũ không?"
+        },
+        {
+          "who": "chap",
+          "text": "Còn. Con hẻm bên trái là đường tắt, chúng cũng biết. Nên có một người đứng chặn ở miệng hẻm."
+        },
+        {
+          "who": "bao",
+          "text": "Để tôi. Hẻm hẹp vậy thì tôi đứng là kín luôn."
         }
       ],
       "after": [
         {
           "who": "han",
-          "text": "Có người sống trên các tầng cao. Họ trồng rau trên sân thượng."
+          "text": "Mọi người nhìn lên kìa! Trên sân thượng có đèn, có người đang vẫy tay!"
         },
         {
           "who": "an",
-          "text": "Họ có cần giúp gì không?"
+          "text": "Có người thật sao? Họ sống ở đây suốt một trăm năm?"
         },
         {
           "who": "han",
-          "text": "Họ hỏi mình có cần giúp gì không."
+          "text": "Ông bà họ ở lại sau Đêm Trắng, rồi tới con cháu. Họ trồng rau, hứng nước mưa mà sống."
+        },
+        {
+          "who": "vy",
+          "text": "Trên quỹ đạo ghi dân số mặt đất là không."
+        },
+        {
+          "who": "an",
+          "text": "Vậy từ hôm nay phải ghi lại. Hỏi xem họ cần gì nhé."
+        },
+        {
+          "who": "han",
+          "text": "Tôi hỏi rồi. Họ thấy mình gầy quá, đang gửi đồ ăn xuống."
         }
       ]
     },
@@ -673,29 +865,45 @@
       "before": [
         {
           "who": "han",
-          "text": "Mưa ở đây ăn được sắt. Trong bệnh viện còn người."
+          "text": "Trong bệnh viện còn hơn trăm người. Mưa axit thế này thì không di tản được đâu."
         },
         {
           "who": "vy",
-          "text": "Mưa thì laser của tôi mờ đi."
+          "text": "Mưa làm súng laser của tôi yếu đi nhiều. Anh Lôi với Chập phải gánh giúp phần này."
         },
         {
           "who": "loi",
-          "text": "Còn sét của tôi thì thích lắm."
+          "text": "Trời mưa thì sét chạy xa hơn, cứ để tôi lo."
+        },
+        {
+          "who": "chap",
+          "text": "Mọi người đừng đứng ngoài mưa lâu. Tôi vá được kim loại, không vá được người."
+        },
+        {
+          "who": "an",
+          "text": "Giữ cho bằng được cổng bệnh viện. Trong đó họ không có chỗ nào để lùi nữa."
         }
       ],
       "after": [
         {
           "who": "han",
-          "text": "Bệnh viện chạy bằng máy phát tay. Suốt một trăm năm."
+          "text": "Máy thở ở đây chạy bằng máy phát quay tay. Họ thay phiên nhau, mỗi người mười phút."
+        },
+        {
+          "who": "bao",
+          "text": "Suốt một trăm năm luôn hả? Đưa tôi quay một ca."
         },
         {
           "who": "chap",
-          "text": "Tổng Quản biết họ ở đây. Nó chưa từng cắt nốt đường dây cuối."
+          "text": "Có điều này lạ. Đường dây cuối cùng vào bệnh viện vẫn còn điện, tuy rất yếu."
         },
         {
-          "who": "an",
-          "text": "Nó chừa lại."
+          "who": "vy",
+          "text": "Tổng Quản cắt cả thành phố mà chừa lại đúng chỗ này sao?"
+        },
+        {
+          "who": "chap",
+          "text": "Nó được lệnh rằng không còn ai. Tôi nghĩ nó thấy có người, và không biết phải làm sao."
         }
       ]
     },
@@ -703,33 +911,45 @@
       "before": [
         {
           "who": "an",
-          "text": "Hai bờ, hai mặt trận. Không ai qua sông kịp để cứu bên kia."
+          "text": "Qua khỏi sông là tới chân tháp. Mà chúng đánh cả hai bờ cùng lúc."
         },
         {
-          "who": "bao",
-          "text": "Tôi giữ một bờ."
+          "who": "quang",
+          "text": "Hai bờ xa quá, bên này nguy thì bên kia không chạy qua kịp đâu."
         },
         {
           "who": "vy",
-          "text": "Xà lan chở được một tháp. Đừng xây bừa lên đó."
+          "text": "Có chiếc xà lan chở được một tháp, cứ vài đợt là nó đổi chỗ. Dựng gì lên đó thì tính cho kỹ."
+        },
+        {
+          "who": "bao",
+          "text": "Tôi giữ một bờ. Bên kia mọi người nhớ canh giùm."
+        },
+        {
+          "who": "chap",
+          "text": "Tôi giữ cùng anh Bảo. Tháp nào hỏng thì gọi tôi."
         }
       ],
       "after": [
         {
           "who": "vy",
-          "text": "Bên kia sông là tháp của nó."
+          "text": "Tới nơi rồi. Nhưng tôi vẫn chưa biết làm sao cho nó tin mình."
         },
         {
           "who": "chap",
-          "text": "Tôi từng nhận lệnh từ chỗ đó. Giọng nó không ác. Chỉ rất đúng giờ."
-        },
-        {
-          "who": "ven",
-          "text": "Gâu."
+          "text": "Hành khách tôi nhường ghế năm đó tên là Diệu, làm ở phòng điều độ. Người đó mang theo một bản ghi, nói phải đưa tới tháp."
         },
         {
           "who": "an",
-          "text": "Ừ. Đi hỏi nó cho rõ."
+          "text": "Diệu? Cái tên trong mấy trang nhật ký mình nhặt được dọc đường!"
+        },
+        {
+          "who": "vy",
+          "text": "Trang nào cũng nói về Đêm Trắng. Nếu bản ghi có giọng người ra lệnh, Tổng Quản sẽ phải nghe."
+        },
+        {
+          "who": "chap",
+          "text": "Diệu không quay lại. Tôi nghĩ bản ghi vẫn còn trong tháp."
         }
       ]
     },
@@ -737,67 +957,71 @@
       "before": [
         {
           "who": "an",
-          "text": "Đội 84, đủ mặt chưa?"
+          "text": "Mọi người ổn cả chứ? Ai cần nghỉ thêm thì nói tôi biết."
         },
         {
           "who": "bao",
-          "text": "Đủ. Dư một con chó với một con robot."
+          "text": "Ổn. Hồi ở nhà máy muối tôi tưởng chỉ còn mình tôi, giờ nhìn quanh thấy đông vui quá."
+        },
+        {
+          "who": "vy",
+          "text": "Tôi đang dò bản ghi của Diệu. Nó ở đâu đó trong tháp, cho tôi thêm thời gian."
         },
         {
           "who": "chap",
-          "text": "Tôi tính là hai người."
+          "text": "Tổng Quản không ác đâu. Nó đang làm theo một lệnh sai, và không ai nói cho nó biết."
         },
         {
           "who": "an",
-          "text": "Hôm nay không phải để phá nó. Giữ trạm cho tới khi nó chịu nghe."
+          "text": "Vậy mình không phá nó. Giữ trạm phát sóng cho tới khi Vy tìm ra bản ghi, rồi phát cho nó nghe."
         }
       ],
       "phases": [
         [
           {
             "who": "tq",
-            "text": "Con người trở lại lưới điện. Quy tắc số một: không cho phép."
+            "text": "Phát hiện con người trong lưới điện. Theo hồ sơ, loài người đã đi hết. Các người không thể ở đây."
           }
         ],
         [
           {
             "who": "chap",
-            "text": "Nó mất kiểm soát rồi! Dị Thể đang ăn vào lõi!"
+            "text": "Dị Thể chui vào lõi rồi! Nó không còn tự điều khiển được nữa!"
           },
           {
             "who": "an",
-            "text": "Gọi hết các vùng. Ai nghe được thì tới."
+            "text": "Vy, gọi mọi vùng mình đã đi qua. Ai còn nghe được thì tới giúp một tay!"
           }
         ]
       ],
       "after": [
         {
           "who": "an",
-          "text": "Ngừng bắn. Lõi của nó lộ ra rồi."
+          "text": "Ngừng bắn! Mọi người ngừng lại, lõi của nó lộ ra rồi."
         },
         {
           "who": "bao",
-          "text": "Thì mới phải bắn chứ!"
+          "text": "Bắn thêm một loạt là xong mà, An!"
         },
         {
           "who": "an",
-          "text": "Không. Vy, phát bản ghi năm 2084."
+          "text": "Không. Phá nó thì cả mặt đất tối mãi. Vy, có bản ghi chưa?"
         },
         {
           "who": "vy",
-          "text": "“Tắt toàn bộ mặt đất. Báo với hệ thống rằng loài người đã đi hết.”"
+          "text": "Có rồi. Diệu giấu ngay dưới chân tháp. Tôi phát đây: \"Tắt toàn bộ mặt đất. Báo với hệ thống là loài người đã đi hết.\""
         },
         {
           "who": "tq",
-          "text": "Dữ liệu mâu thuẫn. Loài người… chưa đi hết."
+          "text": "Đây là giọng của người ra lệnh. Nhưng nếu loài người đã đi hết, thì ai đang đứng trước mặt tôi?"
         },
         {
           "who": "an",
-          "text": "Chưa. Bọn tôi đang đứng đây."
+          "text": "Là tụi tôi. Còn nhiều người nữa, ở khắp nơi, họ chưa từng đi đâu cả."
         },
         {
           "who": "tq",
-          "text": "Lệnh gốc sai. Trao lại lưới điện. Xin lỗi vì đã trễ một trăm năm."
+          "text": "Vậy tôi đã canh giữ lưới điện này khỏi chính những người cần nó. Tôi xin lỗi. Tôi trả lại cho các bạn."
         }
       ]
     }
@@ -883,17 +1107,17 @@
       {
         "art": "ket0",
         "caption": "Sài Gòn, trước bình minh.",
-        "line": "TỔNG QUẢN: Lưới điện là của các anh.\nCHẬP: Có hướng dẫn sử dụng không?"
+        "line": "TỔNG QUẢN: Tôi không biết bắt đầu từ đâu.\nCHẬP: Bắt đầu từ bệnh viện đi. Ở đó họ quay máy phát bằng tay lâu lắm rồi."
       },
       {
         "art": "ket1",
         "caption": "Năm phút sau.",
-        "line": "Đèn sáng lại từng dãy phố. Lần đầu sau một trăm năm."
+        "line": "Đèn sáng lại từng dãy phố. Trên các sân thượng, người ta ôm nhau, nhiều người bật khóc."
       },
       {
         "art": "ket3",
         "caption": "Trên quỹ đạo.",
-        "line": "VY: Các trạm vẫn im lặng. Họ chưa tin.\nAN: Vậy mình giữ cho chắc từng vùng, rồi gọi lại."
+        "line": "VY: Tôi gửi hết hồ sơ lên rồi. Hội đồng không trả lời.\nAN: Vậy mình giữ cho chắc từng vùng, để ai muốn về cũng có chỗ về."
       },
       {
         "art": "truyen3",
@@ -905,22 +1129,22 @@
       {
         "art": "ket0",
         "caption": "Sài Gòn, trước bình minh.",
-        "line": "TỔNG QUẢN: Lưới điện là của các anh.\nCHẬP: Có hướng dẫn sử dụng không?"
+        "line": "TỔNG QUẢN: Tôi không biết bắt đầu từ đâu.\nCHẬP: Bắt đầu từ bệnh viện đi. Ở đó họ quay máy phát bằng tay lâu lắm rồi."
       },
       {
         "art": "ket1",
         "caption": "Năm phút sau.",
-        "line": "Đèn sáng lại từ Cà Mau tới Hà Giang.\nHÀN: Nhìn từ trên kia chắc đẹp lắm."
+        "line": "Đèn sáng lại từ Cà Mau tới Hà Giang.\nHÀN: Trên kia chắc họ đang nhìn thấy. Lần đầu tiên trong một trăm năm."
       },
       {
         "art": "ket3",
-        "caption": "Tần số quỹ đạo, kênh mở.",
-        "line": "“Trạm 1 gọi mặt đất. Chúng tôi xin phép được hạ cánh.”\nAN: Lần này họ biết xin phép."
+        "caption": "Kênh mở, tần số quỹ đạo.",
+        "line": "\"Trạm 1 gọi mặt đất. Người dân trên này đã nghe bản ghi. Chúng tôi xin phép được về.\"\nAN: Về đi. Dưới này còn nhiều chỗ lắm."
       },
       {
         "art": "ket2",
         "caption": "Trái Đất Sống.",
-        "line": "VY: Mười hai tàu xuống, một tàu tới. Còn bây giờ?\nAN: Giờ thì đủ cả."
+        "line": "VY: Hôm rơi xuống, tôi gọi mãi mà không ai trả lời.\nAN: Còn bây giờ thì trả lời không kịp nữa."
       }
     ]
   }

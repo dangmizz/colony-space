@@ -216,7 +216,7 @@
       "show": "waveEnd:3",
       "done": "reaction",
       "point": null,
-      "text": "Làm lạnh bằng Frozen rồi đánh điện bằng Tesla: sét nhảy thêm hai con"
+      "text": "Làm lạnh rồi đánh điện: sét nhảy xa hơn"
     }
   ],
   "level6": [],
@@ -226,7 +226,7 @@
       "show": "start",
       "done": "gate",
       "point": "gate",
-      "text": "Chạm một cổng để đóng: địch dồn sang hai lối còn lại"
+      "text": "Chạm một cổng để đóng ngả đó"
     }
   ],
   "level8": [
@@ -235,14 +235,14 @@
       "show": "start",
       "done": "build",
       "point": null,
-      "text": "Đường tách rồi nhập: đoạn cuối con nào cũng phải qua"
+      "text": "Đoạn cuối con nào cũng phải đi qua"
     },
     {
       "id": "l8.clean",
       "show": "spore",
       "done": "clean",
       "point": null,
-      "text": "Bào tử phủ ô, tháp ngừng bắn: chạm vào để dọn!"
+      "text": "Bào tử phủ tháp: chạm để dọn!"
     }
   ],
   "level9": [
@@ -251,7 +251,7 @@
       "show": "waveEnd:2",
       "done": "reaction",
       "point": null,
-      "text": "Địch có khiên xanh: đánh điện, khiên vỡ là nổ lan"
+      "text": "Khiên xanh: đánh điện cho nổ lan"
     }
   ],
   "level10": [
@@ -260,14 +260,14 @@
       "show": "start",
       "done": "lamp",
       "point": "lamp",
-      "text": "Ban đêm tháp nhìn gần. Chạm máy phát để bật đèn"
+      "text": "Chạm máy phát để bật đèn"
     },
     {
       "id": "l10.two",
       "show": "waveEnd:1",
       "done": "build",
       "point": null,
-      "text": "Hai lối ra: để lọt lối nào cũng mất mạng"
+      "text": "Hai lối ra, lọt lối nào cũng mất mạng"
     }
   ],
   "level11": [],
@@ -277,14 +277,14 @@
       "show": "start",
       "done": "crane",
       "point": "crane",
-      "text": "Chạm cần cẩu để đổi lối, kéo địch về phía tháp của mình"
+      "text": "Chạm cần cẩu để đổi lối đi của địch"
     },
     {
       "id": "l12.husk",
       "show": "husk",
       "done": "callWave",
       "point": null,
-      "text": "Cua chui ra khỏi vỏ: dồn hết vào nó trong 7 giây!"
+      "text": "Cua ra khỏi vỏ: dồn hết vào nó!"
     }
   ],
   "lose": {
@@ -369,7 +369,7 @@
       "show": "start",
       "done": "heroMove",
       "point": "portrait:0",
-      "text": "Đưa một hero vào vòng tròn ở miệng hẻm để bịt đường tắt"
+      "text": "Đưa hero vào vòng tròn để bịt hẻm"
     }
   ],
   "level18": [],

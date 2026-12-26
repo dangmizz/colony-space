@@ -24,7 +24,7 @@ export function variant(L: LevelDef, mode?: Mode): LevelDef {
   const heroes = L.heroes.slice(0, 2).map(({ joinWave: _, ...h }) => h), common = { ...L, heroes, mode, finale: undefined, dropFromWave: 1 };
   if (mode === 'endless') {
     const E = modes.endless;
-    return { ...common, lives: E.lives, gold: E.gold, waveBonus: E.waveBonus, hpGrowth: E.growth, stages: L.stages?.map((s, i) => ({ ...s, wave: E.stages[i] })), waves: Array.from({ length: E.waves }, (_, i) => endlessWave(L, i + 1)) };
+    return { ...common, lives: E.lives, gold: E.gold, waveBonus: E.waveBonus, hpGrowth: E.growth, hpMult: (E.hp as Record<string, number>)[L.id] ?? L.hpMult, stages: L.stages?.map((s, i) => ({ ...s, wave: E.stages[i] })), waves: Array.from({ length: E.waves }, (_, i) => endlessWave(L, i + 1)) };
   }
   const T = tuneOf(L.id, mode);
   if (mode === 'red') {

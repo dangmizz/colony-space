@@ -105,6 +105,22 @@ export function drawPrep(h: SheetHost, first: string, saved: World | null, start
     const on = team.includes(id), c = tile(h, -L - 46 - (own.length - 1 - i) * step, T + 38, step - 4, 48, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { if (on) return; m.team = [team[1], id]; saveMeta(m); h.redraw(); });
     const p = Art.portrait('hero.' + id, step - 12, on ? C.accent : C.line); p.alpha = on ? 1 : 0.45; c.addChild(p);
   });
+  // lần đầu vào game: chỉ nói phải làm gì, độ khó và vật phẩm để sau khi thắng màn 1
+  if (!mode && levelId === 'level1' && !Object.values(m.levels).some(l => l.wins)) {
+    const steps: [string, string][] = [['Giữ trạm phát sóng', `Đừng để địch chạy tới trạm. Mất hết ${lv.lives} mạng là thua.`], ['Dựng tháp trên bãi đáp', 'Chạm bãi trống rồi chọn tháp. Hạ địch thì có thêm vàng.'], ['Đưa An ra chặn đường', 'Kéo An tới chỗ địch đi qua. An gục thì nửa phút sau quay lại.']];
+    const ready = h.art(lv.towers.map(t => 'tower.' + t));
+    steps.forEach(([a, b], i) => {
+      const c = tile(h, 0, T + 112 + i * 54, 556, 48, C.line, 0x262528), p = i === 0 ? Art.icon('lives', 28) : i === 2 ? Art.portrait('hero.an', 36, C.accent) : ready ? Art.towerIcon(lv.towers[0], 42) : null;
+      if (p) { p.x = -246; c.addChild(p); }
+      const t = plain(a, 14, C.gold, { fontWeight: '700' }), d = plain(b, 12, C.armor);
+      t.anchor.set(0, 0.5); t.position.set(-212, -10); d.anchor.set(0, 0.5); d.position.set(-212, 10); c.addChild(t, d);
+    });
+    left(h, 'Thắng màn này thì được chọn độ khó và mang vật phẩm.', L + 22, T + 272, 12, C.muted);
+    const by = -T - 26;
+    button(h, 'Đóng', -90, by, 130, 38, C.panelHi, 14, () => h.close());
+    button(h, resumeWave !== null ? `Tiếp tục · đợt ${resumeWave}` : 'Vào trận', 80, by, 180, 38, C.accent, resumeWave !== null ? 15 : 17, () => play(resumeWave !== null));
+    return;
+  }
   left(h, deep ? 'Bản đồ' : mode ? 'Luật chơi' : 'Độ khó', L + 22, T + 82, 13, C.gold, 0, true);
   if (deep) MODES.endless.maps.forEach((id, i) => {
     const on = id === levelId, c = tile(h, L + 76 + i * 113, T + 114, 108, 40, on ? 0xffdc9a : C.line, on ? 0xf09a1e : 0x262528, () => { arena = id; audio.play('tap'); h.redraw(); });

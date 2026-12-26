@@ -1,9 +1,11 @@
+// BẢN CŨ, giữ để tra đợt địch: chạy lại sẽ ghi đè đường cong mới của tools/ve/duong-cong.ts.
 // Dựng tệp màn 13–20 từ thiết kế gọn dưới đây: đường, cơ chế, đợt địch. Ô tháp tự tìm chỗ thoáng, không nằm dưới nút.
 // npx tsx tools/ve/man-4.ts [màn,...] · đổi ô thì chạy lại `npm run -s anh -- nen_man<số>`.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { baseScale, strips } from '../../src/app/hud';
 import { Path } from '../../src/core/path';
 
+if (!process.argv.includes('--ghi-de')) { console.log('Bản cũ. Dùng tools/ve/duong-cong.ts.'); process.exit(1); }
 type P = [number, number];
 interface Plan {
   name: string; map: string; chapter: number; paths: P[][]; slots: number; lock: number[]; gold: number; bonus: number; k: number; heroes: string[]; at: P[];

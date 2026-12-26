@@ -17,6 +17,9 @@ Bản chơi thử: https://dangmizz.github.io/do-bo-84/
 | `npx tsx tools/ve/nhat-ky.ts` | Chọn lại chỗ giấu mảnh nhật ký, không đè đường hay ô tháp |
 | `npm run offline-check` | Mở game trong Edge chạy ngầm, ngắt mạng, tải lại, vào trận (cần `preview` đang chạy) |
 | `node tools/thu-tai-loi.mjs [sw\|dai\|cu]` | Máy chủ cố tình trả lỗi 503: game phải tự tải lại và vẫn chơi được khi tắt mạng (`cu` là cách cũ, phải không đạt) |
+| `npx tsx tools/can-man.ts 40 5,6` | Dò máu địch cho tỉ lệ thắng khớp mốc; thêm `do` ở cuối thì chỉ đo |
+| `npx tsx tools/ve/duong-cong.ts 5` | Sinh đường cong, ô tháp, cơ chế màn 5–20; sau đó chạy `npm run anh -- nen_man5` |
+| `node tools/chup-man.mjs <thư mục>` | Chụp giữa trận từng màn để soát bằng mắt (cần `preview`) |
 | `npm run thu-nen` | Độ nét không tự tụt, bộ nhớ ảnh từng màn dưới 150 MB, đủ ảnh cho mọi địch, tắt tiếng khi rời game, lưu hỏng, ảnh tải hụt (cần `preview` đang chạy, khoảng 75 giây, chạy lúc máy rảnh) |
 | `npm run thu-cap-nhat` | Ra bản mới khi game đang mở: chỉ tải tệp đổi, bấm Cập nhật mới đổi bản (cần `dist/` đã build) |
 | `node tools/thu-cuon.mjs` | Giả lập game đã cài trên iPhone cầm dọc: vuốt không cuộn trang, chạm vẫn đúng chỗ (cần `preview` đang chạy) |

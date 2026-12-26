@@ -144,7 +144,7 @@ export interface MapState { unlocked: number[]; spores: { slot: number; until: n
 const newMap = (): MapState => ({ unlocked: [], spores: [], closed: -1, gateFrom: 0, route: 0, lamps: [], wind: 1, craneAt: 0, stage: 0, railAt: 0, rain: false, aid: [] });
 
 export interface World {
-  v: 9;
+  v: 10;
   levelId: string;
   /** Thử thách hoặc Vô Tận; không có là màn thường. */
   mode?: Mode;
@@ -195,7 +195,7 @@ const MORE_STATS = { ults: 0, sold: 0, bosses: 0, heroDeaths: 0, jams: 0, trains
 export function createWorld(ctx: Ctx, seed = 84, o: { items?: string[]; hpMult?: number; team?: string[] | null; kit?: string[] | null; diff?: number; aid?: number[] } = {}): World {
   const diff = o.diff ?? 1, D = diffOf(ctx.level, diff);
   const w: World = {
-    v: 9, levelId: ctx.level.id, ...(ctx.level.mode ? { mode: ctx.level.mode } : {}), mods: { ...ctx.mods }, team: o.team?.length ? [...o.team] : null, kit: o.kit?.length ? [...o.kit] : null, diff, map: newMap(), aid: [...(o.aid ?? [])], tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
+    v: 10, levelId: ctx.level.id, ...(ctx.level.mode ? { mode: ctx.level.mode } : {}), mods: { ...ctx.mods }, team: o.team?.length ? [...o.team] : null, kit: o.kit?.length ? [...o.kit] : null, diff, map: newMap(), aid: [...(o.aid ?? [])], tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
     gold: Math.round(ctx.level.gold * D.gold) + ctx.mods.startGold, lives: ctx.level.lives,
     wave: { started: 0, phase: 'idle', countdown: 0, spawns: [] },
     enemies: [], towers: [], heroes: [], projectiles: [], zones: [], items: [...(o.items ?? [])], hpMult: (o.hpMult ?? D.hp) * (ctx.level.hpMult ?? 1) * (ctx.level.pace ? 1 : ctx.rules.pace.hp), paras: [], drop: { readyAt: 0 }, barge: 0, turbine: { readyAt: 0, sweepAt: 0 }, result: null,
@@ -278,7 +278,25 @@ export function migrateWorld(raw: any): World {
   // v7: bản đồ mở thêm mặt trận, tàu chạy qua, mưa axit, viện binh.
   if ((w as any).v === 7) { (w as any).v = 8; w.map = { ...newMap(), ...w.map }; w.aid = []; }
   // v8: thử thách, Vô Tận và bộ đếm cho thành tựu.
-  if ((w as any).v === 8) { w.v = 9; w.stats = { ...MORE_STATS, ...w.stats, most: w.towers.length, forms: w.towers.filter(t => t.form).map(t => `${t.type}.${t.form}`) }; }
+  if ((w as any).v === 8) { (w as any).v = 9; w.stats = { ...MORE_STATS, ...w.stats, most: w.towers.length, forms: w.towers.filter(t => t.form).map(t => `${t.type}.${t.form}`) }; }
+  // v9: màn 5–20 đổi sang đường cong, ô tháp dời theo. Ai đang đứng trên đường cũ thì về đường mới.
+  if ((w as any).v === 9) {
+    w.v = 10;
+    const ctx = makeCtx(w.levelId, w.mods, w.mode);
+    if ((ctx.level.chapter ?? 1) > 1) {
+      w.projectiles = []; w.paras = []; w.zones = [];
+      for (const e of w.enemies) {
+        e.blockedBy = 0; e.dist = Math.min(e.dist, ctx.paths[e.path].length - 80);
+        const p = ctx.paths[e.path].at(e.dist);
+        e.x = e.px = p.x + p.nx * e.lane; e.y = e.py = p.y + p.ny * e.lane;
+      }
+      for (const t of w.towers) {
+        t.run = null; t.rally = defaultRally(w, ctx, t.slot);
+        for (const s of t.soldiers) { s.target = 0; s.x = s.px = t.rally.x; s.y = s.py = t.rally.y; }
+      }
+      w.heroes.forEach((h, i) => { const s = ctx.heroStarts[i] ?? ctx.heroStarts[0]; h.x = h.px = h.ax = s.x; h.y = h.py = h.ay = s.y; h.moving = false; h.target = 0; });
+    }
+  }
   return w;
 }
 

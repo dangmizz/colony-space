@@ -48,7 +48,9 @@ if (process.send) {
     const ctx = makeCtx('level9', undefined, 'red'), w = createWorld(ctx, 7); applyCommand(w, ctx, { c: 'build', slot: 0, type: 'machinegun' }); applyCommand(w, ctx, { c: 'callWave' }); go(w, ctx, 6);
     const m = migrateWorld(JSON.parse(snapshot(w))), c2 = makeCtx(m.levelId, m.mods, m.mode); go(m, c2, 20); go(w, ctx, 20); check('Thử thách đang dở: lưu rồi mở lại chạy y hệt', snapshot(m) === snapshot(w));
     const c4 = makeCtx('level14'), o = createWorld(c4, 7); o.lives = 99; applyCommand(o, c4, { c: 'build', slot: 1, type: 'machinegun' }); applyCommand(o, c4, { c: 'callWave' }); go(o, c4, 6); const old: any = JSON.parse(snapshot(o)); old.v = 8; old.stats = { kills: 1, leaked: 0, built: 1, earlyCalls: 0, reactions: 0, drops: 0 };
-    const n = migrateWorld(old); go(n, c4, 30); check('Trận lưu từ Phase 4 (v8) vẫn chạy tiếp', n.v === 9 && n.stats.most === 1 && n.stats.ults === 0 && n.time > 30); if (n.time <= 30) console.log(n.time, n.result, n.stats);
+    const o9: any = JSON.parse(snapshot(o)); o9.v = 9; for (const e of o9.enemies) { e.x += 300; e.dist = 9999; } o9.heroes[0].x = 5; const m9 = migrateWorld(o9), P = c4.paths;
+    check('Trận lưu trước khi đổi đường (v9): địch và hero về đường mới, chưa ai lọt', o9.enemies.length > 0 && m9.enemies.every(e => { const q = P[e.path].at(e.dist); return Math.hypot(q.x - e.x, q.y - e.y) < 40 && e.dist < P[e.path].length - 70; }) && m9.heroes[0].x === c4.heroStarts[0].x);
+    const n = migrateWorld(old); go(n, c4, 30); check('Trận lưu từ Phase 4 (v8) vẫn chạy tiếp', n.v === 10 && n.stats.most === 1 && n.stats.ults === 0 && n.time > 30); if (n.time <= 30) console.log(n.time, n.result, n.stats);
   }
   { // bản lưu
     const v3 = migrateMeta({ v: 3, plays: 9, wins: 6, bestLives: 20, settings: { speed: 2, eco: true }, levels: { level1: { stars: 3, bestLives: 20, wins: 2, diff: 2 } }, cores: 7, items: { phao: 2 }, upgrades: ['ongngam'], team: ['an', 'vy'], kit: [] });

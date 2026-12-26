@@ -192,9 +192,87 @@ def nen_man(chi=None):
             yy, xx = np.mgrid[0:1350, 0:2400].astype(np.float32); v = yy - (322 - .52 * (xx / 3 - 617)) * 3
             goc = np.where(v < -30, yy, np.where(v < 72, yy - (v + 30) * 42 / 102, yy - 42)); s = np.dstack([ndimage.map_coordinates(s[..., c], [goc, xx], order=1, mode='nearest') for c in range(3)])
         if i < 5: s = np.pad(s, ((LE[1] * 3,) * 2, (LE[0] * 3,) * 2, (0, 0)), mode='reflect')  # nối thêm mép: màn hình điện thoại dài hơn bản đồ
+        if i > 4: nen_tu_nhien(i, s, L); continue
         def cat_duoi(p):  # từ màn 5: đường vẽ dừng dưới chân trạm, khỏi lòi ra sau lưng nó
             (x0, y0), (x1, y1) = p[-2:]; return p if i < 5 or x1 < 800 else p[:-1] + [[796, y0 + (y1 - y0) * (796 - x0) / (x1 - x0)]]
         ve_nen(s, [cat_duoi(p['points']) for p in L['paths']], L['cornerRadius'], L['roadWidth'], [(q['x'], q['y']) for q in L['slots'] if 'barge' not in q], 56, None, {str(i): MAT.get(i, '#A9A3A2')}, 'man', LE)
+
+
+# màu mặt đường, màu rìa cỏ đá, mức nổi của đường theo màn 5–20
+DAT = {5: ('#8E7A5A', '#8C8A5A'), 6: ('#525F4E', '#5F7F5C'), 7: ('#7B7553', '#7F8F55'), 8: ('#745B69', '#7D6577'), 9: ('#D3A56C', '#B98D5A'), 10: ('#57627F', '#5F6C92'), 11: ('#CDB183', '#A89560'), 12: ('#BF9874', '#96795C'),
+       13: ('#9FADB9', '#93A3B4'), 14: ('#B7AEA6', '#C3CFDB'), 15: ('#B9A79C', '#CFC3C6'), 16: ('#A09C9C', '#A3ADC2'), 17: ('#736A5E', '#5E6470'), 18: ('#58685B', '#4F7A68'), 19: ('#85745A', '#6F6650'), 20: ('#5D6664', '#5C6E6C')}
+
+
+def duoi_thang(i, W=56, cot=(530, 1660)):
+    """Duỗi thẳng mặt đường vẽ tay của màn i (1–4): trả mảng (ngang, dọc) lấy theo tim đường, 3 điểm ảnh mỗi đơn vị."""
+    t = Image.open(SRC / f'maps/man{i}_tunhien.png').convert('RGB'); t = np.asarray(t.resize((3000, round(3000 * t.height / t.width)), Image.LANCZOS)).astype(np.float32) / 255
+    P = np.array(json.loads((GOC / f'src/data/levels/level{i}.json').read_text('utf8'))['paths'][0]['points'], float)
+    P = np.stack([ndimage.gaussian_filter1d(np.interp(np.arange(0, 1, .002), np.linspace(0, 1, len(P)), P[:, c]), 6) for c in (0, 1)], 1)
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; q = np.arange(110, s[-1] - 90, 1 / 3); C = np.stack([np.interp(q, s, P[:, c]) for c in (0, 1)], 1)
+    T = np.gradient(C, axis=0); T /= np.hypot(*T.T)[:, None]; o = np.arange(-W, W, 1 / 3)
+    X = (C[:, 0] + T[:, 1] * o[:, None] + 100) * 3; Y = (C[:, 1] - T[:, 0] * o[:, None] + 36) * 3
+    m = np.dstack([ndimage.map_coordinates(t[..., c], [Y, X], order=1, mode='reflect') for c in range(3)])[:, cot[0]:cot[1]]
+    # tranh vẽ tay lệch tim một chút: dò hai mép đất ở từng cột rồi nắn cho mép nằm đúng ±21
+    dat = ndimage.gaussian_filter(m.mean(-1), (3, 14)) > .455; dat = ndimage.binary_closing(np.pad(dat, 40), np.ones((41, 9)))[40:-40, 40:-40]; nh, _ = ndimage.label(dat); dat = ndimage.binary_opening(nh == np.bincount(nh.ravel())[1:].argmax() + 1, np.ones((61, 1)))  # khối đất lớn nhất, lấp vệt bánh xe
+    n = dat.shape[0]; tren, duoi = dat.argmax(0), n - dat[::-1].argmax(0)
+    tren, duoi = (ndimage.gaussian_filter1d(ndimage.median_filter(np.array(q, float), 121), 30) for q in (tren, duoi))
+    o = np.arange(-40, 40, 1 / 3)[:, None]; Y = (tren + duoi) / 2 + o / 21 * (duoi - tren) / 2
+    return np.dstack([ndimage.map_coordinates(m[..., c], [Y, np.broadcast_to(np.arange(m.shape[1]), Y.shape)], order=1, mode='nearest') for c in range(3)])
+
+
+def nen_tu_nhien(i, s, L):
+    """Màn 5–20: đường đất, rìa đá cỏ và bãi tháp lấy chất liệu từ tranh màn 3, nhuộm theo vùng, đặt đúng đường cong trong levelN.json."""
+    S = 3; H, W = s.shape[:2]; rng = np.random.default_rng(840 + i); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32) / S
+    nhieu = lambda c: ndimage.zoom(rng.random((int(H / c) + 3, int(W / c) + 3)).astype(np.float32), c, order=3)[:H, :W]
+    d = np.full((H, W), 1e9, np.float32); doc = np.zeros((H, W), np.float32); ben = np.zeros((H, W), np.float32)
+    for k, p in enumerate(L['paths']):
+        P = np.array(p['points'], float) + LE
+        if P[-1, 0] > 890: P = P[P[:, 0] < 892]  # đường dừng dưới chân trạm
+        dai = k * 173.
+        for a, b in zip(P, P[1:]):
+            v = b - a; l = np.hypot(*v)
+            if l < 1e-6: continue
+            x0, x1 = (int(np.clip((f(a[0], b[0]) + e * 46) * S, 0, W)) for f, e in ((min, -1), (max, 1))); y0, y1 = (int(np.clip((f(a[1], b[1]) + e * 46) * S, 0, H)) for f, e in ((min, -1), (max, 1)))
+            o_ = np.s_[y0:y1, x0:x1]; X, Y = xx[o_], yy[o_]; t = np.clip(((X - a[0]) * v[0] + (Y - a[1]) * v[1]) / l ** 2, 0, 1); dd = np.hypot(X - a[0] - v[0] * t, Y - a[1] - v[1] * t); o = dd < d[o_] - .01
+            d[o_][o] = dd[o]; doc[o_][o] = (dai + t * l)[o]; ben[o_][o] = ((X - a[0]) * v[1] - (Y - a[1]) * v[0])[o]; dai += l
+    mau = lambda h: np.array([int(h[j:j + 2], 16) / 255 for j in (1, 3, 5)], np.float32); duong, ria = map(mau, DAT[i])
+    dai = duoi_thang(1); nua = dai.shape[0] // 2; mat = dai[nua - 45:nua + 45].mean((0, 1)); tho = dai; dai = dai / mat
+    dai = np.concatenate([dai, dai[:, ::-1]], 1); ky = np.where(ben > 0, d, -d) * S + nua; kx = doc * S % dai.shape[1]
+    v = np.dstack([ndimage.map_coordinates(dai[..., c], [np.clip(ky, 0, dai.shape[0] - 1), kx], order=1, mode='nearest') for c in range(3)])
+    lv = v.mean(-1, keepdims=True); v = lv + (v - lv) * .45  # bớt màu cỏ của tranh gốc rồi nhuộm màu vùng
+    n1, n2, n3 = nhieu(14), nhieu(60), nhieu(240)
+    # nền: loang sáng tối và vệt đất quanh đường, đỡ phẳng
+    giua = np.clip(np.minimum(np.minimum(xx - 130, 870 - xx), np.minimum(yy - 95, 455 - yy)) / 45, 0, 1)
+    s = s * (1 + ((n3 - .5) * .3 + (n2 - .5) * .14) * giua)[..., None]
+    bui = np.clip((n2 * .6 + n1 * .4 - .5) * 3.2, 0, 1) * np.clip(1 - (d - 20) / 60, 0, 1) * .5; tb = s[H // 3:H // 2, W // 3:W // 2].mean((0, 1))
+    s = s + (s / (tb + .02) * (tb * .45 + duong * .38) - s) * bui[..., None]
+    s = s * (1 - np.clip(1 - (d - 24) / 13, 0, 1) ** 1.5 * .38 * (d > 20))[..., None]  # bóng chân rìa
+    m = np.clip((d - 18.5) / 5, 0, 1)[..., None]; to = duong * (1 - m) + ria * m
+    a = np.clip((29 + (n1 - .5) * 8 - d) / 4, 0, 1); a = np.where(d > 22.5, a * np.clip((lv[..., 0] - .5) * 4 + .25, 0, 1), a)  # ngoài rìa chỉ giữ đá và ngọn cỏ, bỏ đất nền của tranh gốc
+    anh = s + (v * to - s) * a[..., None]
+    # rải bụi cỏ và đá nhỏ cắt từ rìa đường, tránh đường và bãi tháp
+    xa = d.copy()
+    for q in L['slots']: xa = np.minimum(xa, np.hypot(xx - q['x'] - 100, (yy - q['y'] - 50) * 1.3) - 12)
+    for x, y in rng.uniform((150, 100), (850, 460), (170, 2)):
+        if min(xa[int(y * S), int(x * S)], xa[min(H - 1, int(y * S) + 30), int(x * S)]) < 46: continue
+        xa = np.minimum(xa, np.hypot(xx - x, yy - y) + rng.uniform(4, 22)); c0 = int(rng.choice((330, 350, 485, 500, 615, 625, 150))); m_ = tho[0:66, c0:c0 + 100]
+        if rng.random() < .5: m_ = m_[:, ::-1]
+        no = m_.max(-1) - m_.min(-1); vg = np.clip(1.15 - np.hypot(*np.mgrid[-1:1:66j, -1:1:100j]), 0, .35) / .35; al = np.clip(np.maximum((no - .24) * 7, (m_.mean(-1) - .47) * 7), 0, 1) * vg
+        k_ = rng.uniform(.75, 1.15); al = ndimage.zoom(al, k_, order=1); g_ = ndimage.zoom(m_.mean(-1) / mat.mean(), k_, order=1)[..., None]; h_, w_ = al.shape; y0, x0 = int(y * S), int(x * S); o = anh[y0:y0 + h_, x0:x0 + w_]
+        if o.shape[:2] != (h_, w_): continue
+        o *= (1 - .3 * ndimage.gaussian_filter(al, 5))[..., None]; o += (g_ * ria * 1.05 - o) * (al * .95)[..., None]
+    # bãi tháp: vòng đá cắt từ tranh màn 3
+    g = Image.open(SRC / 'maps/man3_tunhien.png').convert('RGB'); g = np.asarray(g.resize((3000, round(3000 * g.height / g.width)), Image.LANCZOS)).astype(np.float32) / 255
+    bai = [(q['x'], q['y']) for q in json.loads((GOC / 'src/data/levels/level3.json').read_text('utf8'))['slots']]; hh, ww = 31 * S, 44 * S
+    for j, q in enumerate(L['slots']):
+        if 'barge' in q: continue
+        bx, by = bai[(j * 3 + i) % len(bai)]; cx, cy = round((bx + 100) * S), round((by + 36) * S); o = g[cy - hh:cy + hh, cx - ww:cx + ww] / mat
+        lo = o.mean(-1, keepdims=True); o = lo + (o - lo) * .4; ey, ex = np.mgrid[-hh:hh, -ww:ww].astype(np.float32); e = np.hypot(ex / (37 * S), ey / (24.5 * S))
+        mm = np.clip((e - .78) / .16, 0, 1)[..., None]; c = o * (duong * .93 * (1 - mm) + ria * mm); x, y = round((q['x'] + 100) * S), round((q['y'] + 50) * S)
+        yy0, xx0 = max(0, hh - y), max(0, ww - x); tt = anh[y - hh + yy0:y + hh, x - ww + xx0:x + ww]; k_ = np.s_[yy0:yy0 + tt.shape[0], xx0:xx0 + tt.shape[1]]
+        al = np.clip((1.07 - e) / .1, 0, 1); al = np.where(e > .97, al * np.clip((lo[..., 0] - .5) * 4, 0, 1), al)[k_][..., None]; bo = (np.clip(1 - (e - .95) / .3, 0, 1) ** 1.5 * .4)[k_][..., None]
+        tt[:] = tt * (1 - bo) + (c[k_] - tt * (1 - bo)) * al
+    p = RA / f'man_{i}.webp'; Image.fromarray((np.clip(anh, 0, 1) * 255 + .5).astype('uint8')).save(p, quality=84, method=6); print(f'man_{i}: đường tự nhiên, {p.stat().st_size // 1024} KB')
 
 
 def ve_nen(san, cac_duong, R, rong_duong, cac_be, be, tram, mat_duong, ten_ra, le=(0, 0)):

@@ -158,6 +158,19 @@ export function embers(b: Bits, x1: number, y1: number, x2: number, y2: number) 
   for (let i = 0; i < n; i++) { const u = (i + Math.random()) / n; b.put('fx', 'quang', x1 + (x2 - x1) * u, y1 + (y2 - y1) * u, true, { life: R(0.35, 0.7), vx: R(-6, 6), vy: R(4, 26), from: 0.1, to: 0.02, tint: 0x6dffcf }); }
 }
 
+/** Sét chạm đất: tia nhỏ bò ngoằn ngoèo trên mặt đất rồi tắt. */
+export function crawl(b: Bits, x: number, y: number, r: number, tint: number, n = 5) {
+  for (let i = many(n); i > 0; i--) {
+    let a = R(0, 6.28), px = x, py = y;
+    for (let j = 0; j < 3; j++) { const l = r * R(0.22, 0.4); a += R(-0.8, 0.8); b.put('fx', 'vet', px + Math.cos(a) * l / 2, py + Math.sin(a) * l * 0.28, true, { life: 0.16 + j * 0.07 + R(0, 0.08), rot: Math.atan2(Math.sin(a) * 0.55, Math.cos(a)), from: l / 90, to: l / 120, tint, fadeIn: j * 0.12 }); px += Math.cos(a) * l; py += Math.sin(a) * l * 0.55; }
+  }
+}
+/** Sóng quét trên mặt đất: bụi và đá vụn bật lên theo vành, đi từ trong ra. */
+export function shockDust(b: Bits, x: number, y: number, r: number) {
+  for (let i = many(16); i > 0; i--) { const a = R(0, 6.28), v = r * R(1.3, 1.9); b.put('fx', 'khoi', x + Math.cos(a) * 16, y + Math.sin(a) * 9, false, { life: R(0.5, 0.8), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.55, drag: 1.6, from: 0.22, to: 0.75, alpha: 0.32, tint: 0xcdbfa8, rot: R(0, 6) }); }
+  for (let i = many(7); i > 0; i--) { const a = R(0, 6.28), v = r * R(0.7, 1.2); b.put('white', '', x, y, false, { life: R(0.5, 0.8), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.45 - R(60, 120), grav: 380, spin: R(-10, 10), from: R(1.4, 2.8), to: 1.2, tint: 0x7a6a52, ground: y + Math.sin(a) * r * 0.5 }); }
+}
+
 /** Vỏ đạn nảy khỏi nòng, rơi xuống chân tháp. */
 export function casing(b: Bits, x: number, y: number, ground: number, side: number) {
   b.put('white', '', x, y, false, { life: 0.9, vx: side * R(24, 52), vy: -R(50, 90), grav: 360, spin: R(-16, 16), from: 2.4, to: 2.4, ky: 0.45, tint: 0xe2ad4a, ground: ground + R(-3, 6), pow: 0.4 });

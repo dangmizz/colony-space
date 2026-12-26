@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { makeCtx } from '../../src/core/data';
 const f = fileURLToPath(new URL('../../src/data/diary.json', import.meta.url)), d = JSON.parse(readFileSync(f, 'utf8'));
 d.pages.forEach((p: any, i: number) => {
+  if (i < 4) return; // màn 1–4 đã chốt
   const ctx = makeCtx(p.level), L = ctx.level, W = L.world, out: { x: number; y: number; r: number }[] = [];
   const pts = [...ctx.slots, ...ctx.slotAlt.filter(a => !!a), ...ctx.heroStarts, ...(L.lamps ?? []), ...(L.gates?.at ?? []), L.turbine, L.crane, L.alley].filter(q => !!q) as { x: number; y: number }[];
   for (let x = 90; x <= W.width - 90; x += 6) for (let y = 84; y <= W.height - 84; y += 6) {

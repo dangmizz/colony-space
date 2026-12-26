@@ -74,7 +74,7 @@ if (process.send) {
     // bản lưu trận Phase 2 (v6) mở được và chơi tiếp
     const { ctx, w } = start('level4'); applyCommand(w, ctx, { c: 'callWave' }); go(w, ctx, 8); const old: any = JSON.parse(snapshot(w)); old.v = 6; delete old.map; delete old.kit; delete old.diff; delete old.team;
     const m = migrateWorld(old); let died = ''; try { go(m, ctx, 30); applyCommand(m, ctx, { c: 'build', slot: 0, type: 'machinegun' }); go(m, ctx, 5); } catch (e) { died = String(e); }
-    check(`Trận lưu từ Phase 2 (v6) vẫn chạy tiếp ${died}`, m.v === 9 && !died && m.towers.length === 1 && !!m.map);
+    check(`Trận lưu từ Phase 2 (v6) vẫn chạy tiếp ${died}`, m.v === 10 && !died && m.towers.length === 1 && !!m.map);
   }
   if (!ok) process.exitCode = 1;
 }

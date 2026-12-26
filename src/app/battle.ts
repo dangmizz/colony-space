@@ -14,7 +14,7 @@ import { aidFrom, clearBattle, kitFor, loadMeta, teamFor, Meta, saveBattle, save
 import { Art, BREAK } from '../art/registry';
 import type { ActorArt, MapArt, TowerArt } from '../art/types';
 import { cut, IconId } from '../art/icons';
-import { beamHit, Bits, bombBlast, casing, crackArmor, debris, dust, embers, type Flight, frostBurst, frostHit, glowAt, heavyHit, impact, quality, ring as ringBits, robotBreak, saltCloud, shatter, smoke, sparks, sweep, tail } from '../art/sprite/fx';
+import { beamHit, Bits, bombBlast, casing, crackArmor, debris, dust, embers, type Flight, frostBurst, frostHit, glowAt, heavyHit, impact, quality, ring as ringBits, robotBreak, saltCloud, shatter, smoke, sparks, sweep, tail, crawl, shockDust } from '../art/sprite/fx';
 import art1a from '../data/thu1a.json';
 import { audio } from '../audio/audio';
 import { bar, Btn, C, hitRect, inRect, makeButton, panel, plain, txt } from './draw';
@@ -73,6 +73,8 @@ interface Tip { id: string; show: string; done: string; point: string | null; te
 export interface BattleResult { levelId: string; won: boolean; stars: number; firstWin: boolean; prevStars: number; mode?: Mode }
 export interface BattleDeps { screen: Screen; levelId: string; mode?: Mode; toMap: (r?: BattleResult) => void; restart: () => void; /** Dựng lại cảnh trận từ bản vừa lưu (đổi cỡ chữ). */ reload: () => void }
 
+/** Màu riêng từng hero, vẽ vành dưới chân để dễ thấy giữa đám đông. */
+const HERO_TINT: Record<string, number> = { an: 0x6fd0ff, vy: 0x3dffb0, bao: 0xff8a3c, han: 0xc8f2ff, loi: 0xc58bff, ven: 0xffd257, quang: 0x6dffcf, chap: 0xff6fae };
 const VOLT = 0xb98cff, SHIELD = 0x6fd8ff, SPORE = 0xc8ff4a;
 
 /** Màu của hai dạng cấp 4: dùng cho quầng nền và biểu tượng. */
@@ -421,9 +423,9 @@ export class Battle implements Scene {
     if (t) {
       // vừa khoảng trống giữa bảng mạng vàng và nút tốc độ; máy có tai thỏ thì khoảng này hẹp, chữ tự xuống dòng
       const max = Math.max(190, Math.min(380, this.topGap())), st = this.tipText.style;
-      st.fontSize = 15; st.wordWrapWidth = max - 28;
-      if (this.tipText.height > (this.ctx.level.juice ? 26 : 48)) st.fontSize = 13;
-      const w = Math.min(max, this.tipText.width + 36), h = this.tipText.height + 18;
+      st.fontSize = 14; st.wordWrapWidth = max - 20;
+      for (const f of [13, 12, 11]) if (this.tipText.height > 26) st.fontSize = f; // giữ một dòng cho khỏi che chiến trường
+      const w = Math.min(max, this.tipText.width + 28), h = this.tipText.height + 12;
       this.tipText.y = this.tipBg.y = Math.max(0, h / 2 - 24) + (this.tipLow = this.bossC.visible ? 48 : 0); // chữ hai dòng thì nở xuống dưới, không lẹm mép trên
       this.tipBg.poly(cut(w, h, 9, 0, 3)).fill({ color: 0x000000, alpha: 0.35 });
       this.tipBg.poly(cut(w, h, 9)).fill({ color: 0x1c1b1e, alpha: 0.95 }).stroke({ width: 2, color: C.accent });
@@ -959,6 +961,13 @@ export class Battle implements Scene {
         const v = this.heroViews.get(e.hero); if (v && h.respawnAt === 0) { v.art.look?.(e.x - h.x, e.y - h.y); v.art.attack(); ringBits(this.bits, h.x, h.y, 50, 0.5, C.accent, 1); }
         ringBits(this.bits, e.x, e.y, 90, 0.5, e.kind === 'wall' || e.kind === 'zero' ? C.ice : e.kind === 'strike' ? C.laser : e.kind === 'storm' ? VOLT : C.accent, 1);
         if (e.kind === 'zero') { const W = this.ctx.level.world; ringBits(this.bits, h.x, h.y, W.width, 0.9, C.ice, 1); for (const q of this.enemyViews.values()) frostHit(this.bits, q.lx, q.ly - 14); audio.play('shatter'); }
+        if (this.ctx.level.juice) {
+          if (e.kind === 'zero') { for (const q of [...this.enemyViews.values()].slice(0, 14)) frostBurst(this.bits, q.lx, q.ly - 12, q.ly); this.shout(h.x, h.y - 50, ['RẮC!'], C.ice); }
+          if (e.kind === 'storm') { crawl(this.bits, e.x, e.y, 70, VOLT, 9); glowAt(this.bits, e.x, e.y - 40, 90, 0.5, VOLT, 0.8); }
+          if (e.kind === 'pack') { shockDust(this.bits, h.x, h.y, 60); this.shout(h.x, h.y - 44, ['GÂU GÂU!'], C.gold); }
+          if (e.kind === 'rain') { debris(this.bits, e.x, e.y, 40); this.shout(e.x, e.y - 50, ['XẢ HẾT!'], 0xffa53a); }
+          if (e.kind === 'over') for (const t of this.world.towers) { const s = this.slotViewPos(t.slot); crawl(this.bits, s.x, s.y, 30, VOLT, 3); sparks(this.bits, s.x, s.y - 30, 6, 130, 0xd9b8ff); }
+        }
         if (this.ctx.level.juice && e.kind === 'wall') { frostBurst(this.bits, e.x, e.y - 14, e.y); debris(this.bits, e.x, e.y, 34); this.shout(e.x, e.y - 46, ['RẦM!'], C.ice); }
         if (this.ctx.level.juice && e.kind === 'strike') { embers(this.bits, e.x, e.y - 220, e.x, e.y); debris(this.bits, e.x, e.y, 46); glowAt(this.bits, e.x, e.y - 8, 70, 0.4, C.laser, 1); this.shout(e.x, e.y - 50, ['XOẸT!'], C.laser); }
         this.bump(3); audio.play(e.kind === 'wall' ? 'bash' : e.kind === 'strike' ? 'beam' : e.kind === 'zero' ? 'frost' : e.kind === 'storm' ? 'zap' : e.kind === 'pack' ? 'bark' : e.kind === 'line' ? 'saber' : e.kind === 'over' ? 'lamp' : 'boom');
@@ -1029,7 +1038,8 @@ export class Battle implements Scene {
           if (this.dead || !this.heroViews.get(e.hero)) return;
           const mz = v.art.muzzle?.() ?? { x: 14, y: -18 }, x1 = v.lx + mz.x * UNIT_Z, y1 = v.ly + mz.y * UNIT_Z, y2 = e.ty + my;
           if (h.type === 'bao') { this.trail(x1, y1, e.tx + (Math.random() - 0.5) * 8, y2 + (Math.random() - 0.5) * 8, this.ctx.level.juice ? 0.14 : undefined); if (this.ctx.level.juice && Math.random() < 0.6) casing(this.bits, x1, y1, v.ly, e.tx > x1 ? -1 : 1); glowAt(this.bits, x1, y1, 12, 0.08, 0xff9a3c, 0.9); return; }
-          if (h.type === 'loi' || h.type === 'chap') { this.zap([{ x: x1, y: y1 }, { x: e.tx, y: y2 }], 0.16, 0.8); return; }
+          if (h.type === 'loi' || h.type === 'chap') { this.zap([{ x: x1, y: y1 }, { x: e.tx, y: y2 }], 0.16, 0.8); if (this.ctx.level.juice) { glowAt(this.bits, x1, y1, 16, 0.12, VOLT, 1); glowAt(this.bits, e.tx, y2, 18, 0.16, VOLT, 0.9); crawl(this.bits, e.tx, e.ty, 20, VOLT, 2); } return; }
+          if (h.type === 'han' && this.ctx.level.juice) { glowAt(this.bits, x1, y1, 16, 0.12, C.ice, 1); this.fly('bang', x1, y1, e.tx, y2, 0.2, 10, () => { frostHit(this.bits, e.tx, y2); glowAt(this.bits, e.tx, y2, 16, 0.16, C.ice, 0.8); }); return; }
           if (h.type === 'han') { this.bits.put('fx2', 'manhbang', x1, y1, false, { life: 0.12, vx: (e.tx - x1) / 0.12, vy: (y2 - y1) / 0.12, rot: Math.atan2(y2 - y1, e.tx - x1), from: 0.5, to: 0.5, pow: 0.1 }); glowAt(this.bits, x1, y1, 12, 0.1, C.ice, 0.9); setTimeout(() => { if (!this.dead) frostHit(this.bits, e.tx, y2); }, 110); return; }
           if (this.ctx.level.juice) {
             // phát bắn tỉa của Vy: viên sáng xanh lao đi, trúng thì toé
@@ -1059,7 +1069,7 @@ export class Battle implements Scene {
           const f = !this.dead && this.enemyViews.get(e.target);
           if (f) {
             glowAt(this.bits, f.lx, f.ly - 12, 18, 0.14, C.ice, 0.9); sparks(this.bits, f.lx, f.ly - 12, 7, 130, 0xbfeeff);
-            if (this.ctx.level.juice) { const w = this.heroViews.get(e.hero); if (w) sweep(this.bits, w.lx, w.ly - 14, Math.atan2(f.ly - w.ly, f.lx - w.lx), C.ice); this.shout(f.lx, f.ly - 34, ['CHOANG!', 'BỐP!', 'RẦM!'], C.ice); }
+            if (this.ctx.level.juice) { const w = this.heroViews.get(e.hero); if (w) sweep(this.bits, w.lx, w.ly - 14, Math.atan2(f.ly - w.ly, f.lx - w.lx), h.type === 'quang' ? 0x6dffcf : h.type === 'ven' ? 0xffc070 : C.ice, h.type === 'ven' ? 16 : 24); if (h.type === 'quang') embers(this.bits, w!.lx, w!.ly - 14, f.lx, f.ly - 12); this.shout(f.lx, f.ly - 34, h.type === 'quang' ? ['XOẸT!', 'PHẬP!'] : h.type === 'ven' ? ['GRỪ!', 'PHẬP!'] : ['CHOANG!', 'BỐP!', 'RẦM!'], h.type === 'quang' ? 0x6dffcf : h.type === 'ven' ? C.gold : C.ice); }
           }
         }, imp * 1000);
         break;
@@ -1158,6 +1168,9 @@ export class Battle implements Scene {
         const t = this.world.towers.find(t => t.id === e.tower), v = t && this.towerViews.get(t.id); if (!t || !v) break;
         if (!this.rays.has(e.tower)) v.art.fire();
         this.rays.set(e.tower, { target: e.target, heat: e.heat, life: 0.16 }); audio.play('hum', 0.4 + e.heat * 0.6);
+        if (this.ctx.level.juice && Math.random() < 0.2 + e.heat * 0.5) { // càng nung lâu càng toé kim loại chảy
+          const f = this.enemyViews.get(e.target); if (f) { const y = f.ly + this.midY(e.target); sparks(this.bits, f.lx, y, 1 + Math.round(e.heat * 3), 90 + e.heat * 90, e.heat > 0.6 ? 0xffb060 : 0x9dffe0); if (e.heat > 0.6) { smoke(this.bits, f.lx, y, { n: 1, size: 7, up: 20 }); this.shout(f.lx, y - 24, ['XÈO!', 'CHẢY RỒI!'], 0xffa53a); } }
+        }
         break;
       }
       case 'wave': {
@@ -1165,20 +1178,25 @@ export class Battle implements Scene {
         const s = this.slotViewPos(t.slot); if (!e.again) v.art.fire();
         this.bits.put('fx4', 'vong', s.x, s.y + 4, true, { life: 0.42, from: e.r / 340, to: e.r / 75, ky: 1.7, alpha: e.again ? 0.6 : 0.95 }); ringBits(this.bits, s.x, s.y + 2, e.r * 1.9, 0.4, VOLT, 0.8);
         audio.play('wave2', e.again ? 0.6 : 1); if (t.form === 'a') this.bump(1);
+        if (this.ctx.level.juice) { shockDust(this.bits, s.x, s.y + 4, e.r); if (!e.again) { glowAt(this.bits, s.x, s.y - 6, 40, 0.22, VOLT, 1); this.shout(s.x, s.y - 74, ['UỲNH!', 'RẦM!'], VOLT); } }
         break;
       }
       case 'chain': {
         const t = this.world.towers.find(t => t.id === e.tower), v = t && this.towerViews.get(t.id); if (!t || !v) break;
         const m = v.art.fire(), s = this.slotViewPos(t.slot), pts = e.pts.map((p, i) => i ? { x: p.x, y: p.y + this.liftAt(p) } : { x: s.x + m.x * TOWER_Z, y: s.y + m.y * TOWER_Z });
         this.zap(pts, 0.26, 1); for (const p of pts.slice(1)) { glowAt(this.bits, p.x, p.y, 18, 0.18, VOLT, 0.9); sparks(this.bits, p.x, p.y, 3, 110, 0xd9b8ff); }
+        if (this.ctx.level.juice) { // con đầu tiên hứng luồng lớn, các con sau có tia bò dưới chân
+          e.pts.slice(1).forEach((p, i) => crawl(this.bits, p.x, p.y, i ? 20 : 34, VOLT, i ? 2 : 5));
+          if (pts[1]) { this.zap([pts[0], pts[1]], 0.14, 2); glowAt(this.bits, pts[0].x, pts[0].y, 26, 0.16, VOLT, 1); this.shout(pts[1].x, pts[1].y - 26, ['XẸT!', 'RẸT!', 'ĐÙNG!'], VOLT); }
+        }
         audio.play('zap', 0.9);
         break;
       }
-      case 'bolt': { const y = e.y + this.liftAt(e); this.zap([{ x: e.x + 26, y: e.y - 420 }, { x: e.x, y }], 0.3, 2); glowAt(this.bits, e.x, y, 40, 0.25, VOLT, 1); ringBits(this.bits, e.x, e.y, Math.max(40, e.r * 1.6), 0.35, VOLT, 1); this.burnMark(e.x, e.y, 0.35); this.bump(1); audio.play('bolt'); break; }
-      case 'snow': { const v = this.heroViews.get(e.hero); if (v) v.art.attack(); ringBits(this.bits, e.x, e.y, e.r * 1.6, 0.5, C.ice, 1); frostHit(this.bits, e.x, e.y - 8); for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, q = e.r * Math.random(); this.bits.put('fx', 'khoi', e.x + Math.cos(a) * q, e.y + Math.sin(a) * q * 0.6, false, { life: 0.9, vy: -12, from: 0.4, to: 1, alpha: 0.4, tint: 0xd8f2ff }); } audio.play('shatter', 0.5); break; }
+      case 'bolt': { const y = e.y + this.liftAt(e); this.zap([{ x: e.x + 26, y: e.y - 420 }, { x: e.x, y }], 0.3, 2); glowAt(this.bits, e.x, y, 40, 0.25, VOLT, 1); ringBits(this.bits, e.x, e.y, Math.max(40, e.r * 1.6), 0.35, VOLT, 1); this.burnMark(e.x, e.y, 0.35); if (this.ctx.level.juice) { this.zap([{ x: e.x - 18, y: e.y - 420 }, { x: e.x, y }], 0.18, 1); crawl(this.bits, e.x, e.y, 52, VOLT, 7); debris(this.bits, e.x, e.y, 26); this.shout(e.x, e.y - 40, ['ĐÙNG!', 'ẦM!'], VOLT); } this.bump(1); audio.play('bolt'); break; }
+      case 'snow': { if (this.ctx.level.juice) { frostBurst(this.bits, e.x, e.y - 10, e.y); this.shout(e.x, e.y - 36, ['BỤP!', 'LẠNH!'], C.ice); } const v = this.heroViews.get(e.hero); if (v) v.art.attack(); ringBits(this.bits, e.x, e.y, e.r * 1.6, 0.5, C.ice, 1); frostHit(this.bits, e.x, e.y - 8); for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, q = e.r * Math.random(); this.bits.put('fx', 'khoi', e.x + Math.cos(a) * q, e.y + Math.sin(a) * q * 0.6, false, { life: 0.9, vy: -12, from: 0.4, to: 1, alpha: 0.4, tint: 0xd8f2ff }); } audio.play('shatter', 0.5); break; }
       case 'mend': for (const h of this.world.heroes) if (h.respawnAt === 0 && Math.hypot(h.x - e.x, h.y - e.y) <= e.r) glowAt(this.bits, h.x, h.y - 16, 24, 0.5, C.hp, 0.7); ringBits(this.bits, e.x, e.y, e.r * 1.4, 0.6, C.hp, 0.45); break;
-      case 'pounce': { const v = this.heroViews.get(e.hero); if (v) { v.art.look?.(e.x - v.lx, e.y - v.ly); v.art.attack(); } dust(this.bits, e.x, e.y); audio.play('bash'); break; }
-      case 'bark': ringBits(this.bits, e.x, e.y, e.r * 1.6, 0.35, C.gold, 0.9); audio.play('bark'); break;
+      case 'pounce': { if (this.ctx.level.juice) { sweep(this.bits, e.x, e.y - 10, Math.random() * 6.28, 0xffc070, 16); sparks(this.bits, e.x, e.y - 10, 8, 150); this.shout(e.x, e.y - 34, ['PHẬP!', 'GRỪ!'], C.gold); } const v = this.heroViews.get(e.hero); if (v) { v.art.look?.(e.x - v.lx, e.y - v.ly); v.art.attack(); } dust(this.bits, e.x, e.y); audio.play('bash'); break; }
+      case 'bark': if (this.ctx.level.juice) { setTimeout(() => { if (!this.dead) ringBits(this.bits, e.x, e.y, e.r * 1.6, 0.35, C.gold, 0.6); }, 90); this.shout(e.x, e.y - 34, ['GÂU!', 'GÂU GÂU!'], C.gold); } ringBits(this.bits, e.x, e.y, e.r * 1.6, 0.35, C.gold, 0.9); audio.play('bark'); break;
       case 'burst': ringBits(this.bits, e.x, e.y, e.r * 1.6, 0.45, SPORE, 1); robotBreak(this.bits, e.x, e.y, 1, false, 'dich_nam', 1.8, 0, 'namno', true); this.bump(3); audio.play('boom', 0.7); break;
       case 'leap': { const v = this.enemyViews.get(e.id); (v?.art as { leap?: () => void } | undefined)?.leap?.(); if (v) dust(this.bits, v.lx, v.ly); audio.play('drone', 0.5); break; }
       case 'ward': ringBits(this.bits, e.x, e.y, e.r * 1.6, 0.6, SHIELD, 0.9); audio.play('ward'); break;
@@ -1196,11 +1214,12 @@ export class Battle implements Scene {
       case 'gate': { const p = this.ctx.level.gates!.at[e.path]; dust(this.bits, p.x, p.y); sparks(this.bits, p.x, p.y - 10, 14, 180); this.banner(`Đóng cổng ${['trên', 'giữa', 'dưới'][e.path]}`); this.bump(3); audio.play('land'); break; }
       case 'lamp': { const l = this.ctx.level.lamps![e.i]; ringBits(this.bits, l.x, l.y, l.r * 1.7, 0.8, 0xffc070, 1); glowAt(this.bits, l.x, l.y - 30, 60, 0.6); this.textFx(l.x, l.y - 70, 'Có điện!', C.gold, 17); audio.play('lamp'); break; }
       case 'wind': this.live.gust(e.dir, 0xe6dcc4, 30); this.banner(e.dir > 0 ? 'Gió xuôi: địch bay nhanh hơn' : 'Gió ngược: địch bay chậm lại'); audio.play('wind'); break;
-      case 'whirl': { const v = this.heroViews.get(e.hero); if (v) v.art.attack(); ringBits(this.bits, e.x, e.y - 8, e.r * 1.7, 0.3, 0x6dffcf, 1); ringBits(this.bits, e.x, e.y - 8, e.r * 1.2, 0.22, 0xffffff, 0.8); audio.play('saber', 0.7); break; }
+      case 'whirl': { if (this.ctx.level.juice) { for (let i = 0; i < 3; i++) sweep(this.bits, e.x, e.y - 10, i * 2.1, 0x6dffcf, e.r * 0.7); shockDust(this.bits, e.x, e.y, e.r * 0.8); this.shout(e.x, e.y - 40, ['XOẸT!', 'VÙT!'], 0x6dffcf); } const v = this.heroViews.get(e.hero); if (v) v.art.attack(); ringBits(this.bits, e.x, e.y - 8, e.r * 1.7, 0.3, 0x6dffcf, 1); ringBits(this.bits, e.x, e.y - 8, e.r * 1.2, 0.22, 0xffffff, 0.8); audio.play('saber', 0.7); break; }
       case 'slash': {
         const v = this.heroViews.get(e.hero); if (v) { v.art.look?.(e.tx - e.x, e.ty - e.y); v.art.attack(); }
         const up = 14; this.beams.push({ x1: e.x, y1: e.y - up, x2: e.tx, y2: e.ty - up, life: e.big ? 0.45 : 0.2, w: e.big ? 5 : 2 });
         for (let i = 0, n = e.big ? 16 : 6; i <= n; i++) { const u = i / n, x = e.x + (e.tx - e.x) * u, y = e.y + (e.ty - e.y) * u; glowAt(this.bits, x, y - up, e.big ? 30 : 14, 0.25 + u * 0.15, 0x6dffcf, 0.8); if (e.big) sparks(this.bits, x, y - up, 3, 160, 0xa8ffe4); }
+        if (this.ctx.level.juice) { embers(this.bits, e.x, e.y - up, e.tx, e.ty - up); if (e.big) { debris(this.bits, e.tx, e.ty, 34); this.shout(e.tx, e.ty - 46, ['XOẸT!'], 0x6dffcf); } }
         if (e.big) { this.bump(3); this.freeze = Math.max(this.freeze, 0.05); } audio.play('saber', e.big ? 1 : 0.6); break;
       }
       case 'mini': dust(this.bits, e.x, e.y); ringBits(this.bits, e.x, e.y, 44, 0.4, VOLT, 0.9); audio.play('build', 0.6); break;
@@ -1411,6 +1430,9 @@ export class Battle implements Scene {
         this.ents.addChild(art.root);
         v = { art, hp, lx: e.x, ly: e.y, atkT: Math.random(), flash: 0 };
         this.enemyViews.set(e.id, v);
+        if (e.type === 'tongquan') { // boss cuối đứng trên nền tối: quầng sáng sau lưng cho tách hẳn ra
+          const back = Art.sheet('fx').sprite('quang'); back.blendMode = 'add'; back.tint = 0x4fc7e8; back.alpha = 0.55; back.scale.set(back.scale.x * 5.2, back.scale.y * 4.6); back.position.set(0, -44); v.art.root.addChildAt(back, 0);
+        }
       }
       const x = lerp(e.px, e.x), y = lerp(e.py, e.y);
       const dx = x - v.lx;
@@ -1533,7 +1555,7 @@ export class Battle implements Scene {
       v.art.root.zIndex = y + 1;
       v.art.root.alpha = dead ? 0.3 : 1;
       if (!dead && !h.moving) v.art.facing = h.facing;
-      v.art.update(v.art.moving ? fdt * (this.ctx.level.pace?.hero ?? 1) : fdt);
+      v.art.update(v.art.moving ? fdt * (this.ctx.level.pace?.hero ?? this.ctx.rules.pace.hero) : fdt);
       const spec = Art.unit(uid);
       this.showBar(v.hp, x, y + spec.hpBarY * UNIT_Z, 26, dead ? 1 : h.hp / h.maxHp, C.hp, !dead);
       v.label!.text = dead ? `${Math.ceil(h.respawnAt - w.time)}` : '';
@@ -1541,6 +1563,7 @@ export class Battle implements Scene {
       const selected = this.sel.k === 'hero' && this.sel.id === h.id;
       const r = v.ring!;
       r.clear(); r.zIndex = y - 1;
+      if (!dead) { const q = HERO_TINT[h.type] ?? C.accent; r.ellipse(x, y + 1, 15, 7).fill({ color: 0x0c0d10, alpha: 0.32 }).stroke({ width: 1.8, color: q, alpha: 0.85 }); }
       if (selected) r.ellipse(x, y, 18, 9).fill({ color: C.accent, alpha: 0.2 }).stroke({ width: 2.5, color: C.accent });
       if (!dead && h.moving) {
         r.moveTo(h.ax, h.ay).lineTo(h.ax, h.ay - 16).stroke({ width: 2, color: C.ink });

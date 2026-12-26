@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const url = process.argv[2] || 'http://localhost:4173/';
 const exe = process.argv[3] || process.env.TRINH_DUYET || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const prof = mkdtempSync(join(tmpdir(), 'db84-'));
-const port = 9333;
+const port = 9333 + (+(process.argv[2]?.match(/:(\d+)/)?.[1] ?? 0) % 100); // mỗi địa chỉ một cổng, để chạy song song không giành nhau trình duyệt
 const br = spawn(exe, [...(process.env.CI ? ['--no-sandbox'] : []), '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let targets;

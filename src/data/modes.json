@@ -38,78 +38,85 @@
       "ration": { "hp": 1, "gold": 1, "towers": 5 }
     },
     "level5": {
-      "red": { "hp": 1.36, "gold": 0.9 },
-      "ration": { "hp": 0.86, "gold": 1.46, "towers": 6 }
+      "red": { "hp": 1.4, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.06, "towers": 6 }
     },
     "level6": {
-      "ration": { "hp": 0.86, "gold": 2.68, "towers": 6 },
-      "red": { "hp": 0.86, "gold": 1.02 }
+      "ration": { "hp": 0.86, "gold": 2.04, "towers": 6 },
+      "red": { "hp": 1.04, "gold": 0.9 }
     },
     "level7": {
-      "red": { "hp": 0.86, "gold": 1.32 },
-      "ration": { "hp": 0.86, "gold": 2.44, "towers": 7 }
+      "red": { "hp": 0.86, "gold": 1.84 },
+      "ration": { "hp": 0.86, "gold": 2.68, "towers": 7 }
     },
     "level8": {
-      "ration": { "hp": 0.86, "gold": 2.68, "towers": 8 },
-      "red": { "hp": 0.86, "gold": 1.6 }
+      "ration": { "hp": 0.86, "gold": 2.04, "towers": 8 },
+      "red": { "hp": 0.98, "gold": 0.9 }
     },
     "level9": {
-      "red": { "hp": 0.86, "gold": 1.08 },
-      "ration": { "hp": 0.86, "gold": 1.46, "towers": 7 }
+      "red": { "hp": 0.86, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.14, "towers": 7 }
     },
     "level10": {
       "ration": { "hp": 0.86, "gold": 2.68, "towers": 8 },
-      "red": { "hp": 0.86, "gold": 1.7 }
+      "red": { "hp": 0.86, "gold": 1.36 }
     },
     "level11": {
-      "ration": { "hp": 0.86, "gold": 1.66, "towers": 7 },
-      "red": { "hp": 1.3, "gold": 0.9 }
+      "ration": { "hp": 0.86, "gold": 1.76, "towers": 7 },
+      "red": { "hp": 1.34, "gold": 0.9 }
     },
     "level12": {
-      "red": { "hp": 0.94, "gold": 0.9 },
-      "ration": { "hp": 0.86, "gold": 1.38, "towers": 7 }
+      "red": { "hp": 1.26, "gold": 0.9 },
+      "ration": { "hp": 0.98, "gold": 1, "towers": 7 }
     },
     "level13": {
-      "ration": { "hp": 1.54, "gold": 1, "towers": 7 },
-      "red": { "hp": 2.08, "gold": 0.9 }
+      "ration": { "hp": 1.5, "gold": 1, "towers": 7 },
+      "red": { "hp": 2.32, "gold": 0.9 }
     },
     "level14": {
-      "red": { "hp": 0.86, "gold": 0.98 },
-      "ration": { "hp": 0.86, "gold": 2.04, "towers": 7 }
+      "red": { "hp": 0.88, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.76, "towers": 7 }
     },
     "level15": {
-      "red": { "hp": 1, "gold": 0.9 },
-      "ration": { "hp": 0.86, "gold": 1.9, "towers": 7 }
+      "red": { "hp": 1.14, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.66, "towers": 7 }
     },
     "level16": {
-      "ration": { "hp": 0.86, "gold": 1.46, "towers": 8 },
-      "red": { "hp": 0.86, "gold": 0.94 }
+      "ration": { "hp": 0.86, "gold": 1.76, "towers": 8 },
+      "red": { "hp": 0.86, "gold": 1.08 }
     },
     "level17": {
-      "red": { "hp": 1.2, "gold": 0.9 },
-      "ration": { "hp": 0.86, "gold": 1.32, "towers": 8 }
+      "red": { "hp": 1.4, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.26, "towers": 8 }
     },
     "level18": {
-      "red": { "hp": 1.44, "gold": 0.9 },
-      "ration": { "hp": 0.86, "gold": 1.2, "towers": 8 }
+      "red": { "hp": 1.5, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.02, "towers": 8 }
     },
     "level19": {
       "ration": { "hp": 0.86, "gold": 2.04, "towers": 8 },
-      "red": { "hp": 1.08, "gold": 0.9 }
+      "red": { "hp": 1, "gold": 0.9 }
     },
     "level20": {
-      "ration": { "hp": 0.86, "gold": 2.04, "towers": 8 },
-      "red": { "hp": 0.9, "gold": 0.9 }
+      "ration": { "hp": 0.86, "gold": 1.38, "towers": 8 },
+      "red": { "hp": 1.4, "gold": 0.9 }
     }
   },
   "endless": {
     "name": "Phòng Tuyến Vô Tận",
     "rule": "Địch không dừng và đông dần. Giữ được bao nhiêu đợt?",
-    "maps": ["level4", "level8", "level12", "level16", "level20"],
+    "maps": [
+      "level4",
+      "level8",
+      "level12",
+      "level16",
+      "level20"
+    ],
     "opens": "level20",
     "lives": 20,
     "gold": 900,
     "waveBonus": 60,
+    "hp": { "level20": 0.72 },
     "waves": 100,
     "growth": {
       "from": 6,
@@ -124,52 +131,102 @@
     "tight": 0.8,
     "coresEvery": 5,
     "bossEvery": 10,
-    "bosses": ["maygat", "menam", "cuaxac", "tau1", "tongquan"],
+    "bosses": [
+      "maygat",
+      "menam",
+      "cuaxac",
+      "tau1",
+      "tongquan"
+    ],
     "themes": [
       {
         "from": 1,
         "name": "Bầy nhỏ",
-        "enemies": ["bogi", "chuotmay", "saumuoi"]
+        "enemies": [
+          "bogi",
+          "chuotmay",
+          "saumuoi"
+        ]
       },
       {
         "from": 1,
         "name": "Bọc thép",
-        "enemies": ["bogi", "xeui", "mayhan"]
+        "enemies": [
+          "bogi",
+          "xeui",
+          "mayhan"
+        ]
       },
       {
         "from": 3,
         "name": "Trên không",
-        "enemies": ["ruoiquet", "bogi", "chuotmay", "doiquang"]
+        "enemies": [
+          "ruoiquet",
+          "bogi",
+          "chuotmay",
+          "doiquang"
+        ]
       },
       {
         "from": 5,
         "name": "Dị Thể",
-        "enemies": ["baotu", "namno", "khigai", "saumuoi", "rebo"]
+        "enemies": [
+          "baotu",
+          "namno",
+          "khigai",
+          "saumuoi",
+          "rebo"
+        ]
       },
       {
         "from": 8,
         "name": "Có khiên",
-        "enemies": ["robotkhien", "cotkhien", "dronekhien", "mayhan"]
+        "enemies": [
+          "robotkhien",
+          "cotkhien",
+          "dronekhien",
+          "mayhan"
+        ]
       },
       {
         "from": 9,
         "name": "Đi nhanh",
-        "enemies": ["soithep", "rancat", "chuotmay", "doiquang"]
+        "enemies": [
+          "soithep",
+          "rancat",
+          "chuotmay",
+          "doiquang"
+        ]
       },
       {
         "from": 12,
         "name": "Đồ sộ",
-        "enemies": ["maybang", "cuathep", "xetangco", "rebo"]
+        "enemies": [
+          "maybang",
+          "cuathep",
+          "xetangco",
+          "rebo"
+        ]
       },
       {
         "from": 16,
         "name": "Lai tạp",
-        "enemies": ["kelai", "casau", "khigai", "baotu"]
+        "enemies": [
+          "kelai",
+          "casau",
+          "khigai",
+          "baotu"
+        ]
       },
       {
         "from": 18,
         "name": "Quân nhà",
-        "enemies": ["vebinh", "phasong", "robotkhien", "dronekhien"]
+        "enemies": [
+          "vebinh",
+          "phasong",
+          "robotkhien",
+          "dronekhien"
+        ]
       }
     ]
   }

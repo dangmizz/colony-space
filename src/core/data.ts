@@ -172,7 +172,7 @@ export interface LevelDef {
   /** Màn kết truyện. */
   finale?: boolean;
   /** Thử thách hoặc Vô Tận dựng từ màn này (modes.ts): nhân máu địch, máu tăng theo đợt, số tháp tối đa. */
-  mode?: Mode; hpMult?: number; hpGrowth?: { from: number; rate: number }; maxTowers?: number;
+  mode?: Mode; hpMult?: number; /** Nhân thêm máu địch ở Huyền Thoại, dò bằng tools/can-man.ts. */ legend?: number; hpGrowth?: { from: number; rate: number }; maxTowers?: number;
   waves: WaveGroup[][];
 }
 export interface UpgradeDef { id: string; branch: string; tier: number; name: string; desc: string; cost: number; effect: Record<string, number> }
@@ -254,7 +254,7 @@ export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode): Ctx
   const heroStarts = level.heroes.map(place);
   const pace = <T extends { speed: number }>(all: Record<string, T>, k?: number) => (k ? Object.fromEntries(Object.entries(all).map(([id, d]) => [id, { ...d, speed: d.speed * k }])) : all);
   return {
-    rules: DATA.rules, towers: DATA.towers, enemies: pace(DATA.enemies, enemyPace(level)), heroes: pace(DATA.heroes, level.pace?.hero),
+    rules: DATA.rules, towers: DATA.towers, enemies: pace(DATA.enemies, enemyPace(level)), heroes: pace(DATA.heroes, level.pace?.hero ?? DATA.rules.pace.hero),
     level, mods, paths, path: paths[0], slots, slotAlt, heroStarts, dt: 1 / DATA.rules.tickRate,
   };
 }
@@ -263,7 +263,9 @@ export interface Diff { name: string; hp: number; gold: number; bounty: number; 
 /** Độ khó ở một màn: từ chương 2, mức nào có `late` thì lấy số riêng đó. */
 export function diffOf(level: LevelDef, i: number): Diff {
   const D = DATA.rules.difficulty[i] as Diff & { late?: Partial<Diff> };
-  return (level.chapter ?? 1) > 1 && D.late ? { ...D, ...D.late } : D;
+  const d = (level.chapter ?? 1) > 1 && D.late ? { ...D, ...D.late } : D, k = level.legend ?? 1;
+  // màn nào Huyền Thoại lệch quá so với Lính Dù thì chỉnh riêng; mức Tinh Nhuệ đi nửa đường
+  return i < 2 || k === 1 ? d : { ...d, hp: Math.round(d.hp * (i === 3 ? k : Math.sqrt(k)) * 100) / 100 };
 }
 
 /** Khoảng cách trên mặt đất nhìn nghiêng: tầm bắn là hình elip, dọc chỉ bằng 0,7 ngang. */
