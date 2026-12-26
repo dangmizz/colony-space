@@ -6,7 +6,7 @@
  "roadWidth": 42,
  "slotOffset": 58,
  "lives": 20,
- "hpMult": 0.76,
+ "hpMult": 0.85,
  "legend": 0.98,
  "dropFromWave": 1,
  "id": "level7",

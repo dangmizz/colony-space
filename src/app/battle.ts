@@ -14,6 +14,7 @@ import { aidFrom, clearBattle, kitFor, loadMeta, teamFor, Meta, saveBattle, save
 import { Art, BREAK } from '../art/registry';
 import type { ActorArt, MapArt, TowerArt } from '../art/types';
 import { cut, IconId } from '../art/icons';
+import { InfoPanel } from './info-panel';
 import { beamHit, Bits, bombBlast, casing, crackArmor, debris, dust, embers, type Flight, frostBurst, frostHit, glowAt, heavyHit, impact, quality, ring as ringBits, robotBreak, saltCloud, shatter, smoke, sparks, sweep, tail, crawl, shockDust } from '../art/sprite/fx';
 import art1a from '../data/thu1a.json';
 import { audio } from '../audio/audio';
@@ -33,16 +34,16 @@ import diary from '../data/diary.json';
 import story from '../data/story.json';
 import tutorial from '../data/tutorial.json';
 
-/** Các ô của dòng chỉ số địch: nhãn, giá trị, màu. */
-function foeLine(d: Ctx['enemies'][string], e: World['enemies'][number]): [string, string, number][] {
-  const n = (v: number) => String(Math.max(0, Math.ceil(v))), out: [string, string, number][] = [['', d.name, C.gold], ['Máu', `${n(e.hp)}/${n(e.maxHp)}`, 0xff8a5c]];
-  if (e.shield > 0) out.push(['Khiên', n(e.shield), 0x7fd4ff]);
-  if (d.armor > 0) out.push(['Giáp', `${Math.round(d.armor * 100)}%`, 0xf4ead6]);
-  const v = DATA.enemies[e.type].speed;
-  out.push(['Tốc độ', v < 25 ? 'chậm' : v < 60 ? 'vừa' : v < 100 ? 'nhanh' : 'rất nhanh', 0xf4ead6], ['Lọt mất', `${d.lives} mạng`, 0xf4ead6]);
-  const weak = e.shield > 0 ? 'Điện' : d.armor >= 0.3 ? 'Laser' : d.flying ? 'Phòng Không' : d.insulated ? 'Laser, Súng' : (d.spacing ?? 2) <= 1.8 ? 'Drone, Tesla' : '';
-  if (weak) out.push(['Sợ', weak, 0x7dffd2]);
-  return out;
+/** Tháp khắc chế một con địch, hợp nhất đứng trước. */
+function foesOf(ctx: Ctx, e: World['enemies'][number]): string[] {
+  const d = ctx.enemies[e.type], D = defenceOf(ctx, e);
+  if (e.shield > 0) return d.flying ? ['tesla'] : ['tesla', 'shockwave'];
+  if (D.armor >= 0.3) return ['lasergun', 'laserbeam'];
+  if (d.burrow) return ['barrack', 'drone', 'shockwave'];
+  if (d.flying) return D.insulated ? ['machinegun', 'frozen'] : ['machinegun', 'tesla'];
+  if (d.speed >= 80 && !d.boss) return d.coldproof ? ['barrack'] : ['barrack', 'frozen'];
+  if (D.insulated) return D.regen && !d.coldproof ? ['frozen', 'lasergun', 'laserbeam'] : ['lasergun', 'laserbeam', 'machinegun'];
+  return (d.spacing ?? 2) <= 1.8 ? ['drone', 'tesla'] : [];
 }
 type Sel =
   | { k: 'none' }
@@ -56,7 +57,7 @@ type Sel =
   | { k: 'wave' }
   | { k: 'act'; act: MapAct };
 
-interface Ptr { x: number; y: number; sx: number; sy: number; mode: 'tap' | 'heroDrag' | 'pan' | 'pinch'; heroId?: number; moved: boolean; ui?: Btn }
+interface Ptr { x: number; y: number; sx: number; sy: number; mode: 'tap' | 'heroDrag' | 'pan' | 'pinch'; heroId?: number; moved: boolean; ui?: Btn; /** Nút của vòng chọn được nhấn xuống. */ ring?: string; /** Nhấn trúng một bảng: nuốt luôn, không xuyên xuống bản đồ. */ dead?: boolean }
 interface RingBtn { x: number; y: number; r: number; key: string }
 interface Fx { g: Container; life: number; max: number; vy: number; pop?: boolean }
 interface Flyer { s: Sprite; kind: Flight; x1: number; y1: number; x2: number; y2: number; t: number; life: number; arc: number; wait: number; done: () => void }
@@ -130,7 +131,10 @@ export class Battle implements Scene {
   private lobbed?: { x: number; y: number };
   /** Vòng báo cú gặt của boss, nằm dưới chân mọi người. */
   private dangerG = new Graphics();
-  private foeId = 0; private foeC = new Container(); private foeG = new Graphics(); private foeRing = new Graphics(); private foeT: Text[] = []; private foeKey = '';
+  private foeId = 0; private foeRing = new Graphics(); private info = new InfoPanel();
+  /** Chỗ vòng nút và bảng mô tả đang chiếm (điểm màn hình): nút đáy nằm dưới thì mờ và thôi ăn chạm. `solid` là bảng, chạm vào không xuyên. */
+  private cover: { x: number; y: number; w: number; h: number; solid?: boolean }[] = [];
+  private ringBox?: { x: number; y: number; rx: number; ry: number };
   private bossC = new Container(); private bossG = new Graphics(); private bossT = txt('', 13); private bossHint = txt('CHẠM VÀO LƯỠI GẶT!', 15, C.gold);
   private bossOn = false;
   private healT = 0; private saidAt: Record<string, number> = {};
@@ -297,7 +301,6 @@ export class Battle implements Scene {
     );
 
     this.syncPortraits();
-    this.foeC.visible = false; this.foeC.addChild(this.foeG);
     this.bossC.visible = false; this.bossT.y = 9; this.bossC.addChild(this.bossG, this.bossT);
 
     // nút Thả Dù (dưới phải)
@@ -318,7 +321,7 @@ export class Battle implements Scene {
     });
 
     this.toastT.alpha = 0; this.bannerT.alpha = 0;
-    this.ui.addChild(this.hudTL, this.hudTR, this.hudBL, this.hudBR, this.cardC, this.foeC, this.bossC, this.radio.root, this.toastT, this.bannerT);
+    this.ui.addChild(this.hudTL, this.hudTR, this.hudBL, this.hudBR, this.cardC, this.info.root, this.bossC, this.radio.root, this.toastT, this.bannerT);
     this.updateSpeedLabel();
   }
 
@@ -582,9 +585,14 @@ export class Battle implements Scene {
       this.pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: this.zoom, wx: mid.x, wy: mid.y };
       return;
     }
+    // Thứ tự ăn chạm: nút của vòng chọn, bảng đang mở, hàng nút, chiêu đang chờ đặt, rồi mới tới hero, ô tháp và địch.
+    const w = this.toWorld(x, y), rb = this.ringAt(w.x, w.y);
+    if (rb) { p.ring = rb.key; return; }
+    if (this.ringOpen() && this.cover.some(c => c.solid && inRect(x, y, c))) { p.dead = true; return; }
     const ui = this.hitUi(x, y);
     if (ui) { p.ui = ui; return; }
-    const w = this.toWorld(x, y);
+    if (this.info.rect && inRect(x, y, this.info.rect)) { p.dead = true; return; }
+    if (this.placing() || this.inRing(w.x, w.y) || this.waveAt(w.x, w.y)) return;
     const h = this.heroAt(w.x, w.y);
     if (h) { p.mode = 'heroDrag'; p.heroId = h; }
   }
@@ -594,7 +602,7 @@ export class Battle implements Scene {
     if (!p) return;
     const dx = x - p.x, dy = y - p.y;
     p.x = x; p.y = y;
-    if (Math.hypot(x - p.sx, y - p.sy) > 10) p.moved = true;
+    if (Math.hypot(x - p.sx, y - p.sy) > (this.placing() ? 18 : 10)) p.moved = true;
     if (p.mode === 'pinch' && this.pinch && this.ptrs.size >= 2) {
       const [a, b] = [...this.ptrs.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -606,7 +614,7 @@ export class Battle implements Scene {
       this.applyCamera();
       return;
     }
-    if (p.mode === 'tap' && p.moved && !p.ui) p.mode = 'pan';
+    if (p.mode === 'tap' && p.moved && !p.ui && !p.ring && !p.dead) p.mode = 'pan';
     if (p.mode === 'pan') {
       const sc = this.worldC.scale.x;
       this.camX -= dx / sc; this.camY -= dy / sc;
@@ -623,8 +631,11 @@ export class Battle implements Scene {
     if (this.intro) return;
     if (p.mode === 'pinch') { if (this.ptrs.size === 0) this.pinch = null; return; }
     this.heroDragG.clear();
+    if (p.dead) return;
     if (p.ui) { if (inRect(x, y, p.ui.hit())) p.ui.onTap(); return; }
     const w = this.toWorld(x, y);
+    // ngón tay trượt mà vẫn nhấc trong đúng nút thì vẫn tính
+    if (p.ring) { if (this.ringAt(w.x, w.y)?.key === p.ring) this.tapRing(p.ring); return; }
     if (!p.moved && this.tapLive(w.x, w.y)) return;
     if (p.mode === 'heroDrag' && p.heroId) {
       if (p.moved) { if (this.cmd({ c: 'moveHero', hero: p.heroId, x: w.x, y: w.y })) this.spawnMarker(w.x, w.y); this.sel = { k: 'none' }; }
@@ -638,14 +649,33 @@ export class Battle implements Scene {
   cancel(id: number) { this.ptrs.delete(id); this.heroDragG.clear(); if (this.ptrs.size < 2) this.pinch = null; }
 
   private hitUi(x: number, y: number): Btn | undefined {
-    const busy = this.ringOpen();
-    return this.uiBtns.find(b => b.view.visible && !(busy && (b.view.parent === this.hudBL || b.view.parent === this.itemC || this.guest().includes(b.view as Container))) && (!b.enabled || b.enabled()) && inRect(x, y, b.hit()));
+    return this.uiBtns.find(b => b.view.visible && !this.covered(b) && (!b.enabled || b.enabled()) && inRect(x, y, b.hit()));
   }
 
-  /** Hai nút của hero thứ ba, nằm dưới bảng vàng. */
-  private guest(): Container[] { return [...this.portraits.slice(2), ...this.ultBtns.slice(2)].map(p => p.c); }
+  /** Nút này đang nằm dưới vòng nút hoặc bảng mô tả. */
+  private covered(b: Btn) {
+    if (!this.ringOpen() || !this.cover.length) return false;
+    const r = b.hit();
+    return this.cover.some(c => c.x < r.x + r.w && c.x + c.w > r.x && c.y < r.y + r.h && c.y + c.h > r.y);
+  }
 
-  /** Đang mở vòng xây, vòng tháp hoặc đặt điểm tập kết: hàng nút mờ đi, không che và không ăn chạm. */
+  /** Nút của vòng chọn ở chỗ chạm, tính cả nhãn giá bên dưới; hai nút sát nhau thì lấy nút gần hơn. */
+  private ringAt(x: number, y: number): RingBtn | undefined {
+    if (!this.ringOpen()) return;
+    let best: RingBtn | undefined, bd = Infinity;
+    for (const b of this.ring) {
+      const k = b.r / 27, dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy);
+      if ((d <= b.r + 4 || (Math.abs(dx) <= 27 * k && dy >= -27 * k && dy <= 41 * k)) && d < bd) { bd = d; best = b; }
+    }
+    return best;
+  }
+  /** Chỗ chạm nằm trong vành nút đang mở. */
+  private inRing(x: number, y: number) { const o = this.ringBox; return this.ringOpen() && !!o && Math.hypot((x - o.x) / o.rx, (y - o.y) / o.ry) <= 1; }
+  private waveAt(x: number, y: number) { return this.waveBtns.find(b => b.c.visible && Math.hypot(b.c.x - x, b.c.y - y) < 26 * b.c.scale.x); }
+  /** Đang chờ chạm bản đồ để đặt dù, tuyệt chiêu, vật phẩm hoặc điểm tập kết. */
+  private placing() { return ['drop', 'ult', 'item', 'rally'].includes(this.sel.k); }
+
+  /** Đang mở vòng xây, vòng tháp hoặc đặt điểm tập kết. */
   private ringOpen() { return this.sel.k === 'slot' || this.sel.k === 'act' || this.sel.k === 'tower' || this.sel.k === 'rally'; }
 
   private heroAt(x: number, y: number): number | 0 {
@@ -707,9 +737,7 @@ export class Battle implements Scene {
   }
 
   private tapWorld(x: number, y: number) {
-    const rb = this.ring.find(b => Math.hypot(b.x - x, b.y - y) <= b.r + 4);
-    if (rb) { this.tapRing(rb.key); return; }
-    const wb = this.waveBtns.find(b => b.c.visible && Math.hypot(b.c.x - x, b.c.y - y) < 26 * b.c.scale.x);
+    const wb = this.waveAt(x, y);
     if (wb) {
       if (this.sel.k === 'wave') { this.sel = { k: 'none' }; this.cmd({ c: 'callWave' }); }
       else { this.sel = { k: 'wave' }; audio.play('tap'); }
@@ -757,8 +785,9 @@ export class Battle implements Scene {
       audio.play('tap');
       return;
     }
+    if (this.inRing(x, y)) return; // chạm hụt giữa các nút: giữ vòng, không chọn nhầm con đứng dưới
     const foe = this.foeAt(x, y), had = this.foeId;
-    this.foeId = foe === had ? 0 : foe; this.foeKey = '';
+    this.foeId = foe === had ? 0 : foe;
     if (foe) { this.sel = { k: 'none' }; audio.play('tap'); return; }
     if (this.sel.k !== 'none' || had) { this.sel = { k: 'none' }; return; }
     // chạm vào chi tiết sống của bản đồ
@@ -1753,28 +1782,23 @@ export class Battle implements Scene {
     return best;
   }
 
-  /** Một dòng chỉ số của con địch vừa chạm, ở giữa cạnh dưới; con đó gục hoặc lọt thì tự tắt. */
+  /** Bảng của hero đang chọn, không thì của con địch vừa chạm; địch gục hoặc lọt thì tự tắt. */
   private syncFoe() {
+    const s = this.deps.screen, sel = this.sel, h = sel.k === 'hero' ? this.world.heroes.find(o => o.id === sel.id && o.respawnAt === 0) : undefined;
+    if (sel.k === 'hero') this.foeId = 0;
     const e = this.foeId ? this.world.enemies.find(o => o.id === this.foeId && o.hp > 0) : undefined, v = e && this.enemyViews.get(e.id);
     this.foeRing.clear();
-    this.foeC.visible = !!v && !this.resultSpec && !this.ringOpen();
-    if (!e || !v) { this.foeId = 0; this.foeKey = ''; return; }
-    const d = this.ctx.enemies[e.type], blink = 0.6 + 0.3 * Math.sin(this.clock * 6), r = Math.max(15, (d.size ?? 15) * 1.05);
-    this.foeRing.ellipse(v.lx, v.ly, r, r * 0.6).stroke({ width: 2, color: C.gold, alpha: blink });
-    if (!this.foeC.visible) return;
-    const cells = foeLine(d, e), key = cells.map(c => c[0] + c[1]).join('|') + this.deps.screen.LW;
-    if (key === this.foeKey) return;
-    this.foeKey = key;
-    let x = 0, n = 0;
-    const put = (s: string, color: number, gap: number) => { const t = this.foeT[n] ?? (this.foeT[n] = txt('', 12)); if (!t.parent) this.foeC.addChild(t); t.visible = true; t.anchor.set(0, 0.5); if (t.text !== s) t.text = s; t.tint = color; t.position.set(x, 0); x += t.width + gap; n++; };
-    for (const [label, value, color] of cells) { if (label) put(label, 0xb9b2a4, 4); put(value, color, 12); }
-    for (let i = n; i < this.foeT.length; i++) this.foeT[i].visible = false;
-    const w = x - 12 + 24;
-    this.foeG.clear().poly(cut(w, 26, 7)).fill({ color: 0x1c1b1e, alpha: 0.92 }).stroke({ width: 1.5, color: C.line }); this.foeG.position.set(x / 2 - 6, 0);
-    // vừa khe giữa hai cụm nút thì nằm ngang hàng nút, không thì nằm ngay trên hàng nút
-    const s = this.deps.screen, st = strips(s, Math.min(2, this.ctx.level.heroes.length), !!this.ctx.level.ults, this.world.items.length), right = Math.min(st.right, s.LW - s.safe.r), free = right - st.left - 16, k = Math.min(s.ui, (s.LW - s.safe.l - s.safe.r - 16) / w), inside = w * k <= free;
-    const mid = inside ? Math.max(st.left + 8 + w * k / 2, Math.min(right - 8 - w * k / 2, s.LW / 2)) : s.LW / 2;
-    this.foeC.scale.set(k); this.foeC.position.set(mid - (x / 2 - 6) * k, inside ? s.LH - rowLift(s.safe.b) - 22 * k : st.top - 14 * k);
+    if (!e || !v) this.foeId = 0;
+    else { const r = Math.max(15, (this.ctx.enemies[e.type].size ?? 15) * 1.05); this.foeRing.ellipse(v.lx, v.ly, r, r * 0.6).stroke({ width: 2, color: C.gold, alpha: 0.6 + 0.3 * Math.sin(this.clock * 6) }); }
+    if (this.resultSpec || this.ringOpen() || (!h && !(e && v))) { this.info.show(undefined); return; }
+    if (h) {
+      const d = this.ctx.heroes[h.type];
+      this.info.show({ id: 'hero.' + h.type, name: d.name, line: h.type === 'vy' ? C.laser : C.accent, hp: h.hp, maxHp: h.maxHp, shield: 0, maxShield: 0, dps: Math.round(d.damage / d.interval), reach: d.range ? `${d.range}` : 'gần', respawn: Math.round(d.respawnSeconds - this.ctx.mods.heroRespawn) });
+    } else if (e) {
+      const d = this.ctx.enemies[e.type], kit = towerKit(this.world, this.ctx);
+      this.info.show({ id: 'enemy.' + e.type, name: d.name, line: C.red, hp: e.hp, maxHp: e.maxHp, shield: e.shield, maxShield: e.maxShield ?? 0, dps: Math.round(d.dps), armor: defenceOf(this.ctx, e).armor, lives: d.lives, weak: foesOf(this.ctx, e).filter(k => kit.includes(k)).slice(0, 2) });
+    }
+    this.info.place(s, Math.min(2, this.world.heroes.length), !!this.ctx.level.ults, this.world.items.length);
   }
 
   private newBar(): HpBar { const g = new Graphics(); this.ents.addChild(g); return { g, shown: -1 }; }
@@ -1853,7 +1877,8 @@ export class Battle implements Scene {
     this.ringC.removeChildren().forEach(c => c.destroy({ children: true }));
     this.waveTip.removeChildren().forEach(c => c.destroy({ children: true }));
     this.cardC.removeChildren().forEach(c => c.destroy({ children: true }));
-    this.ring = [];
+    this.ring = []; this.cover = []; this.ringBox = undefined;
+    const sc = this.worldC.scale.x, hide = (x: number, y: number, w: number, h: number, solid = false) => { this.cover.push({ x: this.worldC.x + (x - w / 2) * sc, y: this.worldC.y + (y - h / 2) * sc, w: w * sc, h: h * sc, solid }); };
     const T = this.ctx.towers;
     /** Nửa trục của vành nút quanh tháp. */
     const D = 58 * k, RX = 70 * k, RY = 60 * k;
@@ -1879,6 +1904,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     };
     /** Vành thép bầu dục nối các nút quanh tháp. */
     const frame = (o: { x: number; y: number }, color: number = C.accent) => {
+      this.ringBox = { x: o.x, y: o.y, rx: RX + 25 * k, ry: RY + 34 * k };
       g.ellipse(o.x, o.y + 2 * k, RX, RY).stroke({ width: 9 * k, color: 0x000000, alpha: 0.35 });
       g.ellipse(o.x, o.y, RX, RY).stroke({ width: 7 * k, color: 0x1c1b1e }).ellipse(o.x, o.y, RX, RY).stroke({ width: 4 * k, color: 0x6b6259 }).ellipse(o.x, o.y - 0.8 * k, RX, RY).stroke({ width: 1.4 * k, color: 0xb9aa95, alpha: 0.8 });
       for (const a of [0, 45, 135, 180, 225, 315]) { const q = a * Math.PI / 180, x = o.x + Math.cos(q) * RX, y = o.y + Math.sin(q) * RY; g.poly(cut(9 * k, 9 * k, 2.6 * k, x, y)).fill(0x262528).stroke({ width: 1.4 * k, color }); }
@@ -1891,7 +1917,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       const t = plain(label, 12, enabled ? C.gold : C.muted, { fontWeight: '700' }); t.position.set(0, 30);
       c.addChild(new Graphics().poly(cut(Math.max(36, t.width + 14), 17, 4, 0, 30)).fill(0x141316).stroke({ width: 1.2, color: C.line }), t);
       this.ringC.addChild(c);
-      this.ring.push({ x, y, r: 27 * k, key });
+      this.ring.push({ x, y, r: 27 * k, key }); hide(x, y + 6 * k, 54 * k, 66 * k);
     };
     /** Bảng mô tả bên có nhiều chỗ hơn: phải hoặc trái vòng nút. */
     const info = (title: string, text: string, o: { x: number; y: number }, reach: number) => {
@@ -1903,7 +1929,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       box.scale.set(k);
       const right = o.x < (a0.x + a1.x) / 2, bx = o.x + (right ? 1 : -1) * (D * reach + 138 * k);
       box.position.set(bx, Math.max(a0.y + (bh / 2 + 56) * k, Math.min(a1.y - (bh / 2 + 8) * k, o.y)));
-      this.ringC.addChild(box);
+      this.ringC.addChild(box); hide(box.x, box.y, 208 * k, bh * k, true);
     };
     const roads = (color: number) => {
       for (const p of this.ctx.paths) {
@@ -2032,10 +2058,14 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     cols.forEach((q, i) => { q.l.anchor.set(0, 0.5); q.v.anchor.set(0, 0.5); q.l.position.set(x, 2); q.v.position.set(x, 15); x += w[i]; c.addChild(q.l, q.v); });
     // tháp ở nửa dưới thì thẻ nằm trên, nửa trên thì thẻ nằm dưới, khỏi đè vòng nút
     const p = this.slotViewPos((this.sel as { slot: number }).slot), low = this.worldC.y + p.y * this.worldC.scale.x > s.LH * 0.5;
-    const L = s.safe.l + (low ? 290 * k : 8), R = s.LW - s.safe.r - (low ? 128 * k : 8), q = Math.min(k, (R - L) / W);
+    const st = strips(s, Math.min(2, this.world.heroes.length), !!this.ctx.level.ults, this.world.items.length), gapR = Math.min(st.right, s.LW - s.safe.r) - 8;
+    // dưới đáy: lọt khe bên phải hàng nút thì nằm đó, không thì nằm trên hàng nút, về phía xa tháp; đừng đè nút nào
+    const row = low || W * k <= gapR - st.left - 8, L = low ? s.safe.l + 290 * k : row ? st.left + 8 : s.safe.l + 8, R = low ? s.LW - s.safe.r - 128 * k : row ? gapR : s.LW - s.safe.r - 8, q = Math.min(k, (R - L) / W);
     c.scale.set(q);
     const busy = low && (this.bossC.visible || !!this.tip);
-    c.position.set((L + R) / 2, low ? s.safe.t + 8 + (busy ? 62 * k : 0) + H / 2 * q : s.LH - s.safe.b - 8 - H / 2 * q);
+    const far = this.worldC.x + p.x * this.worldC.scale.x < s.LW / 2 ? R - W / 2 * q : L + W / 2 * q;
+    c.position.set(row ? (low ? (L + R) / 2 : L + W / 2 * q) : far, low ? s.safe.t + 8 + (busy ? 62 * k : 0) + H / 2 * q : row ? s.LH - rowLift(s.safe.b) - 8 - H / 2 * q : st.top - 4 - H / 2 * q);
+    this.cover.push({ x: c.x - W / 2 * q, y: c.y - H / 2 * q, w: W * q, h: H * q, solid: true });
   }
 
   /** Trợ năng: trạng thái của địch bằng hình thay vì chỉ bằng màu. Vuông là giáp, tròn là khiên, lục giác là cách điện; dấu hoa thị là lạnh, ngọn lửa là cháy, chữ V là nứt giáp. */
@@ -2130,8 +2160,8 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       b.c.children[1].alpha = ready ? 1 : 0.35; b.t.text = ready ? '' : `${Math.ceil(left)}`;
     }
     this.syncItems();
-    const dim = this.ringOpen() ? 0.07 : 1;
-    for (const c of [this.hudBL, this.hudBR, ...this.guest()]) c.alpha += (dim - c.alpha) * Math.min(1, dt * 14);
+    // chỉ nút nào bị vòng nút hoặc bảng mô tả đè lên mới mờ đi
+    for (const b of this.uiBtns) if (b.view.parent !== this.hudTR) b.view.alpha += ((this.covered(b) ? 0.07 : 1) - b.view.alpha) * Math.min(1, dt * 14);
     // Thả Dù
     const unlocked = dropUnlocked(w, this.ctx);
     this.dropBtn.visible = unlocked;

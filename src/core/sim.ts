@@ -1237,6 +1237,9 @@ function inTowerRange(ctx: Ctx, e: Enemy, x: number, y: number, r: number, air: 
 
 /** Quãng còn lại tới trạm, để tháp nhắm con gần trạm nhất kể cả khi hai đường dài khác nhau. */
 function remaining(ctx: Ctx, e: Enemy) { return ctx.paths[e.path].length - e.dist; }
+/** Sắp tới trạm: mọi tháp bỏ sở thích riêng, bắn con này trước. */
+const LAST_STRETCH = 180;
+function urgent(ctx: Ctx, e: Enemy) { return remaining(ctx, e) < LAST_STRETCH; }
 
 function updateTowers(w: World, ctx: Ctx, dt: number) {
   for (const t of w.towers) {
@@ -1257,11 +1260,11 @@ function updateTowers(w: World, ctx: Ctx, dt: number) {
     let tgt: Enemy | undefined, best = Infinity;
     for (const e of w.enemies) {
       if (!inTowerRange(ctx, e, s.x, s.y, st.range, st.air) || (st.shot !== 'wave' && hidden(w, ctx, e))) continue;
-      const score = (def.target === 'strong' ? -(e.hp + e.shield) : remaining(ctx, e)) - (st.preferAir && ctx.enemies[e.type].flying ? 1e5 : 0);
+      const score = urgent(ctx, e) ? remaining(ctx, e) - 1e6 : (def.target === 'strong' ? -(e.hp + e.shield) : remaining(ctx, e)) - (st.preferAir && ctx.enemies[e.type].flying ? 1e5 : 0);
       if (score < best) { best = score; tgt = e; }
     }
     // Laser Beam bám con đang chiếu tới khi nó ra khỏi tầm
-    if (st.shot === 'ray' && t.last) { const old = w.enemies.find(e => e.id === t.last); if (old && !hidden(w, ctx, old) && inTowerRange(ctx, old, s.x, s.y, st.range * 1.05, st.air)) tgt = old; }
+    if (st.shot === 'ray' && t.last) { const old = w.enemies.find(e => e.id === t.last); if (old && (old.boss || urgent(ctx, old) || !tgt || !urgent(ctx, tgt)) && !hidden(w, ctx, old) && inTowerRange(ctx, old, s.x, s.y, st.range * 1.05, st.air)) tgt = old; }
     if (!tgt) { t.cooldown = Math.max(t.cooldown, -1); continue; }
     t.cooldown = Math.max(0, t.cooldown + dt) - dt + st.interval / (1 + st.spin * t.heat);
     if (st.spin) t.heat = Math.min(1, t.heat + st.interval / 3);
