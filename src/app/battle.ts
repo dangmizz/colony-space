@@ -2,7 +2,7 @@
 // Không vẽ trực tiếp nhân vật hay tháp ở đây: mọi hình lấy qua Art, số đo lấy qua Art.unit / Art.towerSpec.
 
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
-import { Ctx, DATA, makeCtx, modsFrom, starsFor } from '../core/data';
+import { Ctx, DATA, enemyPace, makeCtx, modsFrom, starsFor } from '../core/data';
 import {
   applyCommand, buildCost, canCallWave, Command, createWorld, dropCooldown, dropReady, dropUnlocked, earlyBonus, GameEvent, sellValue, skillCost, slotPos, step, strikeAt,
   towerAt, ultCooldown, upgradeCost, World,
@@ -30,6 +30,17 @@ import diary from '../data/diary.json';
 import story from '../data/story.json';
 import tutorial from '../data/tutorial.json';
 
+/** Các ô của dòng chỉ số địch: nhãn, giá trị, màu. */
+function foeLine(d: Ctx['enemies'][string], e: World['enemies'][number]): [string, string, number][] {
+  const n = (v: number) => String(Math.max(0, Math.ceil(v))), out: [string, string, number][] = [['', d.name, C.gold], ['Máu', `${n(e.hp)}/${n(e.maxHp)}`, 0xff8a5c]];
+  if (e.shield > 0) out.push(['Khiên', n(e.shield), 0x7fd4ff]);
+  if (d.armor > 0) out.push(['Giáp', `${Math.round(d.armor * 100)}%`, 0xf4ead6]);
+  const v = DATA.enemies[e.type].speed;
+  out.push(['Tốc độ', v < 25 ? 'chậm' : v < 60 ? 'vừa' : v < 100 ? 'nhanh' : 'rất nhanh', 0xf4ead6], ['Lọt mất', `${d.lives} mạng`, 0xf4ead6]);
+  const weak = e.shield > 0 ? 'Điện' : d.armor >= 0.3 ? 'Laser' : d.flying ? 'Phòng Không' : d.insulated ? 'Laser, Súng' : (d.spacing ?? 2) <= 1.8 ? 'Drone, Tesla' : '';
+  if (weak) out.push(['Sợ', weak, 0x7dffd2]);
+  return out;
+}
 type Sel =
   | { k: 'none' }
   | { k: 'slot'; slot: number; armed: string | null }
@@ -107,6 +118,7 @@ export class Battle implements Scene {
   private lobbed?: { x: number; y: number };
   /** Vòng báo cú gặt của boss, nằm dưới chân mọi người. */
   private dangerG = new Graphics();
+  private foeId = 0; private foeC = new Container(); private foeG = new Graphics(); private foeRing = new Graphics(); private foeT: Text[] = []; private foeKey = '';
   private bossC = new Container(); private bossG = new Graphics(); private bossT = txt('', 13); private bossHint = txt('CHẠM VÀO LƯỠI GẶT!', 15, C.gold);
   private bossOn = false;
   private healT = 0; private saidAt: Record<string, number> = {};
@@ -198,7 +210,7 @@ export class Battle implements Scene {
     this.beamG.blendMode = 'add'; this.zoneAir.blendMode = 'add';
     for (const m of this.map.standing ?? []) { m.view.zIndex = m.y; this.ents.addChild(m.view); }
     this.live = new MapFx(this.ctx, this.ents, i => this.slotViewPos(i));
-    this.worldC.addChild(this.map.root, this.live.ground, this.decals, this.rangeG, this.dangerG, this.zoneG, this.ents, this.bits.normal, this.shots, this.shieldG, this.beamG, this.zoneAir, this.bits.add, this.airC, this.live.sky, this.fxC, this.map.over, this.markG, this.overlayW);
+    this.worldC.addChild(this.map.root, this.live.ground, this.decals, this.rangeG, this.dangerG, this.foeRing, this.zoneG, this.ents, this.bits.normal, this.shots, this.shieldG, this.beamG, this.zoneAir, this.bits.add, this.airC, this.live.sky, this.fxC, this.map.over, this.markG, this.overlayW);
     this.bossHint.visible = false;
     this.overlayW.addChild(this.pageG, this.bossHint, this.tipWorld, this.heroDragG, this.ringG, this.ringC, this.waveTip);
     this.root.addChild(this.worldC, this.ui, this.tipUi, this.overlay.root);
@@ -271,6 +283,7 @@ export class Battle implements Scene {
     );
 
     this.syncPortraits();
+    this.foeC.visible = false; this.foeC.addChild(this.foeG);
     this.bossC.visible = false; this.bossT.y = 9; this.bossC.addChild(this.bossG, this.bossT);
 
     // nút Thả Dù (dưới phải)
@@ -291,7 +304,7 @@ export class Battle implements Scene {
     });
 
     this.toastT.alpha = 0; this.bannerT.alpha = 0;
-    this.ui.addChild(this.hudTL, this.hudTR, this.hudBL, this.hudBR, this.cardC, this.bossC, this.toastT, this.bannerT);
+    this.ui.addChild(this.hudTL, this.hudTR, this.hudBL, this.hudBR, this.cardC, this.foeC, this.bossC, this.toastT, this.bannerT);
     this.updateSpeedLabel();
   }
 
@@ -376,7 +389,7 @@ export class Battle implements Scene {
     this.meta.settings.speed = this.speed; saveMeta(this.meta);
     this.updateSpeedLabel();
   }
-  private updateSpeedLabel() { this.speedLbl.text = this.speed === 0.5 ? '½×' : `${this.speed}×`; }
+  private updateSpeedLabel() { this.speedLbl.text = `${String(this.speed).replace('.', ',')}×`; }
 
   private bump(n: number) { if (!settings.still) this.shake = Math.max(this.shake, Math.min(MAX_SHAKE, n)); }
   private toast(msg: string) { this.toastT.text = msg; this.toastLife = 1.8; }
@@ -727,7 +740,10 @@ export class Battle implements Scene {
       audio.play('tap');
       return;
     }
-    if (this.sel.k !== 'none') { this.sel = { k: 'none' }; return; }
+    const foe = this.foeAt(x, y), had = this.foeId;
+    this.foeId = foe === had ? 0 : foe; this.foeKey = '';
+    if (foe) { this.sel = { k: 'none' }; audio.play('tap'); return; }
+    if (this.sel.k !== 'none' || had) { this.sel = { k: 'none' }; return; }
     // chạm vào chi tiết sống của bản đồ
     if (this.map.tap?.(x, y)) { audio.play('tap', 0.7); return; }
     this.ringFx(x, y, 12, C.armor);
@@ -1408,12 +1424,12 @@ export class Battle implements Scene {
         v.atkT -= fdt;
         if (v.atkT <= 0) { v.atkT = 1; v.art.attack(); }
       }
-      v.art.update(v.art.moving ? fdt * (this.ctx.level.pace?.enemy ?? 1) : fdt);
+      v.art.update(v.art.moving ? fdt * enemyPace(this.ctx.level) : fdt);
       const spec = Art.unit(uid);
       if (e.boss) v.art.setBoss?.(e.boss.reapAt > 0 && this.ctx.enemies[e.type].reap ? 1 - Math.max(0, e.boss.reapAt - w.time) / this.ctx.enemies[e.type].reap!.windup : 0, w.time < Math.max(e.boss.jammedUntil, e.boss.openUntil ?? 0));
       if (e.boss) (v.art as { setPhase?: (n: number) => void }).setPhase?.(e.boss.phase ?? 0);
       if (w.time < (e.hackUntil ?? 0) && Math.random() < fdt * 8) this.bits.put('fx', 'quang', x + (Math.random() - 0.5) * 22, y + (spec.center ?? -12) * UNIT_Z, true, { life: 0.5, vy: -20, from: 0.16, to: 0.04, tint: VOLT, alpha: 1 });
-      const out = hidden(w, this.ctx, e); v.art.root.alpha += ((out ? (this.ctx.enemies[e.type].burrow ? 0.16 : 0.42) : 1) - v.art.root.alpha) * Math.min(1, fdt * 8);
+      const out = hidden(w, this.ctx, e); if (e.dist < 6) v.art.root.alpha = 0; v.art.root.alpha += ((out ? (this.ctx.enemies[e.type].burrow ? 0.16 : 0.42) : 1) - v.art.root.alpha) * Math.min(1, fdt * 8);
       if (out && this.ctx.enemies[e.type].burrow && fdt > 0 && Math.random() < fdt * 12) this.bits.put('fx', 'khoi', x + (Math.random() - 0.5) * 16, y, false, { life: 0.8, vy: -9, from: 0.35, to: 0.8, alpha: 0.55, tint: 0xd9a868, ky: 0.6 });
       if (e.shield > 0) { const cy = y + (spec.center ?? -12) * UNIT_Z, H = spec.height * 0.62 * UNIT_Z, f = Math.min(1, e.shield / (e.maxShield || e.shield)); this.shieldG.ellipse(x, cy, H * 0.95, H).fill({ color: SHIELD, alpha: 0.05 + 0.08 * f }).stroke({ width: 1.4, color: SHIELD, alpha: 0.25 + 0.35 * f }); this.shieldG.moveTo(x + Math.cos(-2.5) * H * 0.86, cy + Math.sin(-2.5) * H * 0.86).arc(x, cy, H * 0.86, -2.5, -1.5).stroke({ width: 2.2, color: 0xffffff, alpha: 0.25 + 0.4 * f, cap: 'round' }); this.shieldG.rect(x - 14, y + spec.hpBarY * UNIT_Z - 5, 28 * f, 2.6).fill(SHIELD); }
       v.art.root.tint = w.time < e.freezeUntil ? 0x9fe6ff : w.time < (e.hackUntil ?? 0) ? 0xcfa8ff : 0xffffff;
@@ -1425,6 +1441,7 @@ export class Battle implements Scene {
     for (const [id, v] of this.enemyViews) if (!seenE.has(id)) { v.art.root.destroy({ children: true }); v.hp.g.destroy(); this.enemyViews.delete(id); }
 
     this.syncBoss();
+    this.syncFoe();
     this.drawZones(fdt);
     this.healT -= fdt;
     if (this.healT <= 0 && fdt > 0) {
@@ -1659,6 +1676,37 @@ export class Battle implements Scene {
       g.ellipse(v.lx, v.ly, R.radius * u, R.radius * 0.62 * u).fill({ color: 0xff3420, alpha: 0.22 });
       this.bossHint.visible = true; this.bossHint.position.set(Math.max(110, Math.min(this.ctx.level.world.width - 110, v.lx)), v.ly - 92); this.bossHint.scale.set(1 + 0.08 * blink);
     }
+  }
+
+  /** Địch đứng gần chỗ chạm nhất (tính ở ngang thân nó). */
+  private foeAt(x: number, y: number): number {
+    let best = 0, bd = 26;
+    for (const e of this.world.enemies) { const v = this.enemyViews.get(e.id); if (!v || e.hp <= 0 || !v.art.root.visible) continue; const d = Math.hypot(v.lx - x, v.ly + this.midY(e.id) - y); if (d < bd) { bd = d; best = e.id; } }
+    return best;
+  }
+
+  /** Một dòng chỉ số của con địch vừa chạm, ở giữa cạnh dưới; con đó gục hoặc lọt thì tự tắt. */
+  private syncFoe() {
+    const e = this.foeId ? this.world.enemies.find(o => o.id === this.foeId && o.hp > 0) : undefined, v = e && this.enemyViews.get(e.id);
+    this.foeRing.clear();
+    this.foeC.visible = !!v && !this.resultSpec && !this.ringOpen();
+    if (!e || !v) { this.foeId = 0; this.foeKey = ''; return; }
+    const d = this.ctx.enemies[e.type], blink = 0.6 + 0.3 * Math.sin(this.clock * 6), r = Math.max(15, (d.size ?? 15) * 1.05);
+    this.foeRing.ellipse(v.lx, v.ly, r, r * 0.6).stroke({ width: 2, color: C.gold, alpha: blink });
+    if (!this.foeC.visible) return;
+    const cells = foeLine(d, e), key = cells.map(c => c[0] + c[1]).join('|') + this.deps.screen.LW;
+    if (key === this.foeKey) return;
+    this.foeKey = key;
+    let x = 0, n = 0;
+    const put = (s: string, color: number, gap: number) => { const t = this.foeT[n] ?? (this.foeT[n] = txt('', 12)); if (!t.parent) this.foeC.addChild(t); t.visible = true; t.anchor.set(0, 0.5); if (t.text !== s) t.text = s; t.tint = color; t.position.set(x, 0); x += t.width + gap; n++; };
+    for (const [label, value, color] of cells) { if (label) put(label, 0xb9b2a4, 4); put(value, color, 12); }
+    for (let i = n; i < this.foeT.length; i++) this.foeT[i].visible = false;
+    const w = x - 12 + 24;
+    this.foeG.clear().poly(cut(w, 26, 7)).fill({ color: 0x1c1b1e, alpha: 0.92 }).stroke({ width: 1.5, color: C.line }); this.foeG.position.set(x / 2 - 6, 0);
+    // vừa khe giữa hai cụm nút thì nằm ngang hàng nút, không thì nằm ngay trên hàng nút
+    const s = this.deps.screen, st = strips(s, Math.min(2, this.ctx.level.heroes.length), !!this.ctx.level.ults, this.world.items.length), right = Math.min(st.right, s.LW - s.safe.r), free = right - st.left - 16, k = Math.min(s.ui, (s.LW - s.safe.l - s.safe.r - 16) / w), inside = w * k <= free;
+    const mid = inside ? Math.max(st.left + 8 + w * k / 2, Math.min(right - 8 - w * k / 2, s.LW / 2)) : s.LW / 2;
+    this.foeC.scale.set(k); this.foeC.position.set(mid - (x / 2 - 6) * k, inside ? s.LH - rowLift(s.safe.b) - 22 * k : st.top - 14 * k);
   }
 
   private newBar(): HpBar { const g = new Graphics(); this.ents.addChild(g); return { g, shown: -1 }; }

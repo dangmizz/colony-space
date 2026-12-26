@@ -10,7 +10,7 @@ interface Plan {
   extra?: any; stageOf?: number[]; barge?: boolean; waves: string[]; joined?: string[]; /** Ô dời tay sau khi tự tìm: số ô → chỗ mới (tránh bảng ở mép trên). */ move?: Record<number, P>; clear?: { x: number; y: number; r: number }[]; boss?: boolean;
 }
 const PLANS: Record<number, Plan> = {
-  13: { name: 'Vịnh Cạn', map: 'bay', chapter: 4, slots: 12, lock: [150], gold: 620, bonus: 50, k: 1.75, heroes: ['an', 'vy'], at: [[200, 220], [600, 220]], joined: ['quang'], extra: { hpMult: 1.14 },
+  13: { name: 'Vịnh Cạn', map: 'bay', chapter: 4, slots: 12, lock: [150], gold: 620, bonus: 50, k: 1.75, heroes: ['an', 'vy'], at: [[200, 220], [600, 220]], joined: ['quang'], extra: { hpMult: 1.28 },
     paths: [[[-110, 378], [190, 225], [400, 117.9], [610, 225], [400, 332.1], [190, 225], [400, 117.9], [610, 225], [816, 119.9]]],
     waves: ['bogi 14', 'robotkhien 4 | chuotmay 8 d6', 'maybang 2', 'dronekhien 7 | xeui 4 d3', 'maybang 3 | mayhan 1 d3', 'soithep 4', 'soithep 6 | robotkhien 4 d8', 'cuathep 4 | cotkhien 1 d3', 'maybang 4 | ruoiquet 12 d5', 'soithep 9 | cuathep 3 d6', 'dronekhien 12 | maybang 3 d4', 'robotkhien 8 | cotkhien 2 d3 | mayhan 2 d5', 'maybang 5 | soithep 8 d8', 'cuathep 5 | maybang 4 d5 | dronekhien 10 d8 | soithep 8 d16'] },
   14: { name: 'Sông Băng', map: 'river', move: { 3: [206, 92], 4: [268, 92] }, chapter: 4, slots: 9, lock: [160], gold: 680, bonus: 54, k: 1, heroes: ['an', 'vy'], at: [[258, 285], [512, 162]],
@@ -30,7 +30,7 @@ const PLANS: Record<number, Plan> = {
     waves: ['robotkhien 6', 'casau 1', 'khigai 6 | baotu 12 d5', 'casau 2 | dronekhien 8 d4', 'soithep 9', 'ongnano 20', 'casau 2 | robotkhien 7 d4', 'maybang 5 | ongnano 20 d8', 'cuathep 5 | cotkhien 2 d2', 'casau 3 | khigai 6 d6', 'xetangco 2 | phasong 2 d3', 'ongnano 40 | rebo 4 d4', 'casau 4 | mayhan 2 d3', 'soithep 12 | maybang 5 d6', 'xetangco 3 | casau 3 d5 | dronekhien 10 d8', 'casau 4 | ongnano 40 d8 | phasong 3 d10 | khigai 8 d14'] },
   18: { name: 'Mưa Axit', map: 'hospital', move: { 7: [58, 88] }, chapter: 5, slots: 13, lock: [180, 160], gold: 980, bonus: 70, k: 1, heroes: ['an', 'vy'], at: [[300, 262], [650, 260]],
     paths: [[[-110, 60], [300, 269.1], [560, 136.5], [732.9, 224.7], [816, 267.1]], [[-110, 420], [420, 149.7], [650, 267], [732.9, 224.7], [816, 267.1]]],
-    extra: { rain: { every: 2, jumps: 1, laser: 0.62 } },
+    extra: { hpMult: 0.92, rain: { every: 2, jumps: 1, laser: 0.62 } },
     waves: ['casau 1 | robotkhien 5 p1 d3', 'ongnano 20 p1 | cuathep 3 d3', 'vebinh 1', 'soithep 5 p1 | khigai 4 d4', 'vebinh 1 p1 | ongnano 20 d6', 'casau 1 | khigai 6 d3 | dronekhien 9 p1 d4', 'maybang 5 p1 | phasong 2 d3', 'vebinh 1 | cuathep 4 d3 | robotkhien 7 p1 d3', 'xetangco 1 p1 | xeui 6 p1 d2 | ongnano 40 d4', 'casau 1 p1 | khigai 6 p1 d3 | rebo 4 d3', 'vebinh 2 | robotkhien 4 d4 | cotkhien 2 d2 | soithep 8 p1 d6', 'ongnano 40 p1 | maybang 5 d3', 'casau 2 | khigai 7 d3 | phasong 2 p1 d3', 'vebinh 3 p1 | dronekhien 14 d5', 'xetangco 3 | vebinh 2 p1 d4 | khigai 8 p1 d8', 'vebinh 4 | casau 3 p1 d4 | ongnano 40 d10 | soithep 10 p1 d16'] },
   19: { name: 'Hai Bờ Sông', map: 'banks', chapter: 5, slots: 14, lock: [180, 180], gold: 1450, bonus: 96, k: 1, heroes: ['an', 'vy'], at: [[250, 152], [410, 262]], barge: true,
     paths: [[[-110, 160], [70, 68.2], [250, 160], [430, 68.2], [610, 160], [816, 54.9]], [[-110, 336], [50, 254.4], [230, 346.2], [410, 254.4], [590, 346.2], [816, 230.9]]],

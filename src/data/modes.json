@@ -22,84 +22,84 @@
   },
   "levels": {
     "level1": {
-      "red": { "hp": 2.6, "gold": 0.9 },
-      "ration": { "hp": 1.5, "gold": 1, "towers": 5 }
+      "red": { "hp": 3.1, "gold": 0.9 },
+      "ration": { "hp": 1.96, "gold": 1, "towers": 5 }
     },
     "level2": {
-      "red": { "hp": 2.06, "gold": 0.9 },
-      "ration": { "hp": 1.4, "gold": 1, "towers": 5 }
+      "red": { "hp": 2.38, "gold": 0.9 },
+      "ration": { "hp": 1.82, "gold": 1, "towers": 5 }
     },
     "level3": {
-      "ration": { "hp": 1.82, "gold": 1, "towers": 5 },
-      "red": { "hp": 2.02, "gold": 0.9 }
+      "ration": { "hp": 2.06, "gold": 1, "towers": 5 },
+      "red": { "hp": 2.32, "gold": 0.9 }
     },
     "level4": {
-      "red": { "hp": 1.54, "gold": 0.9 },
-      "ration": { "hp": 0.86, "gold": 1.2, "towers": 5 }
+      "red": { "hp": 1.7, "gold": 0.9 },
+      "ration": { "hp": 1, "gold": 1, "towers": 5 }
     },
     "level5": {
-      "red": { "hp": 1.34, "gold": 0.9 },
-      "ration": { "hp": 0.86, "gold": 1.76, "towers": 6 }
+      "red": { "hp": 1.36, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.46, "towers": 6 }
     },
     "level6": {
       "ration": { "hp": 0.86, "gold": 2.68, "towers": 6 },
-      "red": { "hp": 0.9, "gold": 0.9 }
+      "red": { "hp": 0.86, "gold": 1.02 }
     },
     "level7": {
       "red": { "hp": 0.86, "gold": 1.32 },
-      "ration": { "hp": 0.86, "gold": 2.68, "towers": 7 }
+      "ration": { "hp": 0.86, "gold": 2.44, "towers": 7 }
     },
     "level8": {
-      "ration": { "hp": 0.76, "gold": 2.68, "towers": 8 },
-      "red": { "hp": 0.86, "gold": 1.7 }
+      "ration": { "hp": 0.86, "gold": 2.68, "towers": 8 },
+      "red": { "hp": 0.86, "gold": 1.6 }
     },
     "level9": {
-      "red": { "hp": 0.86, "gold": 1.4 },
-      "ration": { "hp": 0.86, "gold": 1.76, "towers": 7 }
+      "red": { "hp": 0.86, "gold": 1.08 },
+      "ration": { "hp": 0.86, "gold": 1.46, "towers": 7 }
     },
     "level10": {
-      "ration": { "hp": 0.76, "gold": 2.68, "towers": 8 },
-      "red": { "hp": 0.86, "gold": 1.5 }
+      "ration": { "hp": 0.86, "gold": 2.68, "towers": 8 },
+      "red": { "hp": 0.86, "gold": 1.7 }
     },
     "level11": {
-      "ration": { "hp": 0.86, "gold": 1.56, "towers": 7 },
-      "red": { "hp": 1.36, "gold": 0.9 }
+      "ration": { "hp": 0.86, "gold": 1.66, "towers": 7 },
+      "red": { "hp": 1.3, "gold": 0.9 }
     },
     "level12": {
-      "red": { "hp": 0.86, "gold": 1.02 },
-      "ration": { "hp": 0.86, "gold": 1.66, "towers": 7 }
+      "red": { "hp": 0.94, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.38, "towers": 7 }
     },
     "level13": {
-      "ration": { "hp": 1.4, "gold": 1, "towers": 7 },
-      "red": { "hp": 1.96, "gold": 0.9 }
+      "ration": { "hp": 1.54, "gold": 1, "towers": 7 },
+      "red": { "hp": 2.08, "gold": 0.9 }
     },
     "level14": {
-      "red": { "hp": 0.88, "gold": 0.9 },
+      "red": { "hp": 0.86, "gold": 0.98 },
       "ration": { "hp": 0.86, "gold": 2.04, "towers": 7 }
     },
     "level15": {
-      "red": { "hp": 1.04, "gold": 0.9 },
+      "red": { "hp": 1, "gold": 0.9 },
       "ration": { "hp": 0.86, "gold": 1.9, "towers": 7 }
     },
     "level16": {
-      "ration": { "hp": 0.86, "gold": 2.04, "towers": 8 },
-      "red": { "hp": 0.86, "gold": 1.5 }
+      "ration": { "hp": 0.86, "gold": 1.46, "towers": 8 },
+      "red": { "hp": 0.86, "gold": 0.94 }
     },
     "level17": {
-      "red": { "hp": 1.24, "gold": 0.9 },
-      "ration": { "hp": 0.86, "gold": 1.46, "towers": 8 }
+      "red": { "hp": 1.2, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.32, "towers": 8 }
     },
     "level18": {
-      "red": { "hp": 1.08, "gold": 0.9 },
-      "ration": { "hp": 0.86, "gold": 1.46, "towers": 8 }
+      "red": { "hp": 1.44, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.2, "towers": 8 }
     },
     "level19": {
-      "ration": { "hp": 0.86, "gold": 2.44, "towers": 8 },
-      "red": { "hp": 0.86, "gold": 0.98 }
+      "ration": { "hp": 0.86, "gold": 2.04, "towers": 8 },
+      "red": { "hp": 1.08, "gold": 0.9 }
     },
     "level20": {
-      "ration": { "hp": 0.86, "gold": 2.68, "towers": 8 },
-      "red": { "hp": 1.14, "gold": 0.9 }
+      "ration": { "hp": 0.86, "gold": 2.04, "towers": 8 },
+      "red": { "hp": 0.9, "gold": 0.9 }
     }
   },
   "endless": {

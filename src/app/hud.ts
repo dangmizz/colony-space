@@ -3,8 +3,8 @@
 
 export interface View { LW: number; LH: number; safe: { l: number; t: number; r: number; b: number }; ui: number }
 
-/** Phần bản đồ cao 450 điểm hiện trên màn hình: 429 điểm, tức lùi máy quay 8% so với bản đầu. */
-export const VIEW_H = 429;
+/** Phần bản đồ hiện trên màn hình: cao 487 điểm, rộng ít nhất 860 điểm (lùi máy quay 12% so với bản 1.0.1). */
+export const VIEW_H = 487, VIEW_W = 860;
 /** Hero, lính và địch thu nhỏ so với ảnh gốc; tháp giữ nguyên. */
 export const UNIT_Z = 0.8;
 
@@ -20,7 +20,7 @@ export const itemX = (i: number) => -BOX / 2 - i * STEP;
 export const rowLift = (b: number) => b * 0.25;
 
 export function baseScale(v: { LW: number; LH: number }, world: { width: number }) {
-  return Math.min(v.LW / world.width, v.LH / VIEW_H);
+  return Math.min(v.LW / (world.width * VIEW_W / 800), v.LH / VIEW_H);
 }
 
 /** Hai vùng nút đáy màn hình, tính bằng điểm màn hình: trái (hero, tuyệt chiêu, Thả Dù) và phải (vật phẩm). */

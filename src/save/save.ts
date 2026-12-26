@@ -104,7 +104,7 @@ export function migrateMeta(m: any): Meta {
     v: SAVE_VERSION,
     plays: num(cur.plays, 0), wins: num(cur.wins, 0), bestLives: num(cur.bestLives, 0),
     settings: {
-      speed: [0.5, 1, 2].includes(cur.settings?.speed) ? cur.settings.speed : 1,
+      speed: [1, 1.5, 2].includes(cur.settings?.speed) ? cur.settings.speed : 1,
       music: cur.settings?.music !== false, sfx: cur.settings?.sfx !== false, eco: cur.settings?.eco === true,
       big: cur.settings?.big === true, calm: cur.settings?.calm === true, still: cur.settings?.still === true, marks: cur.settings?.marks === true,
     },

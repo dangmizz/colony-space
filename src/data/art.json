@@ -233,7 +233,7 @@
   "slot": {
     "radiusX": 28,
     "radiusY": 19,
-    "tapRadius": 28
+    "tapRadius": 31
   },
   "icons": {
     "base": 40

@@ -1,7 +1,7 @@
 // Nền các màn bằng ảnh (man_1 … man_4: đường và bãi đáp vẽ khớp dữ liệu màn), cộng các vật sống:
 // trạm 84, cột tín hiệu, xà lan, đèn viền, ánh nước.
 
-import { Container, Sprite, Texture } from 'pixi.js';
+import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { Path } from '../../core/path';
 import type { MapArt } from '../types';
 import { atlas } from './atlas';
@@ -59,6 +59,10 @@ export class SpriteMap implements MapArt {
     // màn hình dài hoặc vuông hơn bản đồ: nối thêm mép soi gương bốn phía cho khỏi hở
     const mirror = (sx: number, sy: number, x: number, y: number) => { const e = new Sprite(image); e.width = W; e.height = H; e.scale.set(e.scale.x * sx, e.scale.y * sy); e.position.set(x, y); this.root.addChildAt(e, 0); };
     mirror(-1, 1, X, Y); mirror(-1, 1, X + W * 2, Y); mirror(1, -1, X, Y); mirror(1, -1, X, Y + H * 2);
+    // tối dần ra ngoài mép tranh cho khuất chỗ soi gương
+    const shade = new Graphics();
+    for (let i = 0; i < 40; i++) for (const s of [-1, 1]) shade.rect(s < 0 ? X - 160 : X + W - 12 + i * 1.5, Y - H, 172 - i * 1.5, H * 3).fill({ color: 0x08090c, alpha: 0.028 });
+    this.root.addChild(shade);
     const a = atlas('tram'), fx = atlas('fx');
     this.slot = o.slotAlt.findIndex(s => s);
     if (this.slot >= 0) {

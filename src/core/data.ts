@@ -237,6 +237,8 @@ export interface Ctx {
   dt: number;
 }
 
+/** Tốc độ địch ở một màn: màn có `pace` riêng thì theo màn, không thì theo mức chung. */
+export const enemyPace = (level: LevelDef) => level.pace?.enemy ?? DATA.rules.pace.enemy;
 export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode): Ctx {
   if (!DATA.levels[levelId]) throw new Error('Không có màn ' + levelId);
   const level = variant(DATA.levels[levelId], mode);
@@ -252,7 +254,7 @@ export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode): Ctx
   const heroStarts = level.heroes.map(place);
   const pace = <T extends { speed: number }>(all: Record<string, T>, k?: number) => (k ? Object.fromEntries(Object.entries(all).map(([id, d]) => [id, { ...d, speed: d.speed * k }])) : all);
   return {
-    rules: DATA.rules, towers: DATA.towers, enemies: pace(DATA.enemies, level.pace?.enemy), heroes: pace(DATA.heroes, level.pace?.hero),
+    rules: DATA.rules, towers: DATA.towers, enemies: pace(DATA.enemies, enemyPace(level)), heroes: pace(DATA.heroes, level.pace?.hero),
     level, mods, paths, path: paths[0], slots, slotAlt, heroStarts, dt: 1 / DATA.rules.tickRate,
   };
 }

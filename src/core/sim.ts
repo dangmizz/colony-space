@@ -198,7 +198,7 @@ export function createWorld(ctx: Ctx, seed = 84, o: { items?: string[]; hpMult?:
     v: 9, levelId: ctx.level.id, ...(ctx.level.mode ? { mode: ctx.level.mode } : {}), mods: { ...ctx.mods }, team: o.team?.length ? [...o.team] : null, kit: o.kit?.length ? [...o.kit] : null, diff, map: newMap(), aid: [...(o.aid ?? [])], tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
     gold: Math.round(ctx.level.gold * D.gold) + ctx.mods.startGold, lives: ctx.level.lives,
     wave: { started: 0, phase: 'idle', countdown: 0, spawns: [] },
-    enemies: [], towers: [], heroes: [], projectiles: [], zones: [], items: [...(o.items ?? [])], hpMult: (o.hpMult ?? D.hp) * (ctx.level.hpMult ?? 1), paras: [], drop: { readyAt: 0 }, barge: 0, turbine: { readyAt: 0, sweepAt: 0 }, result: null,
+    enemies: [], towers: [], heroes: [], projectiles: [], zones: [], items: [...(o.items ?? [])], hpMult: (o.hpMult ?? D.hp) * (ctx.level.hpMult ?? 1) * (ctx.level.pace ? 1 : ctx.rules.pace.hp), paras: [], drop: { readyAt: 0 }, barge: 0, turbine: { readyAt: 0, sweepAt: 0 }, result: null,
     stats: { kills: 0, leaked: 0, built: 0, earlyCalls: 0, reactions: 0, drops: 0, ...MORE_STATS, forms: [] }, events: [],
   };
   // thử thách: mặt trận nào tính mở từ đợt 1 thì xây được ngay từ đầu
