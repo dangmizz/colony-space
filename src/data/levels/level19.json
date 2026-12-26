@@ -6,8 +6,8 @@
  "roadWidth": 42,
  "slotOffset": 58,
  "lives": 20,
- "hpMult": 0.9,
- "legend": 0.96,
+ "hpMult": 0.91,
+ "legend": 1.01,
  "dropFromWave": 1,
  "id": "level19",
  "name": "Hai Bờ Sông",
@@ -79,7 +79,7 @@
   "overload"
  ],
  "bargeEvery": 3,
- "hpGrowth": { "from": 9, "rate": 0.05, "max": 1.5 },
+ "hpGrowth": { "from": 9, "rate": 0.05, "max": 1.5, "legend": 1.09 },
  "waves": [
   [
    { "enemy": "robotkhien", "count": 3 },

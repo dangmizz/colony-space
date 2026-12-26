@@ -18,7 +18,7 @@ if (process.send) {
       for (let i = 0; i < n; i++) { const w = play(j.level, randomTeam(j.level, i + 500), 1, 84 + i, false, j.mode); if (w.result === 'win') win++; time += w.time; }
       return { p: win / n, time: time / n };
     };
-    let lo = 0.3, hi = 2.4; for (let k = 0; k < 6; k++) { const mid = (lo + hi) / 2; if (rate(mid, j.n).p >= GOAL) lo = mid; else hi = mid; }
+    let lo = 0.3, hi = 5; for (let k = 0; k < 7; k++) { const mid = (lo + hi) / 2; if (rate(mid, j.n).p >= GOAL) lo = mid; else hi = mid; }
     const d = (lo + hi) / 2; process.send!({ ...j, ...tune(d), ...rate(d, j.n * 2) });
   });
 } else {

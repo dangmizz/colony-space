@@ -1,7 +1,8 @@
 // Lõi mô phỏng: 30 nhịp/giây, cùng đầu vào thì ra cùng kết quả.
 // Trạng thái World là JSON thuần để lưu/đọc lại giữa trận.
 
-import { Ctx, DamageGroup, DATA, diffOf, groundDist, makeCtx, Mods, nearestOnPaths, NO_MODS } from './data';
+import { Ctx, DamageGroup, DATA, diffOf, lateHp, groundDist, makeCtx, Mods, nearestOnPaths, NO_MODS } from './data';
+import { Build, GROWTH, Perk } from './growth';
 import type { Mode } from './modes';
 import { towerStats, TowerStats } from './stats';
 
@@ -20,6 +21,8 @@ export interface Enemy {
   seenUntil?: number; muteUntil?: number; dragUntil?: number; dragPct?: number; next?: number; maxShield?: number;
   /** Từ bản lưu v8. Bị Chập hack: đánh cho phe ta tới lúc này. */
   hackUntil?: number;
+  /** Từ v11. Bị đánh dấu: chịu thêm sát thương tới lúc này. */
+  markUntil?: number; markPct?: number;
 }
 export interface Soldier {
   id: number; hp: number; maxHp: number; x: number; y: number; px: number; py: number;
@@ -49,6 +52,8 @@ export interface Hero {
   dazeUntil?: number;
   /** Chập: giờ hack kế tiếp. */
   hackAt?: number;
+  /** Từ v11: đồng hồ của các hiệu ứng từ cấp và đồ, và khiên đang bật. */
+  t?: Record<string, number>; guard?: number;
 }
 export interface Projectile {
   id: number; kind: 'shell' | 'shard'; sx: number; sy: number; tx: number; ty: number;
@@ -146,11 +151,13 @@ export interface MapState { unlocked: number[]; spores: { slot: number; until: n
 const newMap = (): MapState => ({ unlocked: [], spores: [], closed: -1, gateFrom: 0, route: 0, lamps: [], wind: 1, craneAt: 0, stage: 0, railAt: 0, rain: false, aid: [] });
 
 export interface World {
-  v: 10;
+  v: 11;
   levelId: string;
   /** Thử thách hoặc Vô Tận; không có là màn thường. */
   mode?: Mode;
   mods: Mods;
+  /** Cấp, nhánh và đồ của hero lúc vào trận. */
+  builds: Record<string, Build>;
   /** Hai hero người chơi chọn; null = đội có sẵn của màn, kể cả người tới giữa trận. */
   team: string[] | null;
   /** Năm tháp mang vào trận; null = mọi tháp màn cho phép. Độ khó 0–3. */
@@ -197,7 +204,7 @@ const MORE_STATS = { ults: 0, sold: 0, bosses: 0, heroDeaths: 0, jams: 0, trains
 export function createWorld(ctx: Ctx, seed = 84, o: { items?: string[]; hpMult?: number; team?: string[] | null; kit?: string[] | null; diff?: number; aid?: number[] } = {}): World {
   const diff = o.diff ?? 1, D = diffOf(ctx.level, diff);
   const w: World = {
-    v: 10, levelId: ctx.level.id, ...(ctx.level.mode ? { mode: ctx.level.mode } : {}), mods: { ...ctx.mods }, team: o.team?.length ? [...o.team] : null, kit: o.kit?.length ? [...o.kit] : null, diff, map: newMap(), aid: [...(o.aid ?? [])], tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
+    v: 11, levelId: ctx.level.id, ...(ctx.level.mode ? { mode: ctx.level.mode } : {}), mods: { ...ctx.mods }, builds: ctx.builds, team: o.team?.length ? [...o.team] : null, kit: o.kit?.length ? [...o.kit] : null, diff, map: newMap(), aid: [...(o.aid ?? [])], tick: 0, time: 0, rng: seed >>> 0, nextId: 1,
     gold: Math.round(ctx.level.gold * D.gold) + ctx.mods.startGold, lives: ctx.level.lives,
     wave: { started: 0, phase: 'idle', countdown: 0, spawns: [] },
     enemies: [], towers: [], heroes: [], projectiles: [], zones: [], items: [...(o.items ?? [])], hpMult: (o.hpMult ?? D.hp) * (ctx.level.hpMult ?? 1) * (ctx.level.pace ? 1 : ctx.rules.pace.hp), paras: [], drop: { readyAt: 0 }, barge: 0, turbine: { readyAt: 0, sweepAt: 0 }, result: null,
@@ -283,7 +290,7 @@ export function migrateWorld(raw: any): World {
   if ((w as any).v === 8) { (w as any).v = 9; w.stats = { ...MORE_STATS, ...w.stats, most: w.towers.length, forms: w.towers.filter(t => t.form).map(t => `${t.type}.${t.form}`) }; }
   // v9: màn 5–20 đổi sang đường cong, ô tháp dời theo. Ai đang đứng trên đường cũ thì về đường mới.
   if ((w as any).v === 9) {
-    w.v = 10;
+    (w as any).v = 10;
     const ctx = makeCtx(w.levelId, w.mods, w.mode);
     if ((ctx.level.chapter ?? 1) > 1) {
       w.projectiles = []; w.paras = []; w.zones = [];
@@ -299,6 +306,8 @@ export function migrateWorld(raw: any): World {
       w.heroes.forEach((h, i) => { const s = ctx.heroStarts[i] ?? ctx.heroStarts[0]; h.x = h.px = h.ax = s.x; h.y = h.py = h.ay = s.y; h.moving = false; h.target = 0; });
     }
   }
+  // v10: cấp hero và trang bị. Trận đang dở đánh nốt với hero như lúc vào.
+  if ((w as any).v === 10) { w.v = 11; w.builds = {}; }
   // Màn được thêm đợt: trận lưu lúc boss đã ra sân ở đợt chót cũ thì coi như đợt chót mới, để boss không ra lần hai.
   if (!w.mode && !w.result && w.enemies.some(e => e.hp > 0 && DATA.enemies[e.type]?.boss)) {
     const L = DATA.levels[w.levelId], n = L?.waves.length ?? 0;
@@ -324,7 +333,7 @@ export function buildCost(ctx: Ctx, type: string) { return Math.round(ctx.towers
 /** Giá bậc kế của một kỹ năng cấp 4; hết bậc thì trả về 0. */
 export function skillCost(ctx: Ctx, t: Tower, i: number) { const m = ctx.rules.skillCostMult[t.skills[i]]; return m ? Math.round(ctx.towers[t.type].cost * m * (1 - ctx.mods.skillDiscount)) : 0; }
 export function dropCooldown(ctx: Ctx) { return ctx.rules.drop.cooldown - ctx.mods.dropCooldown; }
-export function ultCooldown(ctx: Ctx, type: string) { return (ctx.heroes[type].ult?.cooldown ?? 0) * (1 - ctx.mods.ultHaste); }
+export function ultCooldown(ctx: Ctx, type: string) { return (ctx.heroes[type].ult?.cooldown ?? 0) * (1 - Math.min(GROWTH.cap.ultHaste, ctx.mods.ultHaste + (ctx.heroes[type].perk?.ultHaste ?? 0))); }
 export function canCallWave(w: World) { return !w.result && (w.wave.phase === 'idle' || w.wave.phase === 'countdown'); }
 export function earlyBonus(ctx: Ctx, w: World) {
   return w.wave.phase === 'countdown' ? Math.floor(w.wave.countdown * ctx.rules.earlyCallGoldPerSecond) : 0;
@@ -363,6 +372,8 @@ export function chargeOf(w: World, ctx: Ctx, t: Tower) {
     if (groundDist(ctx, p.x - s.x, p.y - s.y) <= st.range * nightMult(w, ctx, o.slot)) { haste = Math.max(haste, st.charge); dmg = Math.max(dmg, st.chargeDmg); }
   }
   for (const h of w.heroes) { const c = ctx.heroes[h.type].kit?.charge; if (c && h.respawnAt === 0 && groundDist(ctx, h.x - s.x, h.y - s.y) <= c.radius) haste += c.haste; }
+  let lead = 0; for (const h of w.heroes) { const a = ctx.heroes[h.type].perk?.aura; if (a && h.respawnAt === 0 && groundDist(ctx, h.x - s.x, h.y - s.y) <= a.radius) lead = Math.max(lead, a.haste); }
+  haste += lead;
   for (const z of w.zones) if (z.kind === 'over') haste += z.dps;
   return { haste, dmg };
 }
@@ -451,7 +462,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
       w.events.push({ k: 'skill', slot: cmd.slot, i: cmd.i });
       return { ok: true };
     }
-    case 'ult': return castUlt(w, ctx, cmd.hero, cmd.x, cmd.y);
+    case 'ult': { tally.on = true; const r = castUlt(w, ctx, cmd.hero, cmd.x, cmd.y); tally.on = false; return r; }
     case 'item': return useItem(w, ctx, cmd.id, cmd.x ?? 0, cmd.y ?? 0);
     case 'sell': {
       const t = towerAt(w, cmd.slot);
@@ -480,6 +491,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
       if (h.respawnAt > 0) { h.next = { x: clamp(cmd.x, 10, W.width - 10), y: clamp(cmd.y, 10, W.height - 10) }; return { ok: true }; }
       h.ax = clamp(cmd.x, 10, W.width - 10); h.ay = clamp(cmd.y, 10, W.height - 10);
       h.moving = true; h.target = 0; h.stillAt = Infinity;
+      const surge = ctx.heroes[h.type].perk?.surge; if (surge && Math.hypot(h.ax - h.x, h.ay - h.y) > 150 && due(w, h, 'surge', surge.every)) h.t!.dash = w.time + 0.45;
       releaseBlocked(w, h.id);
       return { ok: true };
     }
@@ -593,7 +605,8 @@ function startWave(w: World, ctx: Ctx, bonus: number) {
     const nx = Math.floor((idx + 1) / S.every) % n;
     if (nx !== r && idx + 1 < ctx.level.waves.length) w.events.push({ k: 'routeWarn', route: nx });
   }
-  if (G) { const d = Math.floor(idx / G.every) % 2 ? -1 : 1; if (d !== w.map.wind || idx === 0) { w.map.wind = d; w.events.push({ k: 'wind', dir: d }); } }
+  if (G && !ctx.level.mode && idx + 1 < (G.from ?? 1)) w.map.wind = 0;
+  else if (G) { const d = Math.floor(idx / G.every) % 2 ? -1 : 1; if (d !== w.map.wind || idx === 0) { w.map.wind = d; w.events.push({ k: 'wind', dir: d }); } }
   const T = ctx.level.stages, RN = ctx.level.rain, RL = ctx.level.rail;
   if (T) {
     while (T[w.map.stage] && idx + 1 >= T[w.map.stage].wave) { w.map.stage++; w.events.push({ k: 'stage', i: w.map.stage - 1 }); }
@@ -653,7 +666,7 @@ export function step(w: World, ctx: Ctx) {
   for (const p of w.paras) { p.px = p.x; p.py = p.y; }
 
   updateWaves(w, ctx);
-  updateHeroes(w, ctx, dt);
+  tally.on = true; updateHeroes(w, ctx, dt); tally.on = false;
   updateSoldiers(w, ctx, dt);
   updateParas(w, ctx, dt);
   updateTurbine(w, ctx);
@@ -664,7 +677,7 @@ export function step(w: World, ctx: Ctx) {
   updateEnemies(w, ctx, dt);
   updateTowers(w, ctx, dt);
   updateProjectiles(w, ctx, dt);
-  updateZones(w, ctx, dt);
+  tally.on = true; updateZones(w, ctx, dt); tally.on = false; // vùng nào gây đau trực tiếp cũng là của hero
 
   w.enemies = w.enemies.filter(e => e.hp > 0 && e.dist < ctx.paths[e.path].length);
 
@@ -677,7 +690,7 @@ function updateWaves(w: World, ctx: Ctx) {
   while (wv.spawns.length && wv.spawns[0].at <= w.time + 1e-9) {
     const s = wv.spawns.shift()!;
     const def = ctx.enemies[s.type];
-    const G = ctx.level.hpGrowth, hp = def.hp * w.hpMult * (G && !(G.max && def.boss) ? Math.min(G.max ?? Infinity, Math.pow(1 + G.rate, Math.max(0, wv.started - G.from))) : 1);
+    const G = ctx.level.hpGrowth, hp = def.hp * w.hpMult * (G && !(G.max && def.boss) ? Math.min(G.max ?? Infinity, Math.pow(1 + G.rate, Math.max(0, wv.started - G.from))) * lateHp(ctx.level, w.diff, wv.started) : 1);
     const lane = (rand(w) * 2 - 1) * ctx.rules.enemyLaneSpread;
     let path = Math.min(s.path < 0 ? w.map.route : s.path ?? 0, ctx.paths.length - 1);
     if (path === w.map.closed) path = (path + 1 + (w.nextId % (ctx.paths.length - 1))) % ctx.paths.length;
@@ -803,6 +816,25 @@ function revive(w: World, ctx: Ctx, h: Hero) {
   h.ax = h.next?.x ?? h.x; h.ay = h.next?.y ?? h.y; h.moving = !!h.next; h.stillAt = h.next ? Infinity : w.time; delete h.next;
 }
 
+/** Đồng hồ riêng của một hiệu ứng: tới giờ thì hẹn lần sau và trả về true. */
+function due(w: World, h: Hero, k: string, every: number) { const t = (h.t ??= {}); if (w.time < (t[k] ?? 0)) return false; t[k] = w.time + every; return true; }
+/** Choáng từ nhánh kỹ năng: boss miễn, và địch vừa hết choáng thì được yên một lúc. */
+function perkStun(w: World, e: Enemy, seconds: number) { if (!e.boss && (!e.stunUntil || w.time >= e.stunUntil + GROWTH.cap.stunRest)) e.stunUntil = w.time + seconds; }
+/** Hiệu ứng nổ ra cùng một đòn đánh trúng. */
+function perkHit(w: World, ctx: Ctx, h: Hero, e: Enemy, P: Perk) {
+  const foes = (x: number, y: number, r: number, air: boolean) => w.enemies.filter(o => o.hp > 0 && !hidden(w, ctx, o) && inRange(ctx, o, x, y, r, air));
+  if (P.cold) chill(w, ctx, e, e.boss ? P.cold.pct / 2 : P.cold.pct, P.cold.seconds);
+  if (P.bash && due(w, h, 'bash', P.bash.every)) { perkStun(w, e, P.bash.stun); w.events.push({ k: 'pounce', hero: h.id, x: e.x, y: e.y }); hurtEnemy(w, ctx, e, P.bash.damage, 'physical', true, false); }
+  if (P.spin && due(w, h, 'gear', P.spin.every)) { w.events.push({ k: 'whirl', hero: h.id, x: h.x, y: h.y, r: P.spin.radius }); for (const o of foes(h.x, h.y, P.spin.radius, false)) hurtEnemy(w, ctx, o, P.spin.damage, 'physical', true, false); }
+  if (P.cleave && due(w, h, 'gear', P.cleave.every)) { const tx = h.x + P.cleave.dist * h.facing; w.events.push({ k: 'slash', hero: h.id, x: h.x, y: h.y, tx, ty: h.y, big: false }); slashLine(w, ctx, h.x, h.y, tx, h.y, 20, P.cleave.damage); }
+  if (P.spore && due(w, h, 'gear', P.spore.every)) { w.events.push({ k: 'explode', x: e.x, y: e.y, r: P.spore.radius }); for (const o of foes(e.x, e.y, P.spore.radius, true)) burn(w, o, P.spore.dps, P.spore.seconds); }
+  if (P.bore && due(w, h, 'gear', P.bore.every)) { w.events.push({ k: 'stun', x: e.x, y: e.y, r: 12 }); hurtEnemy(w, ctx, e, P.bore.damage, 'physical', true, false, 1); }
+  if (P.arc && due(w, h, 'gear', P.arc.every)) {
+    const near = foes(e.x, e.y, 95, true).filter(o => o !== e).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y) || a.id - b.id).slice(0, P.arc.targets), { x, y } = e;
+    for (const o of near) { w.events.push({ k: 'miniShot', x, y, tx: o.x, ty: o.y }); hurtEnemy(w, ctx, o, P.arc.damage, 'electric', true, false); }
+  }
+}
+
 function updateHeroes(w: World, ctx: Ctx, dt: number) {
   const m = ctx.rules.melee;
   w.heroes.forEach(h => {
@@ -816,14 +848,19 @@ function updateHeroes(w: World, ctx: Ctx, dt: number) {
     h.cooldown -= dt;
     if (w.time < (h.dazeUntil ?? 0)) return;
     if (def.kit) heroKit(w, ctx, h);
+    const P = def.perk, slipping = w.time < (h.t?.slipping ?? 0);
     if (h.moving) {
       const dx = h.ax - h.x; if (Math.abs(dx) > 1) h.facing = dx > 0 ? 1 : -1;
-      if (moveToward(h, h.ax, h.ay, def.speed * (1 + ctx.mods.heroSpeed) * dt)) { h.moving = false; h.stillAt = w.time; }
+      if (moveToward(h, h.ax, h.ay, def.speed * (1 + ctx.mods.heroSpeed) * (w.time < (h.t?.dash ?? 0) ? 3 : 1) * dt)) { h.moving = false; h.stillAt = w.time; }
       return;
     }
     let tgt = h.target ? w.enemies.find(e => e.id === h.target && e.hp > 0) : undefined;
     if (tgt && Math.hypot(tgt.x - h.ax, tgt.y - h.ay) > m.engageRadius * 1.6 && def.attack === 'melee') { if (tgt.blockedBy === h.id) tgt.blockedBy = 0; tgt = undefined; }
-    if (!tgt && !def.flies) {
+    if (P?.hold && def.attack === 'melee') {
+      let n = w.enemies.filter(e => e.blockedBy === h.id && e.id !== h.target).length;
+      for (const e of w.enemies) if (n < P.hold && e.id !== h.target && e.hp > 0 && !e.blockedBy && !hacked(w, e) && !ctx.enemies[e.type].flying && !ctx.enemies[e.type].plough && Math.hypot(e.x - h.ax, e.y - h.ay) <= m.engageRadius) { e.blockedBy = h.id; n++; }
+    }
+    if (!tgt && !def.flies && !slipping) {
       tgt = findMeleeTarget(w, ctx, h.ax, h.ay, m.engageRadius + 4, h.id);
       if (tgt && tgt.blockedBy === 0 && !ctx.enemies[tgt.type].plough) tgt.blockedBy = h.id;
     }
@@ -838,7 +875,7 @@ function updateHeroes(w: World, ctx: Ctx, dt: number) {
         }
       }
       h.target = tgt ? tgt.id : 0;
-      if (!tgt) moveToward(h, h.ax, h.ay, def.speed * dt);
+      if (!tgt && !slipping) moveToward(h, h.ax, h.ay, def.speed * dt);
       if (shoot && h.cooldown <= 0) {
         const K = def.skills;
         // Cắm Chốt và Xả Đạn cộng nhịp
@@ -847,7 +884,18 @@ function updateHeroes(w: World, ctx: Ctx, dt: number) {
         h.facing = shoot.x >= h.x ? 1 : -1;
         w.events.push({ k: 'heroShot', hero: h.id, x: h.x, y: h.y, tx: shoot.x, ty: shoot.y, target: shoot.id });
         if (def.chill) chill(w, ctx, shoot, def.chill.pct, def.chill.seconds);
-        hurtEnemy(w, ctx, shoot, def.damage, def.group, false, false);
+        let dmg = def.damage;
+        if (P?.crit && w.time - h.stillAt >= P.crit.after) { const t = (h.t ??= {}); t.shot = (t.shot ?? 0) + 1; if (t.shot % P.crit.nth === 0) { dmg *= P.crit.mult; w.events.push({ k: 'stun', x: shoot.x, y: shoot.y, r: 12 }); } }
+        if (P?.pierce) {
+          const L = Math.hypot(shoot.x - h.x, shoot.y - h.y) || 1, dx = (shoot.x - h.x) / L, dy = (shoot.y - h.y) / L;
+          for (const e of [...w.enemies]) { const u = (e.x - h.x) * dx + (e.y - h.y) * dy; if (e !== shoot && e.hp > 0 && u > 0 && !hidden(w, ctx, e) && groundDist(ctx, e.x - h.x, e.y - h.y) <= def.range * 1.1 && Math.abs((e.x - h.x) * dy - (e.y - h.y) * dx) <= 13) hurtEnemy(w, ctx, e, dmg * P.pierce, def.group, true, false, 0, true); }
+        }
+        if (P?.mark && w.time >= (h.t?.mark ?? 0)) {
+          let big: Enemy | undefined; for (const e of w.enemies) if (e.hp > (big?.hp ?? 0) && !hidden(w, ctx, e) && groundDist(ctx, e.x - h.x, e.y - h.y) <= def.range) big = e;
+          if (big) { due(w, h, 'mark', P.mark.every); big.markUntil = w.time + P.mark.seconds; big.markPct = P.mark.bonus; }
+        }
+        hurtEnemy(w, ctx, shoot, dmg, def.group, false, false);
+        if (P) perkHit(w, ctx, h, shoot, P);
         if (K) {
           burn(w, shoot, K.burn.dps * (1 + ctx.mods.heroSkill), K.burn.seconds);
           if (w.time >= h.grenadeAt) {
@@ -867,12 +915,13 @@ function updateHeroes(w: World, ctx: Ctx, dt: number) {
           h.cooldown = def.interval;
           w.events.push({ k: 'heroHit', hero: h.id, target: tgt.id });
           hurtEnemy(w, ctx, tgt, def.damage, def.group, false, false);
+          if (P) perkHit(w, ctx, h, tgt, P);
           if (def.kit?.sear) burn(w, tgt, def.kit.sear.dps * (1 + ctx.mods.heroSkill), def.kit.sear.seconds);
         }
       } else moveToward(h, h.ax, h.ay, def.speed * dt);
     }
     const fighting = w.enemies.some(e => e.blockedBy === h.id);
-    if (!fighting && w.time - h.lastHurt > ctx.rules.heroIdleRegenDelay) h.hp = Math.min(h.maxHp, h.hp + def.regenPerSecond * (1 + ctx.mods.heroRegen) * dt);
+    if (!fighting && w.time - h.lastHurt > ctx.rules.heroIdleRegenDelay - (P?.restSooner ?? 0)) h.hp = Math.min(h.maxHp, h.hp + def.regenPerSecond * (1 + ctx.mods.heroRegen) * dt);
   });
 }
 
@@ -965,12 +1014,12 @@ function slashLine(w: World, ctx: Ctx, x: number, y: number, tx: number, ty: num
 }
 
 /** Choáng và đau mọi người phe ta quanh một điểm. */
-function dazeAllies(w: World, ctx: Ctx, x: number, y: number, r: number, damage: number, daze: number) {
+function dazeAllies(w: World, ctx: Ctx, x: number, y: number, r: number, damage: number, daze: number, src?: Enemy) {
   const until = w.time + daze;
   const near = (o: { x: number; y: number }) => groundDist(ctx, o.x - x, o.y - y) <= r;
   for (const t of w.towers) for (const s of t.soldiers) if (s.respawnAt === 0 && near(s)) { s.dazeUntil = until; releaseBlocked(w, s.id); s.target = 0; hurtAlly(w, ctx, { obj: s, kind: 'soldier', owner: t }, damage); }
   for (const p of w.paras) if (p.hp > 0 && near(p)) { p.dazeUntil = until; releaseBlocked(w, p.id); p.target = 0; hurtAlly(w, ctx, { obj: p, kind: 'para' }, damage); }
-  for (const h of w.heroes) if (h.respawnAt === 0 && !ctx.heroes[h.type].flies && near(h)) { h.dazeUntil = until; releaseBlocked(w, h.id); h.target = 0; hurtAlly(w, ctx, { obj: h, kind: 'hero' }, damage); }
+  for (const h of w.heroes) if (h.respawnAt === 0 && !ctx.heroes[h.type].flies && near(h)) { h.dazeUntil = w.time + daze * (1 - (ctx.heroes[h.type].perk?.dazeCut ?? 0)); releaseBlocked(w, h.id); h.target = 0; hurtAlly(w, ctx, { obj: h, kind: 'hero' }, damage, src); }
 }
 
 type BlockerRef = { obj: Soldier | Hero; kind: 'hero' | 'soldier' | 'para'; owner?: Tower };
@@ -1082,7 +1131,7 @@ function updateBoss(w: World, ctx: Ctx, e: Enemy) {
   if (def.slam && !b.reapAt && w.time >= b.nextSalt) {
     b.nextSalt = w.time + def.slam.every;
     w.events.push({ k: 'slam', x: e.x, y: e.y, r: def.slam.radius });
-    dazeAllies(w, ctx, e.x, e.y, def.slam.radius, def.slam.damage, def.slam.daze);
+    dazeAllies(w, ctx, e.x, e.y, def.slam.radius, def.slam.damage, def.slam.daze, e);
   }
 }
 function updateReaper(w: World, ctx: Ctx, e: Enemy) {
@@ -1107,17 +1156,34 @@ function updateReaper(w: World, ctx: Ctx, e: Enemy) {
 }
 
 /** Trừ máu phe ta; gục thì hẹn giờ quay lại và thả con địch đang bị chặn. */
-function hurtAlly(w: World, ctx: Ctx, b: BlockerRef, amount: number) {
+function hurtAlly(w: World, ctx: Ctx, b: BlockerRef, amount: number, src?: Enemy) {
   if (b.kind === 'hero' && w.time < ((b.obj as Hero).safeUntil ?? 0)) return;
   if (b.kind === 'soldier') amount *= 1 - towerStats(ctx, b.owner!).soldierArmor;
   else if (b.kind === 'para') amount *= 1 - ctx.mods.dropArmor;
+  if (b.kind === 'soldier') { let cut = 0; for (const h of w.heroes) { const T = ctx.heroes[h.type].perk?.tough; if (T && h.respawnAt === 0 && groundDist(ctx, h.x - b.obj.x, h.y - b.obj.y) <= T.radius) cut = Math.max(cut, T.cut); } amount *= 1 - cut; }
+  const P = b.kind === 'hero' ? ctx.heroes[(b.obj as Hero).type].perk : undefined;
+  if (P) {
+    const h = b.obj as Hero;
+    if (P.bioCut && src && ctx.enemies[src.type].bio) amount *= 1 - P.bioCut;
+    if (P.stillCut && w.time - h.stillAt >= 1) amount *= 1 - P.stillCut;
+    if (h.guard) { const a = Math.min(h.guard, amount); h.guard -= a; amount -= a; }
+  }
   b.obj.hp -= amount;
   if (b.kind === 'hero') (b.obj as Hero).lastHurt = w.time;
+  if (P && b.obj.hp > 0) {
+    const h = b.obj as Hero, low = h.hp / h.maxHp;
+    if (P.guard && low < P.guard.below && due(w, h, 'guard', P.guard.every)) { h.guard = P.guard.shield * h.maxHp; w.events.push({ k: 'ward', x: h.x, y: h.y, r: 24 }); }
+    if (P.rally && low < P.rally.below && due(w, h, 'rally', P.rally.every)) { h.hp = Math.min(h.maxHp, h.hp + P.rally.heal * h.maxHp); w.events.push({ k: 'mend', x: h.x, y: h.y, r: 20 }); }
+    if (P.slip && src && !src.boss && due(w, h, 'slip', P.slip.every)) {
+      const d = Math.hypot(h.x - src.x, h.y - src.y) || 1, W = ctx.level.world; perkStun(w, src, P.slip.stun); releaseBlocked(w, h.id); h.target = 0; h.t!.slipping = w.time + 2;
+      h.x = clamp(h.x + (h.x - src.x) / d * 40, 10, W.width - 10); h.y = clamp(h.y + (h.y - src.y) / d * 28, 10, W.height - 10);
+    }
+  }
   if (b.obj.hp > 0) return;
   b.obj.hp = 0;
   if (b.kind === 'hero') {
     const h = b.obj as Hero;
-    h.moving = false; delete h.next;
+    h.moving = false; delete h.next; h.guard = 0;
     h.respawnAt = w.time + ctx.heroes[h.type].respawnSeconds - ctx.mods.heroRespawn;
     w.stats.heroDeaths++; w.events.push({ k: 'heroDie', hero: h.id });
   } else if (b.kind === 'soldier') {
@@ -1175,7 +1241,7 @@ function updateEnemies(w: World, ctx: Ctx, dt: number) {
         // Đứng lại và đánh khi kẻ chặn đã tới sát.
         if (Math.hypot(b.obj.x - e.x, b.obj.y - e.y) <= ctx.rules.melee.reach + 6) {
           if (w.time >= e.stunUntil) {
-            hurtAlly(w, ctx, b, def.dps * dt);
+            hurtAlly(w, ctx, b, def.dps * dt, e);
             const back = b.kind === 'hero' ? ctx.heroes[(b.obj as Hero).type].kit?.riposte : 0;
             if (back) { hurtEnemy(w, ctx, e, back * dt * (1 + ctx.mods.heroSkill), 'laser', false, false); if (e.hp <= 0) continue; }
           }
@@ -1423,6 +1489,9 @@ function refitSoldiers(ctx: Ctx, t: Tower) {
 }
 const zone = (w: World, z: Partial<Zone> & Pick<Zone, 'kind' | 'x' | 'y' | 'until'>) => { w.zones.push({ id: w.nextId++, r: 0, dps: 0, from: w.time, path: -1, a: 0, b: 0, hit: [], ...z }); };
 
+/** Đếm sát thương để máy chơi thử biết hero gánh bao nhiêu phần; không thuộc trạng thái trận. */
+export const tally = { on: false, hero: 0, all: 0 };
+
 function castUlt(w: World, ctx: Ctx, id: number, x: number, y: number): CmdResult {
   const h = w.heroes.find(h => h.id === id), U = h && ctx.heroes[h.type].ult;
   if (!h || !U || !ctx.level.ults) return { ok: false, reason: 'Hero này chưa có tuyệt chiêu' };
@@ -1455,8 +1524,8 @@ function castUlt(w: World, ctx: Ctx, id: number, x: number, y: number): CmdResul
   if (U.kind !== 'rain') ctx.paths.forEach((p, i) => {
     const q = p.nearest(n.x, n.y);
     if (q.dist > 12) return;
-    if (U.kind === 'wall') zone(w, { kind: 'wall', x: n.x, y: n.y, until: w.time + U.seconds, path: i, a: q.along });
-    else zone(w, { kind: 'strike', x: n.x, y: n.y, r: 34, dps: U.damage! * k, until: w.time + U.seconds, path: i, a: Math.min(p.length, q.along + U.half!), b: Math.max(0, q.along - U.half!) });
+    if (U.kind === 'wall') zone(w, { kind: 'wall', x: n.x, y: n.y, r: U.dps ? 44 : 0, dps: (U.dps ?? 0) * k, until: w.time + U.seconds, path: i, a: q.along });
+    else zone(w, { kind: 'strike', x: n.x, y: n.y, r: U.radius ?? 34, dps: U.damage! * k, until: w.time + U.seconds, path: i, a: Math.min(p.length, q.along + U.half!), b: Math.max(0, q.along - U.half!) });
   });
   else zone(w, { kind: 'rain', x, y, r: U.radius!, dps: U.dps! * k, until: w.time + U.seconds });
   h.ultAt = w.time + ultCooldown(ctx, h.type);
@@ -1485,7 +1554,8 @@ function useItem(w: World, ctx: Ctx, id: string, x: number, y: number): CmdResul
 function updateZones(w: World, ctx: Ctx, dt: number) {
   if (!w.zones.length) return;
   for (const z of w.zones) {
-    if (z.kind === 'fire') { for (const e of w.enemies) if (e.hp > 0 && inRange(ctx, e, z.x, z.y, z.r, false)) burn(w, e, z.dps, 0.3); }
+    if (z.kind === 'wall') { if (z.dps) for (const e of w.enemies) if (e.hp > 0 && inRange(ctx, e, z.x, z.y, z.r, false)) burn(w, e, z.dps, 0.3); }
+    else if (z.kind === 'fire') { for (const e of w.enemies) if (e.hp > 0 && inRange(ctx, e, z.x, z.y, z.r, false)) burn(w, e, z.dps, 0.3); }
     else if (z.kind === 'rain') { for (const e of w.enemies) if (inRange(ctx, e, z.x, z.y, z.r, true)) hurtEnemy(w, ctx, e, z.dps * dt, 'physical', false, false); }
     else if (z.kind === 'storm') {
       // z.a: số tia đã đánh, z.b: tổng số tia
@@ -1585,6 +1655,7 @@ export function computeDamage(ctx: Ctx, armor: number, insulated: boolean, shiel
 function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGroup, flash: boolean, explosive: boolean, pierce = 0, plain = false) {
   if (e.hp <= 0 || hacked(w, e)) return;
   if (w.time < e.freezeUntil) amount *= 1 + e.brittle;
+  if (w.time < (e.markUntil ?? 0)) amount *= 1 + (e.markPct ?? 0);
   let react = false;
   const rest = ctx.rules.reactions.cooldown - ctx.mods.reactionQuick;
   // Phản Ứng Vỡ Vụn: địch đang lạnh trúng đạn nổ.
@@ -1637,6 +1708,7 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
     e.shield = 0;
     for (const o of [...w.enemies]) if (o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= R.overload.radius) hurtEnemy(w, ctx, o, boom, 'electric', true, false, 0, true);
   }
+  const took = Math.min(e.hp, r.hp) + Math.max(0, e.shield - r.shield); tally.all += took; if (tally.on) tally.hero += took;
   e.shield = r.shield;
   const above = !!def.morph && e.hp >= e.maxHp * def.morph.below;
   e.hp -= r.hp;
@@ -1650,7 +1722,7 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
     w.stats.kills++; if (def.boss) w.stats.bosses++;
     w.events.push({ k: 'die', x: e.x, y: e.y, type: e.type, gold, id: e.id });
     releaseBlockedBy(w, e);
-    if (def.burst) { w.events.push({ k: 'burst', x: e.x, y: e.y, r: def.burst.radius }); dazeAllies(w, ctx, e.x, e.y, def.burst.radius, def.burst.damage, def.burst.daze); }
+    if (def.burst) { w.events.push({ k: 'burst', x: e.x, y: e.y, r: def.burst.radius }); dazeAllies(w, ctx, e.x, e.y, def.burst.radius, def.burst.damage, def.burst.daze, e); }
   }
 }
 

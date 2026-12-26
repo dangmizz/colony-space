@@ -197,7 +197,7 @@ export class MapFx {
       if (left <= 0) g.ellipse(c.x, c.y + 4, 36 + Math.sin(t * 3) * 2, 18).stroke({ width: 2, color: C.accent, alpha: 0.8 });
     }
     if (this.flag) { const d = w.map.wind || 1; this.flag.scale.x += (d / atlas('vatthe').meta.px - this.flag.scale.x) * Math.min(1, dt * 5); this.flag.rotation = Math.sin(t * 7) * 0.025; }
-    if (L.wind && dt > 0 && Math.random() < dt * 16) this.bits.put('fx', 'vet', 400 - w.map.wind * (430 + Math.random() * 100), Math.random() * 450, true, { life: 2.2, vx: w.map.wind * (330 + Math.random() * 160), vy: 6, from: 0.3, to: 0.42, alpha: 0.2, tint: 0xffffff, fadeIn: 0.3, ky: 0.35 });
+    if (L.wind && w.map.wind && dt > 0 && Math.random() < dt * 16) this.bits.put('fx', 'vet', 400 - w.map.wind * (430 + Math.random() * 100), Math.random() * 450, true, { life: 2.2, vx: w.map.wind * (330 + Math.random() * 160), vy: 6, from: 0.3, to: 0.42, alpha: 0.2, tint: 0xffffff, fadeIn: 0.3, ky: 0.35 });
     if (L.shift && dt > 0 && Math.random() < dt * 5) this.bits.put('fx', 'khoi', -60 + Math.random() * 700, Math.random() * 450, false, { life: 2.4, vx: 90, vy: -4, from: 0.5, to: 1.5, alpha: 0.12, tint: 0xe8b77a, fadeIn: 0.6, ky: 0.4 });
     for (const c of this.clouds) c.s.position.set(c.x + Math.sin(t * 0.35 + c.a) * 9, c.y - 8 + Math.cos(t * 0.28 + c.a) * 5), c.s.alpha = 0.62 + 0.08 * Math.sin(t * 0.6 + c.a);
     // bào tử phủ ô

@@ -14,6 +14,7 @@ import { drawCodex, drawHeroes, drawPrep, heroPage, newHeroes, prepMode, drawUpg
 import { Mode, MODES, TRIALS } from '../core/modes';
 import { MAP_FILES } from './needs';
 import { updates } from './updates';
+import { FRESH } from '../save/growth';
 import { claim } from '../save/progress';
 import type { Screen } from './screen';
 import { UiScene } from './ui-scene';
@@ -149,7 +150,7 @@ export class WorldMap extends UiScene {
     if (freeStars(this.meta) >= 2) up.view.addChild(new Graphics().circle(62, -18, 9).fill(C.red).stroke({ width: 2, color: C.ink }));
     if (heroesOwned(this.meta).length) {
       const he = this.button(bottom, 'Hero', -200, -28, 100, 46, C.panelHi, 16, () => this.openHeroes());
-      if (newHeroes(this.meta).length) he.view.addChild(new Graphics().circle(42, -18, 9).fill(C.red).stroke({ width: 2, color: C.ink }));
+      if (newHeroes(this.meta).length || this.meta.seen.includes(FRESH)) he.view.addChild(new Graphics().circle(42, -18, 9).fill(C.red).stroke({ width: 2, color: C.ink }));
     }
     const left = corner(s.safe.l + 10, s.LH - s.safe.b - 10);
     if (this.region) this.button(left, '« Cả nước', 64, -26, 120, 44, C.panelHi, 14, () => this.goTo(0));
@@ -410,7 +411,8 @@ export class WorldMap extends UiScene {
   /** Trang Hero. Mở từ bảng chuẩn bị trận (có `back`) thì đổi xong hay đóng đều quay lại bảng đó. */
   private openHeroes(id?: string, back?: () => void) {
     heroPage(id);
-    const fresh = newHeroes(this.meta); if (fresh.length) { this.meta.seen.push(...fresh.map(q => 'gap.' + q)); saveMeta(this.meta); }
+    const fresh = newHeroes(this.meta); if (this.meta.seen.includes(FRESH)) { this.meta.seen = this.meta.seen.filter(q => q !== FRESH); saveMeta(this.meta); }
+    if (fresh.length) { this.meta.seen.push(...fresh.map(q => 'gap.' + q)); saveMeta(this.meta); }
     this.openSheet(h => drawHeroes(back ? { ...h, close: back } : h, this.actor, back), back ? this.sheet?.files : []);
   }
 

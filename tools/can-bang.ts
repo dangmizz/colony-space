@@ -4,10 +4,11 @@ import { fork } from 'node:child_process';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { makeCtx, modsFrom, nearestOnPaths } from '../src/core/data';
+import { Build, expectedLevel, fixedBuild } from '../src/core/growth';
 import type { Mode } from '../src/core/modes';
 import { alleyHeld, applyCommand, createWorld, dropReady, gateReady, slotLock, slotStage, step, towerAt, World } from '../src/core/sim';
 
-export interface Team { kit: string[]; slots: Record<number, string>; forms: Record<string, string>; heroes: string[] }
+export interface Team { kit: string[]; slots: Record<number, string>; forms: Record<string, string>; heroes: string[]; /** Cấp và đồ riêng; bỏ trống là cấp thường thấy ở màn đó, không đồ. */ builds?: Record<string, Build> }
 const HEROES: Record<number, string[]> = { 5: ['an', 'vy', 'bao'], 6: ['an', 'vy', 'bao', 'han'], 7: ['an', 'vy', 'bao', 'han'], 8: ['an', 'vy', 'bao', 'han', 'loi'], 9: ['an', 'vy', 'bao', 'han', 'loi'], 10: ['an', 'vy', 'bao', 'han', 'loi', 'ven'], 11: ['an', 'vy', 'bao', 'han', 'loi', 'ven'], 12: ['an', 'vy', 'bao', 'han', 'loi', 'ven'], 13: ['an', 'vy', 'bao', 'han', 'loi', 'ven'], ...Object.fromEntries([14, 15, 16].map(l => [l, ['an', 'vy', 'bao', 'han', 'loi', 'ven', 'quang']])), ...Object.fromEntries([17, 18, 19, 20].map(l => [l, ['an', 'vy', 'bao', 'han', 'loi', 'ven', 'quang', 'chap']])) };
 // Người chơi tới màn này thường đã có chừng này nâng cấp.
 const UPS = ['ongngam', 'giapday', 'themghe', 'conghuong', 'muasi', 'giaytu', 'khauphan', 'vondau', 'nangre', 'tiepmau'];
@@ -23,8 +24,14 @@ export function randomTeam(level: number, seed: number): Team {
   return { kit, slots, forms, heroes: level < 3 ? ['an', 'vy'] : pick(HEROES[level] ?? HEROES[5], 2) };
 }
 
+/** Hero ở cấp thường thấy khi tới màn này, nhánh chọn ngẫu nhiên theo đội. */
+export function buildsAt(level: number, team: Team, mode?: Mode): Record<string, Build> {
+  const s = [...JSON.stringify(team.slots)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), pick = [s >> 3 & 1, s >> 5 & 1, s >> 7 & 1];
+  return Object.fromEntries(team.heroes.map(id => [id, mode ? fixedBuild(pick) : { lv: expectedLevel(level), pick, gear: [] }]));
+}
+
 export function play(level: number, team: Team, diff = 1, seed = 84, lazy = false, mode?: Mode, look?: (w: World, ctx: ReturnType<typeof makeCtx>) => void): World {
-  const ctx = makeCtx(`level${level}`, modsFrom(upsFor(level)), mode), w = createWorld(ctx, seed, { diff, team: team.heroes, aid: level === 20 && !mode ? [1, 2, 3] : [] });
+  const ctx = makeCtx(`level${level}`, modsFrom(upsFor(level)), mode, team.builds ?? buildsAt(level, team, mode)), w = createWorld(ctx, seed, { diff, team: team.heroes, aid: level === 20 && !mode ? [1, 2, 3] : [] });
   const order = Object.keys(team.slots).map(Number), L = ctx.level;
   while (!w.result && w.tick < 30 * 60 * (mode === 'endless' ? 90 : 40)) {
     const act = w.tick % 15 === 0;

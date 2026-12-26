@@ -6,8 +6,8 @@
  "roadWidth": 42,
  "slotOffset": 58,
  "lives": 20,
- "hpMult": 1.08,
- "legend": 1.08,
+ "hpMult": 1.14,
+ "legend": 1.04,
  "dropFromWave": 1,
  "id": "level11",
  "name": "Đèo Gió",
@@ -65,7 +65,7 @@
  ],
  "maxTowerLevel": 4,
  "gold": 580,
- "waveBonus": 44,
+ "waveBonus": 29,
  "reactions": [
   "shatter",
   "crack",
@@ -74,69 +74,88 @@
  ],
  "wind": {
   "every": 2,
+  "from": 3,
   "speed": 0.35,
   "drift": 16
  },
+ "hpGrowth": { "from": 8, "rate": 0.05, "max": 1.5, "legend": 1.18 },
  "waves": [
   [
-   { "enemy": "ruoiquet", "count": 10, "path": 0 },
-   { "enemy": "bogi", "count": 10, "path": 1, "delay": 3 }
+   { "enemy": "ruoiquet", "count": 6 },
+   { "enemy": "bogi", "count": 8, "path": 1, "delay": 3 }
   ],
   [
-   { "enemy": "dronekhien", "count": 6, "path": 1 },
-   { "enemy": "chuotmay", "count": 12, "path": 0, "delay": 3 }
+   { "enemy": "dronekhien", "count": 2, "path": 1 },
+   { "enemy": "chuotmay", "count": 10, "delay": 3 }
   ],
   [
-   { "enemy": "robotkhien", "count": 4, "path": 0 },
-   { "enemy": "rancat", "count": 4, "path": 1, "delay": 3 }
+   { "enemy": "robotkhien", "count": 3 },
+   { "enemy": "rancat", "count": 3, "path": 1, "delay": 3 }
   ],
   [
-   { "enemy": "ruoiquet", "count": 14, "path": 1 },
-   { "enemy": "xeui", "count": 6, "path": 0, "delay": 3 }
+   { "enemy": "ruoiquet", "count": 9, "path": 1 },
+   { "enemy": "xeui", "count": 5, "delay": 3 }
   ],
   [
-   { "enemy": "cuathep", "count": 4, "path": 0 },
-   { "enemy": "dronekhien", "count": 7, "path": 1, "delay": 3 }
+   { "enemy": "cuathep", "count": 3 },
+   { "enemy": "dronekhien", "count": 4, "path": 1, "delay": 3 }
   ],
   [
-   { "enemy": "rancat", "count": 7, "path": 1 },
-   { "enemy": "robotkhien", "count": 5, "path": 0, "delay": 4 },
-   { "enemy": "mayhan", "count": 2, "path": 0, "delay": 5 }
+   { "enemy": "rancat", "count": 6, "path": 1 },
+   { "enemy": "robotkhien", "count": 4, "delay": 4 },
+   { "enemy": "mayhan", "count": 2, "delay": 5 }
   ],
   [
-   { "enemy": "dronekhien", "count": 11, "path": 0 },
-   { "enemy": "bogi", "count": 20, "path": 1, "delay": 3 }
+   { "enemy": "dronekhien", "count": 6 },
+   { "enemy": "bogi", "count": 16, "path": 1, "delay": 3 }
   ],
   [
    { "enemy": "cotkhien", "count": 1, "path": 1 },
-   { "enemy": "robotkhien", "count": 6, "path": 1, "delay": 1 },
-   { "enemy": "ruoiquet", "count": 14, "path": 0, "delay": 4 }
+   { "enemy": "robotkhien", "count": 5, "path": 1, "delay": 1 },
+   { "enemy": "ruoiquet", "count": 12, "delay": 4 }
   ],
   [
-   { "enemy": "cuathep", "count": 5, "path": 0 },
-   { "enemy": "rancat", "count": 8, "path": 1, "delay": 4 }
+   { "enemy": "cuathep", "count": 5 },
+   { "enemy": "rancat", "count": 7, "path": 1, "delay": 4 }
   ],
   [
-   { "enemy": "dronekhien", "count": 13, "path": 1 },
-   { "enemy": "mayhan", "count": 3, "path": 0, "delay": 2 },
-   { "enemy": "xeui", "count": 8, "path": 0, "delay": 3 }
+   { "enemy": "chuotmay", "count": 16 },
+   { "enemy": "bogi", "count": 12, "path": 1, "delay": 3 }
   ],
   [
-   { "enemy": "cotkhien", "count": 2, "path": 0 },
-   { "enemy": "cuathep", "count": 5, "path": 0, "delay": 1 },
-   { "enemy": "rancat", "count": 8, "path": 1, "delay": 5 }
+   { "enemy": "dronekhien", "count": 12, "path": 1 },
+   { "enemy": "mayhan", "count": 3, "delay": 2 },
+   { "enemy": "xeui", "count": 7, "delay": 3 }
+  ],
+  [
+   { "enemy": "cotkhien", "count": 2 },
+   { "enemy": "cuathep", "count": 5, "delay": 1 },
+   { "enemy": "rancat", "count": 7, "path": 1, "delay": 5 }
+  ],
+  [
+   { "enemy": "ruoiquet", "count": 20 },
+   { "enemy": "robotkhien", "count": 6, "path": 1, "delay": 4 }
   ],
   [
    { "enemy": "robotkhien", "count": 9, "path": 1 },
-   { "enemy": "dronekhien", "count": 12, "path": 0, "delay": 4 },
+   { "enemy": "dronekhien", "count": 12, "delay": 4 },
    { "enemy": "mayhan", "count": 3, "path": 1, "delay": 6 }
+  ],
+  [
+   { "enemy": "cuathep", "count": 7 },
+   { "enemy": "cotkhien", "count": 1, "delay": 2 },
+   { "enemy": "dronekhien", "count": 10, "path": 1, "delay": 6 }
+  ],
+  [
+   { "enemy": "rancat", "count": 11, "path": 1 },
+   { "enemy": "robotkhien", "count": 4, "delay": 6 }
   ],
   [
    { "enemy": "cotkhien", "count": 2, "path": 1 },
    { "enemy": "cuathep", "count": 6, "path": 1, "delay": 1 },
-   { "enemy": "robotkhien", "count": 7, "path": 0, "delay": 4 },
-   { "enemy": "dronekhien", "count": 14, "path": 0, "delay": 10 },
-   { "enemy": "rancat", "count": 9, "path": 1, "delay": 14 }
+   { "enemy": "robotkhien", "count": 7, "delay": 4 },
+   { "enemy": "dronekhien", "count": 15, "delay": 10 },
+   { "enemy": "rancat", "count": 10, "path": 1, "delay": 14 }
   ]
  ],
  "juice": true

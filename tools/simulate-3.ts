@@ -9,8 +9,9 @@ const LV = [5, 6, 7, 8, 9, 10, 11, 12], TOP = 12;
 const sum = (w: World) => ({ win: w.result === 'win', lives: w.lives, wave: w.wave.started, time: Math.round(w.time), react: w.stats.reactions });
 if (process.send) {
   // tiến trình con: chơi trọn một màn với nhiều đội
-  const level = +process.argv[2], rows = [];
-  for (let i = 0; i < TOP; i++) { const t = randomTeam(level, i); rows.push({ t, ...sum(play(level, t)) }); }
+  const level = +process.argv[2], rows: ({ t: Team } & ReturnType<typeof sum>)[] = [];
+  // cả 12 đội đầu đều thắng thì thử thêm, tới 24, để chắc là màn không quá dễ chứ không phải trúng đội tốt
+  for (let i = 0; i < TOP || (i < TOP * 2 && rows.every(r => r.win)); i++) { const t = randomTeam(level, i); rows.push({ t, ...sum(play(level, t)) }); }
   const best = rows.filter(r => r.win).sort((a, b) => b.lives - a.lives)[0];
   // xây ba tháp rồi bỏ mặc, không nâng, thì phải thua; đội tốt nhất chạy lại phải ra đúng từng byte
   const poor: Team = { ...rows[0].t, slots: Object.fromEntries(Object.entries(rows[0].t.slots).slice(0, 3)) };
@@ -23,9 +24,9 @@ if (process.send) {
   console.log(`\nMàn 5–12, mỗi màn ${TOP} đội hình ngẫu nhiên, độ khó Lính Dù`);
   for (const r of all) {
     const win = r.rows.filter((x: any) => x.win), b = [...win].sort((a, c) => c.lives - a.lives)[0];
-    console.log(`  Màn ${r.level}: thắng ${win.length}/${TOP}, ba tháp không nâng thì ${r.poor.win ? 'vẫn thắng' : `thua đợt ${r.poor.wave}`}. Đội tốt nhất: ${b ? `${b.t.kit.join(', ')} · còn ${b.lives} mạng, ${b.time} giây, ${b.react} Phản Ứng · bốn độ khó: ${r.diff.map((d: any) => d.win ? d.lives : `thua đ${d.wave}`).join(' / ')}` : 'không có'}`);
+    console.log(`  Màn ${r.level}: thắng ${win.length}/${r.rows.length}, ba tháp không nâng thì ${r.poor.win ? 'vẫn thắng' : `thua đợt ${r.poor.wave}`}. Đội tốt nhất: ${b ? `${b.t.kit.join(', ')} · còn ${b.lives} mạng, ${b.time} giây, ${b.react} Phản Ứng · bốn độ khó: ${r.diff.map((d: any) => d.win ? d.lives : `thua đ${d.wave}`).join(' / ')}` : 'không có'}`);
   }
-  check('Màn nào cũng có đội thắng, và không phải đội nào cũng thắng (trừ màn 5)', all.every(r => { const n = r.rows.filter((x: any) => x.win).length; return n > 0 && (n < TOP || r.level === 5); }));
+  check('Màn nào cũng có đội thắng, và không phải đội nào cũng thắng (trừ màn 5)', all.every(r => { const n = r.rows.filter((x: any) => x.win).length; return n > 0 && (n < r.rows.length || r.level === 5); }));
   check('Xây ba tháp rồi bỏ mặc thì thua mọi màn', all.every(r => !r.poor.win));
   check('Tất định màn 5–12', all.every(r => r.again));
 
@@ -52,6 +53,10 @@ if (process.send) {
     check('Ô khoá: trả vàng mới xây được', !no && un && yes && paid === (ctx.level.slots[i] as any).lock);
     check('Đèn: bật một lần, tốn vàng', applyCommand(w, ctx, { c: 'lamp', i: 0 }).ok && !applyCommand(w, ctx, { c: 'lamp', i: 0 }).ok && w.map.lamps.includes(0));
   }
+  { // gió màn 11: hai đợt đầu lặng, từ đợt 3 mới thổi
+    const { ctx, w } = start('level11'), dirs: number[] = []; for (let k = 0; k < 5; k++) { applyCommand(w, ctx, { c: 'callWave' }); dirs.push(w.map.wind); w.wave.phase = 'idle'; w.wave.spawns = []; }
+    check(`Gió: lặng hai đợt đầu rồi đổi chiều (${dirs.join(' ')})`, dirs.join() === '0,0,-1,-1,1');
+  }
   { // bốn Phản Ứng đều nổ được trong trận thật
     const kinds = new Set<string>();
     for (const [id, kit] of [['level6', ['frozen', 'drone']], ['level9', ['frozen', 'drone', 'tesla', 'lasergun']], ['level10', ['frozen', 'tesla', 'laserbeam', 'shockwave']]] as const) { const { ctx, w } = start(id); ctx.slots.forEach((_, i) => { applyCommand(w, ctx, { c: 'unlock', slot: i }); applyCommand(w, ctx, { c: 'build', slot: i, type: kit[i % kit.length] }); for (let q = 0; q < 3; q++) applyCommand(w, ctx, { c: 'upgrade', slot: i, form: 'b' }); }); for (let k = 0; k < 30 && kinds.size < 4; k++) { applyCommand(w, ctx, { c: 'callWave' }); go(w, ctx, 16, () => w.events.forEach(e => { if (e.k === 'reaction') kinds.add(e.kind); })); } }
@@ -74,7 +79,7 @@ if (process.send) {
     // bản lưu trận Phase 2 (v6) mở được và chơi tiếp
     const { ctx, w } = start('level4'); applyCommand(w, ctx, { c: 'callWave' }); go(w, ctx, 8); const old: any = JSON.parse(snapshot(w)); old.v = 6; delete old.map; delete old.kit; delete old.diff; delete old.team;
     const m = migrateWorld(old); let died = ''; try { go(m, ctx, 30); applyCommand(m, ctx, { c: 'build', slot: 0, type: 'machinegun' }); go(m, ctx, 5); } catch (e) { died = String(e); }
-    check(`Trận lưu từ Phase 2 (v6) vẫn chạy tiếp ${died}`, m.v === 10 && !died && m.towers.length === 1 && !!m.map);
+    check(`Trận lưu từ Phase 2 (v6) vẫn chạy tiếp ${died}`, m.v === 11 && !died && m.towers.length === 1 && !!m.map);
   }
   if (!ok) process.exitCode = 1;
 }

@@ -1,0 +1,94 @@
+{
+  "exp": [0, 100, 200, 450, 650, 900, 1100, 1350, 1550, 1900],
+  "gain": { "first": 100, "boss": 50, "again": 30, "lose": 20, "bench": 0.6 },
+  "power": 0.12,
+  "pickAt": [4, 7, 10],
+  "cap": { "ultHaste": 0.3, "stunRest": 1.5 },
+  "picks": {
+    "an": [
+      [{ "name": "Húc Khiên", "desc": "Mỗi 6 giây một cú húc làm địch choáng 1 giây. Boss không choáng.", "fx": { "perk": { "bash": { "every": 6, "damage": 14, "stun": 1 } } } },
+       { "name": "Gượng Dậy", "desc": "Còn dưới 30% máu thì tự hồi 30% máu, 40 giây một lần.", "fx": { "perk": { "rally": { "below": 0.3, "heal": 0.3, "every": 40 } } } }],
+      [{ "name": "Dang Tay", "desc": "Chặn được thêm 1 địch cùng lúc.", "fx": { "perk": { "hold": 1 } } },
+       { "name": "Che Đàn Em", "desc": "Lính đứng gần bớt 15% sát thương phải nhận.", "fx": { "perk": { "tough": { "radius": 110, "cut": 0.15 } } } }],
+      [{ "name": "Vách Bền", "desc": "Tường Lửa đứng lâu hơn 35%.", "fx": { "mul": { "ult.seconds": 1.35 } } },
+       { "name": "Vách Nóng", "desc": "Tường Lửa đốt địch đứng sát vách.", "fx": { "add": { "ult.dps": 14 } } }]
+    ],
+    "vy": [
+      [{ "name": "Chỉ Điểm", "desc": "Mỗi 9 giây đánh dấu con trâu nhất trong tầm: nó chịu thêm 12% sát thương trong 5 giây.", "fx": { "perk": { "mark": { "every": 9, "seconds": 5, "bonus": 0.12 } } } },
+       { "name": "Bắn Xuyên", "desc": "Tia bắn xuyên qua, con đứng sau chịu 50%.", "fx": { "perk": { "pierce": 0.5 } } }],
+      [{ "name": "Nín Thở", "desc": "Đứng yên 2 giây thì cứ phát thứ tư đau gấp đôi.", "fx": { "perk": { "crit": { "after": 2, "nth": 4, "mult": 2 } } } },
+       { "name": "Né Đòn", "desc": "Bị áp sát thì lùi ra và làm địch khựng 0,8 giây, 12 giây một lần.", "fx": { "perk": { "slip": { "every": 12, "stun": 0.8 } } } }],
+      [{ "name": "Quét Rộng", "desc": "Vệ Tinh Lục quét đoạn dài hơn 25% và rộng hơn.", "fx": { "mul": { "ult.half": 1.25, "ult.radius": 1.2 } } },
+       { "name": "Lên Nòng Nhanh", "desc": "Vệ Tinh Lục hồi nhanh hơn 10%.", "fx": { "perk": { "ultHaste": 0.1 } } }]
+    ],
+    "bao": [
+      [{ "name": "Lựu Đạn Bự", "desc": "Lựu đạn nổ rộng hơn 25%.", "fx": { "mul": { "skills.grenade.radius": 1.25 } } },
+       { "name": "Lựu Đạn Dày", "desc": "Ném lựu đạn nhanh hơn, 6 giây một quả.", "fx": { "mul": { "skills.grenade.every": 0.75 } } }],
+      [{ "name": "Chốt Sớm", "desc": "Đứng yên nửa giây là bắn nhanh, khỏi chờ 1,5 giây.", "fx": { "mul": { "skills.steady.after": 0.34 } } },
+       { "name": "Đạn Đỏ", "desc": "Đạn nóng cháy đau hơn 50%.", "fx": { "mul": { "skills.burn.dps": 1.5 } } }],
+      [{ "name": "Trút Rộng", "desc": "Trút Hết phủ rộng hơn 25%.", "fx": { "mul": { "ult.radius": 1.25 } } },
+       { "name": "Trút Lâu", "desc": "Trút Hết kéo dài hơn 25%.", "fx": { "mul": { "ult.seconds": 1.25 } } }]
+    ],
+    "han": [
+      [{ "name": "Tuyết Dày", "desc": "Bom tuyết rộng hơn 20%, lạnh lâu hơn 30%.", "fx": { "mul": { "kit.snow.radius": 1.2, "kit.snow.seconds": 1.3 } } },
+       { "name": "Tuyết Liền Tay", "desc": "Ném bom tuyết nhanh hơn, 7 giây một quả.", "fx": { "mul": { "kit.snow.every": 0.78 } } }],
+      [{ "name": "Vá Kỹ", "desc": "Mỗi lần vá hồi thêm 40% máu.", "fx": { "mul": { "kit.mend.heal": 1.4 } } },
+       { "name": "Vá Xa", "desc": "Tầm vá máu xa hơn 35%.", "fx": { "mul": { "kit.mend.radius": 1.35 } } }],
+      [{ "name": "Đông Lâu", "desc": "Không Độ đóng băng lâu hơn 25%.", "fx": { "mul": { "ult.seconds": 1.25 } } },
+       { "name": "Chốt Sổ Sớm", "desc": "Không Độ hồi nhanh hơn 10%.", "fx": { "perk": { "ultHaste": 0.1 } } }]
+    ],
+    "loi": [
+      [{ "name": "Sét Tê", "desc": "Sét giáng làm choáng lâu hơn 60%.", "fx": { "mul": { "kit.smite.stun": 1.6 } } },
+       { "name": "Sét Lan", "desc": "Sét giáng rộng hơn 30%.", "fx": { "mul": { "kit.smite.radius": 1.3 } } }],
+      [{ "name": "Nạp Xa", "desc": "Tháp đứng xa hơn 30% vẫn được nạp điện.", "fx": { "mul": { "kit.charge.radius": 1.3 } } },
+       { "name": "Nạp Đậm", "desc": "Tháp được nạp bắn nhanh thêm 20%, thay vì 15%.", "fx": { "mul": { "kit.charge.haste": 1.334 } } }],
+      [{ "name": "Bão Dày", "desc": "Mắt Bão đánh 19 tia, thay vì 15.", "fx": { "add": { "ult.strikes": 4 } } },
+       { "name": "Bão Tới Sớm", "desc": "Mắt Bão hồi nhanh hơn 10%.", "fx": { "perk": { "ultHaste": 0.1 } } }]
+    ],
+    "ven": [
+      [{ "name": "Vồ Đau", "desc": "Cú vồ đau hơn 40%.", "fx": { "mul": { "kit.pounce.damage": 1.4 } } },
+       { "name": "Vồ Liền", "desc": "Vồ nhanh hơn, 5 giây một lần.", "fx": { "mul": { "kit.pounce.every": 0.72 } } }],
+      [{ "name": "Sủa To", "desc": "Tiếng sủa làm khựng địch trong vùng rộng hơn 35%.", "fx": { "mul": { "kit.bark.radius": 1.35 } } },
+       { "name": "Nhặt Xa", "desc": "Nhặt thêm vàng trong vùng rộng hơn 40%.", "fx": { "mul": { "kit.fetch.radius": 1.4 } } }],
+      [{ "name": "Bầy Đông", "desc": "Gọi Bầy có thêm 2 chó máy.", "fx": { "add": { "ult.dogs": 2 } } },
+       { "name": "Bầy Dữ", "desc": "Chó máy cắn đau hơn 30%.", "fx": { "mul": { "ult.damage": 1.3 } } }]
+    ],
+    "quang": [
+      [{ "name": "Vòng Rộng", "desc": "Chém Vòng rộng hơn 25%.", "fx": { "mul": { "kit.whirl.radius": 1.25 } } },
+       { "name": "Lướt Liền", "desc": "Lướt Chém nhanh hơn, 7 giây một lần.", "fx": { "mul": { "kit.dash.every": 0.78 } } }],
+      [{ "name": "Đụng Là Đau", "desc": "Ai đánh anh tự bị thương nặng hơn 50%.", "fx": { "mul": { "kit.riposte": 1.5 } } },
+       { "name": "Lưỡi Đỏ", "desc": "Vết chém cháy đau hơn 50%.", "fx": { "mul": { "kit.sear.dps": 1.5 } } }],
+      [{ "name": "Nhát Rộng", "desc": "Nhất Tuyến chém rộng hơn 40%.", "fx": { "mul": { "ult.radius": 1.4 } } },
+       { "name": "Khỏi Chờ", "desc": "Nhất Tuyến hồi nhanh hơn 10%.", "fx": { "perk": { "ultHaste": 0.1 } } }]
+    ],
+    "chap": [
+      [{ "name": "Trụ Mạnh", "desc": "Trụ Mini bắn đau hơn 30%.", "fx": { "mul": { "kit.turret.damage": 1.3 } } },
+       { "name": "Trụ Lì", "desc": "Trụ Mini đứng thêm 3 giây.", "fx": { "add": { "kit.turret.seconds": 3 } } }],
+      [{ "name": "Hack Nhanh", "desc": "Hack lại sau 13 giây, thay vì 16.", "fx": { "mul": { "kit.hack.every": 0.8125 } } },
+       { "name": "Hút Xa", "desc": "Nam châm kéo chậm robot trong vùng rộng hơn 40%.", "fx": { "mul": { "kit.magnet.radius": 1.4 } } }],
+      [{ "name": "Ép Lâu", "desc": "Ép Xung kéo dài 10 giây, thay vì 8.", "fx": { "add": { "ult.seconds": 2 } } },
+       { "name": "Ép Mạnh", "desc": "Ép Xung cho tháp bắn nhanh thêm 60%, thay vì 50%.", "fx": { "add": { "ult.haste": 0.1 } } }]
+    ]
+  },
+  "slots": { "vukhi": "Vũ khí", "non": "Nón", "giap": "Giáp", "giay": "Giày" },
+  "stat": { "vukhi": "sát thương", "non": "sức kỹ năng", "giap": "máu", "giay": "tốc độ đi" },
+  "rarity": [{ "name": "Xanh lá", "main": 0.02, "parts": 1 }, { "name": "Xanh dương", "main": 0.03, "parts": 3, "cost": 5 }, { "name": "Tím", "main": 0.05, "parts": 8, "cost": 12 }, { "name": "Cam", "main": 0.06, "parts": 20, "cost": 30 }],
+  "drop": { "rate": [[55, 38, 7, 0], [40, 42, 15, 3], [27, 45, 22, 6], [12, 45, 32, 11]], "purpleIn": 4, "orangeIn": 10 },
+  "gear": {
+    "luoigat": { "level": 4, "slot": "vukhi", "for": "melee", "name": "Lưỡi Gặt", "desc": ["Mỗi 6 giây chém một vòng quanh mình.", "Mỗi 5 giây chém một vòng quanh mình."], "fx": [{ "spin": { "every": 6, "radius": 46, "damage": 10 } }, { "spin": { "every": 5, "radius": 46, "damage": 11 } }] },
+    "giapphanluc": { "level": 4, "slot": "giap", "name": "Giáp Phản Lực", "desc": ["Còn dưới 30% máu thì bật khiên bằng 12% máu, 30 giây một lần.", "Còn dưới 30% máu thì bật khiên bằng 20% máu, 30 giây một lần."], "fx": [{ "guard": { "below": 0.3, "shield": 0.12, "every": 30 } }, { "guard": { "below": 0.3, "shield": 0.2, "every": 30 } }] },
+    "ungmuoi": { "level": 4, "slot": "giay", "name": "Ủng Muối", "desc": ["Bị choáng thì tỉnh sớm hơn 30%.", "Bị choáng thì tỉnh sớm hơn 50%."], "fx": [{ "dazeCut": 0.3 }, { "dazeCut": 0.5 }] },
+    "sungbaotu": { "level": 8, "slot": "vukhi", "for": "ranged", "name": "Súng Bào Tử", "desc": ["Mỗi 6 giây một phát nổ, địch quanh đó cháy 3 giây.", "Mỗi 5 giây một phát nổ, địch quanh đó cháy 3 giây."], "fx": [{ "spore": { "every": 6, "radius": 42, "dps": 4, "seconds": 3 } }, { "spore": { "every": 5, "radius": 42, "dps": 4.5, "seconds": 3 } }] },
+    "giapkhangdoc": { "level": 8, "slot": "giap", "name": "Giáp Kháng Độc", "desc": ["Bớt 12% sát thương từ Dị Thể.", "Bớt 20% sát thương từ Dị Thể."], "fx": [{ "bioCut": 0.12 }, { "bioCut": 0.2 }] },
+    "nonlockhi": { "level": 8, "slot": "non", "name": "Nón Lọc Khí", "desc": ["Bị đánh xong thì tự hồi máu sớm hơn 1 giây.", "Bị đánh xong thì tự hồi máu sớm hơn 1,5 giây."], "fx": [{ "restSooner": 1 }, { "restSooner": 1.5 }] },
+    "sungphakieu": { "level": 12, "slot": "vukhi", "for": "ranged", "name": "Súng Phá Kiệu", "desc": ["Mỗi 8 giây một phát bỏ qua giáp, đau thêm 9.", "Mỗi 6 giây một phát bỏ qua giáp, đau thêm 10."], "fx": [{ "bore": { "every": 8, "damage": 9 } }, { "bore": { "every": 6, "damage": 10 } }] },
+    "nonchihuy": { "level": 12, "slot": "non", "name": "Nón Chỉ Huy", "desc": ["Tháp đứng gần bắn nhanh hơn 3%.", "Tháp đứng gần bắn nhanh hơn 5%."], "fx": [{ "aura": { "radius": 105, "haste": 0.03 } }, { "aura": { "radius": 105, "haste": 0.05 } }] },
+    "giayrutco": { "level": 12, "slot": "giay", "name": "Giày Rụt Cổ", "desc": ["Gục rồi đứng dậy sớm hơn 3 giây.", "Gục rồi đứng dậy sớm hơn 5 giây."], "fx": [{ "respawn": 3 }, { "respawn": 5 }] },
+    "buabang": { "level": 16, "slot": "vukhi", "for": "melee", "name": "Búa Băng", "desc": ["Đòn đánh làm địch chậm 12% trong 1 giây.", "Đòn đánh làm địch chậm 20% trong 1 giây."], "fx": [{ "cold": { "pct": 0.12, "seconds": 1 } }, { "cold": { "pct": 0.2, "seconds": 1 } }] },
+    "sungxungdien": { "level": 16, "slot": "vukhi", "for": "ranged", "name": "Súng Xung Điện", "desc": ["Mỗi 6 giây một tia điện lan sang 2 địch.", "Mỗi 5 giây một tia điện lan sang 3 địch."], "fx": [{ "arc": { "every": 6, "targets": 2, "damage": 6 } }, { "arc": { "every": 5, "targets": 3, "damage": 6 } }] },
+    "giaptoatau": { "level": 16, "slot": "giap", "name": "Giáp Toa Tàu", "desc": ["Đứng yên thì bớt 8% sát thương phải nhận.", "Đứng yên thì bớt 14% sát thương phải nhận."], "fx": [{ "stillCut": 0.08 }, { "stillCut": 0.14 }] },
+    "kiemplasma": { "level": 20, "slot": "vukhi", "for": "melee", "name": "Kiếm Plasma", "desc": ["Mỗi 6 giây một nhát chém thẳng xuyên hàng địch phía trước.", "Mỗi 5 giây một nhát chém thẳng xuyên hàng địch phía trước."], "fx": [{ "cleave": { "every": 6, "dist": 95, "damage": 11 } }, { "cleave": { "every": 5, "dist": 95, "damage": 12 } }] },
+    "nontongquan": { "level": 20, "slot": "non", "name": "Nón Tổng Quản", "desc": ["Tuyệt chiêu hồi nhanh hơn 4%.", "Tuyệt chiêu hồi nhanh hơn 6%."], "fx": [{ "ultHaste": 0.04 }, { "ultHaste": 0.06 }] },
+    "giaydongluc": { "level": 20, "slot": "giay", "name": "Giày Động Lực", "desc": ["Được gọi đi xa thì tự lướt một đoạn, 12 giây một lần.", "Được gọi đi xa thì tự lướt một đoạn, 8 giây một lần."], "fx": [{ "surge": { "every": 12 } }, { "surge": { "every": 8 } }] }
+  }
+}

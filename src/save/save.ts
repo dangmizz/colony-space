@@ -4,8 +4,9 @@
 import { DATA } from '../core/data';
 import { TRIALS } from '../core/modes';
 import { migrateWorld, World } from '../core/sim';
+import { catchUp, Item, readGrowth } from './growth';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface LevelProgress { stars: number; bestLives: number; wins: number; /** Độ khó cao nhất đã thắng (0–3), -1 nếu chưa rõ. */ diff: number }
 export interface Meta {
@@ -35,6 +36,8 @@ export interface Meta {
   trials: string[]; done: string[]; logs: string[]; endless: Record<string, number>;
   /** Bộ đếm cộng dồn mọi trận, và các dạng tháp cấp 4 đã dùng. */
   stat: Record<string, number>; forms: string[];
+  /** Từ v5: EXP và ba nhánh kỹ năng của từng hero; kho đồ, linh kiện, và số lần liền chưa gặp món tím, món cam. */
+  exp: Record<string, number>; pick: Record<string, number[]>; gear: Item[]; parts: number; luck: number[];
 }
 export interface BattleSave { v: number; savedAt: number; world: World }
 
@@ -87,11 +90,13 @@ const metaMigrations: Record<number, (m: any) => any> = {
   2: m => ({ ...m, v: 3, cores: 2 * Object.values<any>(m.levels ?? {}).reduce((a, p) => a + num(p?.stars, 0), 0), items: {}, loadout: [], difficulty: 1 }),
   // Phase 4 → Phase 5: thử thách, thành tựu, nhật ký, Vô Tận. Trường mới có mặc định ở migrateMeta.
   3: m => ({ ...m, v: 4 }),
+  // Cấp hero và trang bị: màn đã thắng được bù EXP và đồ ở cuối migrateMeta.
+  4: m => ({ ...m, v: 5 }),
 };
 
 export function migrateMeta(m: any): Meta {
   let cur = m && typeof m === 'object' ? m : {};
-  let v = typeof cur.v === 'number' ? cur.v : 1;
+  let v = typeof cur.v === 'number' ? cur.v : 1; const old = v < 5;
   while (v < SAVE_VERSION && metaMigrations[v]) { cur = metaMigrations[v](cur); v = cur.v; }
   const levels: Record<string, LevelProgress> = {};
   if (cur.levels && typeof cur.levels === 'object') {
@@ -104,7 +109,7 @@ export function migrateMeta(m: any): Meta {
   const nums = (x: any) => { const o: Record<string, number> = {}; if (x && typeof x === 'object') for (const [k, n] of Object.entries<any>(x)) if (num(n, 0) > 0) o[k] = Math.floor(n); return o; };
   const once = (x: unknown) => [...new Set(strs(x))];
   if (cur.items && typeof cur.items === 'object') for (const [id, n] of Object.entries<any>(cur.items)) if (num(n, 0) > 0) items[id] = Math.min(99, Math.floor(n));
-  return {
+  const out: Meta = {
     v: SAVE_VERSION,
     plays: num(cur.plays, 0), wins: num(cur.wins, 0), bestLives: num(cur.bestLives, 0),
     settings: {
@@ -118,8 +123,10 @@ export function migrateMeta(m: any): Meta {
     team: strs(cur.team).filter(id => DATA.heroes[id]).slice(0, 2),
     kit: strs(cur.kit).filter(id => DATA.towers[id]).slice(0, DATA.rules.towerSlots),
     trials: once(cur.trials).filter(t => TRIALS.some(k => t.endsWith('.' + k)) && !!DATA.levels[t.split('.')[0]]), done: once(cur.done), logs: once(cur.logs).filter(id => !!DATA.levels[id]),
-    endless: nums(cur.endless), stat: nums(cur.stat), forms: once(cur.forms),
+    endless: nums(cur.endless), stat: nums(cur.stat), forms: once(cur.forms), ...readGrowth(cur),
   };
+  if (old) catchUp(out, DATA.levelOrder.filter(id => out.levels[id]?.wins));
+  return out;
 }
 function num(x: unknown, d: number) { return typeof x === 'number' && isFinite(x) ? x : d; }
 

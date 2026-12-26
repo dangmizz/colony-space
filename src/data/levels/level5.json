@@ -6,8 +6,8 @@
  "roadWidth": 42,
  "slotOffset": 58,
  "lives": 20,
- "hpMult": 1.37,
- "legend": 0.97,
+ "hpMult": 1.18,
+ "legend": 0.98,
  "dropFromWave": 1,
  "id": "level5",
  "name": "Dốc Sương",
@@ -58,7 +58,7 @@
  ],
  "maxTowerLevel": 4,
  "gold": 430,
- "waveBonus": 32,
+ "waveBonus": 16,
  "reactions": [
   "shatter",
   "crack",
@@ -84,6 +84,7 @@
    "mult": 0.7
   }
  ],
+ "hpGrowth": { "from": 7, "rate": 0.05, "max": 1.5 },
  "waves": [
   [
    { "enemy": "baotu", "count": 12 },
@@ -94,40 +95,62 @@
    { "enemy": "saumuoi", "count": 5, "delay": 3 }
   ],
   [
-   { "enemy": "ruoiquet", "count": 10 },
-   { "enemy": "baotu", "count": 12, "delay": 4 }
+   { "enemy": "ruoiquet", "count": 6 },
+   { "enemy": "baotu", "count": 10, "delay": 4 }
   ],
   [
-   { "enemy": "namno", "count": 2, "delay": 2 },
-   { "enemy": "chuotmay", "count": 12, "delay": 4 }
+   { "enemy": "namno", "count": 2, "delay": 3 },
+   { "enemy": "chuotmay", "count": 8, "delay": 4 }
   ],
   [
-   { "enemy": "saumuoi", "count": 8 },
-   { "enemy": "doiquang", "count": 6, "delay": 4 }
+   { "enemy": "saumuoi", "count": 7 },
+   { "enemy": "doiquang", "count": 5, "delay": 4 }
   ],
   [
-   { "enemy": "xeui", "count": 6 },
-   { "enemy": "baotu", "count": 17, "delay": 3 }
+   { "enemy": "xeui", "count": 5 },
+   { "enemy": "baotu", "count": 15, "delay": 3 }
   ],
   [
-   { "enemy": "namno", "count": 5 },
+   { "enemy": "namno", "count": 4 },
    { "enemy": "mayhan", "count": 2, "delay": 3 },
-   { "enemy": "ruoiquet", "count": 10, "delay": 6 }
+   { "enemy": "ruoiquet", "count": 8, "delay": 6 }
   ],
   [
-   { "enemy": "khigai", "count": 4 },
-   { "enemy": "chuotmay", "count": 17, "delay": 3 }
+   { "enemy": "khigai", "count": 3 },
+   { "enemy": "chuotmay", "count": 14, "delay": 3 }
+  ],
+  [
+   { "enemy": "baotu", "count": 18 },
+   { "enemy": "bogi", "count": 8, "delay": 4 }
+  ],
+  [
+   { "enemy": "doiquang", "count": 10 },
+   { "enemy": "saumuoi", "count": 6, "delay": 3 }
+  ],
+  [
+   { "enemy": "khigai", "count": 5 },
+   { "enemy": "mayhan", "count": 2, "delay": 2 }
   ],
   [
    { "enemy": "saumuoi", "count": 11 },
-   { "enemy": "namno", "count": 5, "delay": 4 },
-   { "enemy": "doiquang", "count": 10, "delay": 8 }
+   { "enemy": "namno", "count": 4, "delay": 4 },
+   { "enemy": "ruoiquet", "count": 10, "delay": 8 }
+  ],
+  [
+   { "enemy": "xeui", "count": 7 },
+   { "enemy": "doiquang", "count": 10, "delay": 5 },
+   { "enemy": "baotu", "count": 16, "delay": 8 }
+  ],
+  [
+   { "enemy": "khigai", "count": 6 },
+   { "enemy": "namno", "count": 3, "delay": 3 }
   ],
   [
    { "enemy": "khigai", "count": 6 },
    { "enemy": "xeui", "count": 6, "delay": 3 },
    { "enemy": "baotu", "count": 26, "delay": 6 },
-   { "enemy": "mayhan", "count": 2, "delay": 5 }
+   { "enemy": "mayhan", "count": 2, "delay": 5 },
+   { "enemy": "doiquang", "count": 8, "delay": 12 }
   ]
  ],
  "juice": true

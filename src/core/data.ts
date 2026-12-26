@@ -29,6 +29,7 @@ import level19 from '../data/levels/level19.json';
 import level20 from '../data/levels/level20.json';
 import { Path, Vec } from './path';
 import { Mode, variant } from './modes';
+import { Build, buildHero, Perk } from './growth';
 
 export type DamageGroup = 'physical' | 'laser' | 'electric' | 'cold' | 'control';
 
@@ -104,6 +105,8 @@ export interface HeroDef {
   ult?: { name: string; blurb: string; cooldown: number; kind: 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack' | 'line' | 'over'; seconds: number; haste?: number; strikes?: number; dogs?: number; damage?: number; half?: number; dps?: number; radius?: number };
   /** Kỹ năng tự chạy của Bảo: Cắm Chốt, Lựu Đạn, Xả Đạn, Đạn Nóng. */
   skills?: { steady: { after: number; haste: number }; grenade: { every: number; damage: number; radius: number }; burst: { every: number; seconds: number; haste: number }; burn: { dps: number; seconds: number } };
+  /** Hiệu ứng từ cấp và trang bị; buildHero điền vào lúc mở trận. */
+  perk?: Perk;
   /** Bay: đi nhanh, không chặn đường và không bị đánh. */
   flies?: boolean;
   /** Đòn thường làm lạnh. */
@@ -154,7 +157,7 @@ export interface LevelDef {
   night?: { mult: number };
   lamps?: { x: number; y: number; r: number; cost: number }[];
   /** Gió đổi chiều sau mỗi `every` đợt: đẩy địch bay nhanh hoặc chậm, và lệch bom drone. */
-  wind?: { every: number; speed: number; drift: number };
+  wind?: { every: number; /** Đợt đầu tiên có gió; trước đó trời lặng để người chơi kịp dựng tháp. Thử thách bỏ qua. */ from?: number; speed: number; drift: number };
   /** Cẩu container: đổi giữa đường 0 (ngắn) và đường 1 (vòng); `fork` là quãng hai đường còn chung. */
   crane?: { x: number; y: number; fork: number; cooldown: number };
   /** Mặt trận mở thêm: từ đợt `wave` thì lối `path` thông; `cover` là vùng còn khuất trước lúc đó. */
@@ -172,7 +175,7 @@ export interface LevelDef {
   /** Màn kết truyện. */
   finale?: boolean;
   /** Thử thách hoặc Vô Tận dựng từ màn này (modes.ts): nhân máu địch, máu tăng theo đợt, số tháp tối đa. */
-  mode?: Mode; hpMult?: number; /** Nhân thêm máu địch ở Huyền Thoại, dò bằng tools/can-man.ts. */ legend?: number; /** Máu địch nhân dần từ sau đợt `from`; `max` là trần. Có `max` thì boss đứng ngoài, vì máu boss chỉnh riêng. */ hpGrowth?: { from: number; rate: number; max?: number }; maxTowers?: number;
+  mode?: Mode; hpMult?: number; /** Nhân thêm máu địch ở Huyền Thoại, dò bằng tools/can-man.ts. */ legend?: number; /** Máu địch nhân dần từ sau đợt `from`; `max` là trần. Có `max` thì boss đứng ngoài, vì máu boss chỉnh riêng. */ hpGrowth?: { from: number; rate: number; max?: number; /** Huyền Thoại: nhân thêm máu ở nửa sau trận, vào đủ sau `from` ba đợt; đầu trận và boss đứng ngoài. */ legend?: number }; maxTowers?: number;
   waves: WaveGroup[][];
 }
 export interface UpgradeDef { id: string; branch: string; tier: number; name: string; desc: string; cost: number; effect: Record<string, number> }
@@ -227,6 +230,8 @@ export interface Ctx {
   heroes: Record<string, HeroDef>;
   level: LevelDef;
   mods: Mods;
+  /** Cấp, nhánh và đồ của hero trong trận này; rỗng là hero cấp 1. */
+  builds: Record<string, Build>;
   paths: Path[];
   /** Đường chính (đường số 0), giữ để mã cũ dùng. */
   path: Path;
@@ -239,7 +244,7 @@ export interface Ctx {
 
 /** Tốc độ địch ở một màn: màn có `pace` riêng thì theo màn, không thì theo mức chung. */
 export const enemyPace = (level: LevelDef) => level.pace?.enemy ?? DATA.rules.pace.enemy;
-export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode): Ctx {
+export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode, builds: Record<string, Build> = {}): Ctx {
   if (!DATA.levels[levelId]) throw new Error('Không có màn ' + levelId);
   const level = variant(DATA.levels[levelId], mode);
   const paths = level.paths.map(p => new Path(p.points, level.cornerRadius));
@@ -253,9 +258,10 @@ export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode): Ctx
   const slotAlt = level.slots.map(s => (s.barge ? { ...s.barge } : null));
   const heroStarts = level.heroes.map(place);
   const pace = <T extends { speed: number }>(all: Record<string, T>, k?: number) => (k ? Object.fromEntries(Object.entries(all).map(([id, d]) => [id, { ...d, speed: d.speed * k }])) : all);
+  const grown = Object.fromEntries(Object.entries(DATA.heroes).map(([id, d]) => [id, builds[id] ? buildHero(id, d, builds[id]) : d]));
   return {
-    rules: DATA.rules, towers: DATA.towers, enemies: pace(DATA.enemies, enemyPace(level)), heroes: pace(DATA.heroes, level.pace?.hero ?? DATA.rules.pace.hero),
-    level, mods, paths, path: paths[0], slots, slotAlt, heroStarts, dt: 1 / DATA.rules.tickRate,
+    rules: DATA.rules, towers: DATA.towers, enemies: pace(DATA.enemies, enemyPace(level)), heroes: pace(grown, level.pace?.hero ?? DATA.rules.pace.hero),
+    level, mods, builds, paths, path: paths[0], slots, slotAlt, heroStarts, dt: 1 / DATA.rules.tickRate,
   };
 }
 
@@ -266,6 +272,12 @@ export function diffOf(level: LevelDef, i: number): Diff {
   const d = (level.chapter ?? 1) > 1 && D.late ? { ...D, ...D.late } : D, k = level.legend ?? 1;
   // màn nào Huyền Thoại lệch quá so với Lính Dù thì chỉnh riêng; mức Tinh Nhuệ đi nửa đường
   return i < 2 || k === 1 ? d : { ...d, hp: Math.round(d.hp * (i === 3 ? k : Math.sqrt(k)) * 100) / 100 };
+}
+
+/** Máu địch thường nhân thêm ở nửa sau trận: chỉ hai mốc khó nhất, Cựu Binh đi nửa đường. */
+export function lateHp(level: LevelDef, diff: number, wave: number): number {
+  const G = level.hpGrowth, k = diff < 2 ? 1 : diff === 3 ? G?.legend ?? 1 : Math.sqrt(G?.legend ?? 1);
+  return G ? 1 + (k - 1) * Math.min(1, Math.max(0, wave - G.from) / 3) : 1;
 }
 
 /** Khoảng cách trên mặt đất nhìn nghiêng: tầm bắn là hình elip, dọc chỉ bằng 0,7 ngang. */

@@ -7,7 +7,7 @@
  "slotOffset": 58,
  "lives": 20,
  "hpMult": 1.11,
- "legend": 0.98,
+ "legend": 0.97,
  "dropFromWave": 1,
  "id": "level15",
  "name": "Cầu Long Biên",
@@ -64,7 +64,7 @@
  ],
  "maxTowerLevel": 4,
  "gold": 700,
- "waveBonus": 56,
+ "waveBonus": 31,
  "reactions": [
   "shatter",
   "crack",
@@ -81,68 +81,84 @@
   "damage": 420,
   "heroDamage": 130
  },
+ "hpGrowth": { "from": 9, "rate": 0.05, "max": 1.5, "legend": 1.15 },
  "waves": [
   [
-   { "enemy": "robotkhien", "count": 5, "path": 0 },
+   { "enemy": "robotkhien", "count": 4 },
    { "enemy": "bogi", "count": 10, "path": 1, "delay": 3 }
   ],
   [
    { "enemy": "soithep", "count": 5, "path": 1 }
   ],
   [
-   { "enemy": "phasong", "count": 1, "path": 0 }
+   { "enemy": "phasong", "count": 1 },
+   { "enemy": "bogi", "count": 8, "path": 1, "delay": 2 }
   ],
   [
-   { "enemy": "maybang", "count": 3, "path": 0 },
-   { "enemy": "dronekhien", "count": 7, "path": 1, "delay": 3 }
+   { "enemy": "maybang", "count": 3 },
+   { "enemy": "dronekhien", "count": 4, "path": 1, "delay": 3 }
   ],
   [
-   { "enemy": "xetangco", "count": 2, "path": 1 },
-   { "enemy": "chuotmay", "count": 10, "path": 0, "delay": 3 }
+   { "enemy": "xetangco", "count": 1, "path": 1 },
+   { "enemy": "robotkhien", "count": 2, "path": 1, "delay": 2 },
+   { "enemy": "chuotmay", "count": 10, "delay": 3 }
   ],
   [
    { "enemy": "phasong", "count": 2, "path": 1 },
-   { "enemy": "robotkhien", "count": 5, "path": 0, "delay": 3 }
+   { "enemy": "robotkhien", "count": 4, "delay": 3 }
   ],
   [
-   { "enemy": "soithep", "count": 8, "path": 0 },
+   { "enemy": "soithep", "count": 7 },
    { "enemy": "cuathep", "count": 3, "path": 1, "delay": 4 }
   ],
   [
    { "enemy": "maybang", "count": 4, "path": 1 },
-   { "enemy": "cotkhien", "count": 2, "path": 0, "delay": 3 }
+   { "enemy": "cotkhien", "count": 1, "delay": 3 }
   ],
   [
-   { "enemy": "dronekhien", "count": 12, "path": 0 },
+   { "enemy": "dronekhien", "count": 10 },
    { "enemy": "xetangco", "count": 2, "path": 1, "delay": 4 }
   ],
   [
-   { "enemy": "phasong", "count": 2, "path": 0 },
-   { "enemy": "maybang", "count": 4, "path": 0, "delay": 2 },
+   { "enemy": "chuotmay", "count": 16, "path": 1 },
+   { "enemy": "bogi", "count": 10, "delay": 3 }
+  ],
+  [
+   { "enemy": "phasong", "count": 2 },
+   { "enemy": "maybang", "count": 4, "delay": 2 },
    { "enemy": "soithep", "count": 6, "path": 1, "delay": 6 }
   ],
   [
    { "enemy": "cuathep", "count": 5, "path": 1 },
-   { "enemy": "robotkhien", "count": 7, "path": 0, "delay": 3 }
+   { "enemy": "robotkhien", "count": 7, "delay": 3 }
   ],
   [
-   { "enemy": "xetangco", "count": 3, "path": 0 },
+   { "enemy": "xetangco", "count": 3 },
    { "enemy": "phasong", "count": 2, "path": 1, "delay": 3 }
   ],
   [
-   { "enemy": "soithep", "count": 10, "path": 1 },
-   { "enemy": "dronekhien", "count": 12, "path": 0, "delay": 4 }
+   { "enemy": "soithep", "count": 11, "path": 1 },
+   { "enemy": "dronekhien", "count": 10, "delay": 4 }
   ],
   [
-   { "enemy": "maybang", "count": 5, "path": 0 },
+   { "enemy": "maybang", "count": 5 },
    { "enemy": "xetangco", "count": 2, "path": 1, "delay": 3 },
-   { "enemy": "mayhan", "count": 2, "path": 0, "delay": 5 }
+   { "enemy": "mayhan", "count": 2, "delay": 5 }
   ],
   [
-   { "enemy": "xetangco", "count": 3, "path": 0 },
+   { "enemy": "cuathep", "count": 6 },
+   { "enemy": "cotkhien", "count": 2, "delay": 2 },
+   { "enemy": "soithep", "count": 9, "path": 1, "delay": 5 }
+  ],
+  [
+   { "enemy": "dronekhien", "count": 16, "path": 1 },
+   { "enemy": "phasong", "count": 2, "delay": 3 }
+  ],
+  [
+   { "enemy": "xetangco", "count": 4 },
    { "enemy": "phasong", "count": 2, "path": 1, "delay": 3 },
-   { "enemy": "maybang", "count": 5, "path": 1, "delay": 4 },
-   { "enemy": "soithep", "count": 8, "path": 0, "delay": 14 }
+   { "enemy": "maybang", "count": 6, "path": 1, "delay": 4 },
+   { "enemy": "soithep", "count": 10, "delay": 14 }
   ]
  ],
  "juice": true

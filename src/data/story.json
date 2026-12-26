@@ -249,7 +249,7 @@
           {"who": "vy", "text": "Cái gì ủi tới rần rần vậy sếp?"},
           {"who": "an", "text": "Xe ủi thật."}
         ],
-        "wave:7": [
+        "wave:12": [
           {"who": "an", "text": "Đông đó. Chắc là đợt cuối."}
         ]
       },
@@ -336,7 +336,7 @@
           {"who": "loa", "text": "Đề nghị quý khách ngắt tải lạ."},
           {"who": "vy", "text": "Nó nói lại rồi. Giọng ấm ghê."}
         ],
-        "wave:9": [
+        "wave:14": [
           {"who": "an", "text": "Ráng chút nữa là đủ sóng."}
         ]
       },
@@ -430,7 +430,7 @@
         "wave:8": [
           {"who": "bao", "text": "Nó nhảy qua đầu tôi luôn!"}
         ],
-        "wave:10": [
+        "wave:15": [
           {"who": "an", "text": "Có người đứng trên đồi. Đừng bắn."}
         ]
       },
@@ -517,7 +517,7 @@
           {"who": "bao", "text": "Giờ xong chưa chị?"},
           {"who": "han", "text": "Cậu hỏi thì lâu hơn đấy."}
         ],
-        "wave:12": [
+        "wave:16": [
           {"who": "loa", "text": "Nước sau lọc đạt chuẩn. Mời dùng."}
         ]
       },
@@ -771,7 +771,7 @@
         "wave:8": [
           {"who": "loi", "text": "Có ai đang chém phụ bên kia!"}
         ],
-        "wave:14": [
+        "wave:17": [
           {"who": "an", "text": "Tàu thấy đèn rồi, giữ chút nữa."}
         ]
       },
@@ -863,7 +863,7 @@
           {"who": "quang", "text": "Buông tay anh ra. Tàu qua rồi."},
           {"who": "loi", "text": "Ừ. Chắc chưa?"}
         ],
-        "wave:15": [
+        "wave:18": [
           {"who": "loa", "text": "Còn ít phút nữa là 21 giờ."}
         ]
       },
@@ -911,7 +911,7 @@
           {"who": "bao", "text": "Ông Tuấn mà cũng biết dạ hả?"},
           {"who": "quang", "text": "Bác Ba thì dạ. Còn lại chiếu dưới."}
         ],
-        "wave:14": [
+        "wave:17": [
           {"who": "loa", "text": "Tàu cắt điện sắp vào ga."}
         ],
         "boss": [
@@ -962,7 +962,7 @@
         "wave:10": [
           {"who": "sau", "text": "Xuồng qua nửa rồi, ráng nghen."}
         ],
-        "wave:16": [
+        "wave:18": [
           {"who": "sau", "text": "Xuồng cuối đó, giữ chút nữa!"}
         ]
       },

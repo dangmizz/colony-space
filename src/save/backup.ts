@@ -3,6 +3,7 @@
 
 import { DATA } from '../core/data';
 import type { World } from '../core/sim';
+import { catchUp } from './growth';
 import { clearBattle, exportFull, importFull, loadBattle, loadMeta, Meta, pack, saveBattle, saveMeta } from './save';
 
 const KEEP = 5;
@@ -97,7 +98,9 @@ export async function invite(): Promise<string> {
 /** Mở thẳng tới màn `n` (đếm từ 1): các màn trước tính là đã thắng 2 sao, màn nào đã chơi thì giữ nguyên. */
 export function jumpTo(n: number) {
   const m = loadMeta();
-  DATA.levelOrder.slice(0, n - 1).forEach(id => { if (!m.levels[id]?.wins) m.levels[id] = { stars: 2, bestLives: 12, wins: 1, diff: -1 }; });
+  const skipped = DATA.levelOrder.slice(0, n - 1).filter(id => !m.levels[id]?.wins);
+  skipped.forEach(id => { m.levels[id] = { stars: 2, bestLives: 12, wins: 1, diff: -1 }; });
+  catchUp(m, skipped);
   m.seenIntro = true; if (!m.seen.includes('map.pan')) m.seen.push('map.pan');
   saveMeta(m);
 }

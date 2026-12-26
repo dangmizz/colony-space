@@ -126,7 +126,7 @@ for (const levelId of ['level1', 'level2']) {
   w.v = 1; delete w.mods; delete w.paras; delete w.drop; delete w.barge;
   const m = migrateWorld(w);
   for (let i = 0; i < 300; i++) { if (m.wave.phase === 'idle') applyCommand(m, ctx, { c: 'callWave' }); step(m, ctx); }
-  check('Trận lưu từ Phase 0 vẫn chạy tiếp', m.v === 10 && m.enemies.length > 0);
+  check('Trận lưu từ Phase 0 vẫn chạy tiếp', m.v === 11 && m.enemies.length > 0);
 }
 
 // Bản lưu trận Phase 1 (v2) có Tháp Pháo và đường cũ: mở được, thành Tháp Drone, chạy tiếp tới hết.
@@ -139,7 +139,7 @@ for (const levelId of ['level1', 'level2']) {
   old.v = 2; old.towers[0].type = 'cannon'; old.towers[0].rally = { x: 372, y: 225 }; old.heroes[0].x = 300; old.heroes[0].y = 160;
   const m = migrateWorld(old);
   for (let i = 0; i < 600; i++) step(m, ctx);
-  check('Trận lưu từ Phase 1 có Tháp Pháo vẫn chạy tiếp', m.v === 10 && m.towers[0].type === 'drone' && m.stats.kills > 0);
+  check('Trận lưu từ Phase 1 có Tháp Pháo vẫn chạy tiếp', m.v === 11 && m.towers[0].type === 'drone' && m.stats.kills > 0);
 }
 
 // Nâng cấp ngoài trận có tác dụng.
@@ -154,15 +154,15 @@ for (const levelId of ['level1', 'level2']) {
 
 // Mã lưu: xuất rồi dán lại phải ra đúng tiến trình; mã sửa tay phải bị từ chối.
 {
-  const { exportCode, importCode, migrateMeta } = await import('../src/save/save');
+  const { exportCode, importCode, migrateMeta, SAVE_VERSION } = await import('../src/save/save');
   const m = migrateMeta({ v: 2, plays: 5, wins: 3, bestLives: 19, settings: { speed: 2 }, levels: { level1: { stars: 3, bestLives: 20, wins: 1 } }, upgrades: ['ongngam'] });
   const code = exportCode(m);
   const back = importCode(code);
   const bad = importCode(code.slice(0, -4) + 'AAAA');
   check('Mã lưu xuất/nhập', JSON.stringify(back) === JSON.stringify(m) && bad === null);
   const old = migrateMeta({ v: 1, plays: 2, wins: 1, bestLives: 17, settings: { speed: 2 } });
-  check('Bản lưu Phase 0 (v1) mở được', old.v === 4 && old.plays === 2 && old.settings.speed === 2 && old.seenIntro === false && old.upgrades.length === 0);
-  check('Bản lưu thiếu trường vẫn mở', migrateMeta({ wins: 1 }).settings.speed === 1 && migrateMeta(null).v === 4);
+  check('Bản lưu Phase 0 (v1) mở được', old.v === SAVE_VERSION && old.plays === 2 && old.settings.speed === 2 && old.seenIntro === false && old.upgrades.length === 0);
+  check('Bản lưu thiếu trường vẫn mở', migrateMeta({ wins: 1 }).settings.speed === 1 && migrateMeta(null).v === SAVE_VERSION);
 }
 
 // Cấp 4: mỗi dạng của 5 tháp đều hạ được địch, và mạnh hơn hẳn cấp 3 cùng chỗ.

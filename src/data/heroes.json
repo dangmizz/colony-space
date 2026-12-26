@@ -41,7 +41,8 @@
    "kind": "strike",
    "seconds": 1.6,
    "damage": 140,
-   "half": 110
+   "half": 110,
+   "radius": 34
   }
  },
  "bao": {

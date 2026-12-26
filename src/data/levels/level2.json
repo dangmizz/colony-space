@@ -19,21 +19,65 @@
   "maxTowerLevel": 2,
   "gold": 320,
   "lives": 20,
-  "waveBonus": 20,
-  "legend": 1.55,
+  "waveBonus": 10,
+  "legend": 1.38,
   "dropFromWave": 1,
   "bargeEvery": 3,
   "pace": { "hero": 0.6, "enemy": 0.72 },
   "juice": true,
-  "waves": [
-    [ { "enemy": "bogi", "count": 6, "path": 0 } ],
-    [ { "enemy": "chuotmay", "count": 6, "path": 1 } ],
-    [ { "enemy": "bogi", "count": 5, "path": 0 }, { "enemy": "bogi", "count": 5, "path": 1, "delay": 1 } ],
-    [ { "enemy": "xeui", "count": 2, "path": 0 }, { "enemy": "bogi", "count": 6, "path": 0, "delay": 3 } ],
-    [ { "enemy": "chuotmay", "count": 10, "path": 1 }, { "enemy": "bogi", "count": 6, "path": 0, "delay": 2 } ],
-    [ { "enemy": "xeui", "count": 3, "path": 0 }, { "enemy": "xeui", "count": 3, "path": 1, "delay": 1.2 } ],
-    [ { "enemy": "bogi", "count": 10, "path": 0 }, { "enemy": "chuotmay", "count": 8, "path": 1, "delay": 3 } ],
-    [ { "enemy": "xeui", "count": 3, "path": 0 }, { "enemy": "xeui", "count": 2, "path": 1, "delay": 2 },
-      { "enemy": "bogi", "count": 10, "path": 1, "delay": 5 }, { "enemy": "chuotmay", "count": 10, "path": 0, "delay": 10 } ]
+ "hpGrowth": { "from": 6, "rate": 0.03, "max": 1.5 },
+ "waves": [
+  [
+   { "enemy": "bogi", "count": 6 }
+  ],
+  [
+   { "enemy": "chuotmay", "count": 6, "path": 1 }
+  ],
+  [
+   { "enemy": "bogi", "count": 5 },
+   { "enemy": "bogi", "count": 5, "path": 1, "delay": 1 }
+  ],
+  [
+   { "enemy": "xeui", "count": 2 },
+   { "enemy": "bogi", "count": 6, "delay": 3 }
+  ],
+  [
+   { "enemy": "chuotmay", "count": 10, "path": 1 },
+   { "enemy": "bogi", "count": 6, "delay": 2 }
+  ],
+  [
+   { "enemy": "xeui", "count": 3 },
+   { "enemy": "xeui", "count": 2, "path": 1, "delay": 1 }
+  ],
+  [
+   { "enemy": "bogi", "count": 10 },
+   { "enemy": "chuotmay", "count": 8, "path": 1, "delay": 3 }
+  ],
+  [
+   { "enemy": "xeui", "count": 2 },
+   { "enemy": "xeui", "count": 2, "path": 1, "delay": 2 },
+   { "enemy": "bogi", "count": 8, "path": 1, "delay": 6 }
+  ],
+  [
+   { "enemy": "bogi", "count": 8, "path": 1 }
+  ],
+  [
+   { "enemy": "chuotmay", "count": 14 },
+   { "enemy": "xeui", "count": 2, "path": 1, "delay": 2 }
+  ],
+  [
+   { "enemy": "bogi", "count": 14, "path": 1 },
+   { "enemy": "xeui", "count": 3, "delay": 3 }
+  ],
+  [
+   { "enemy": "chuotmay", "count": 10, "path": 1 },
+   { "enemy": "chuotmay", "count": 10, "delay": 4 }
+  ],
+  [
+   { "enemy": "xeui", "count": 4 },
+   { "enemy": "xeui", "count": 3, "path": 1, "delay": 2 },
+   { "enemy": "bogi", "count": 12, "path": 1, "delay": 6 },
+   { "enemy": "chuotmay", "count": 12, "delay": 12 }
   ]
+ ]
 }

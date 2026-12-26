@@ -6,6 +6,9 @@ import { Art } from '../art/registry';
 import { cut, IconId } from '../art/icons';
 import { audio } from '../audio/audio';
 import { DATA, diffOf, UpgradeDef, upgradeOpen } from '../core/data';
+import { gearIcon, RARITY } from '../art/gear';
+import { buildHero, fits, GearSlot, GROWTH, SLOTS, TOP } from '../core/growth';
+import { buildsFor, heroLevel, inSlot, upCost, upgradeItem, wear } from '../save/growth';
 import { chapterOf, heroesOwned, kitFor, Meta, saveMeta, squad, starsTotal, swapHero, teamFor } from '../save/save';
 import { Mode, MODES, TRIALS, tuneOf } from '../core/modes';
 import type { World } from '../core/sim';
@@ -105,7 +108,8 @@ export function drawPrep(h: SheetHost, first: string, saved: World | null, start
     team.forEach((id, i) => {
       const c = tile(h, -L - 212 + i * 131, T + 45, 126, 42, C.accent, 0x4a3210, () => { audio.play('tap'); pickHero(id); });
       const p = Art.portrait('hero.' + id, 34, C.accent); p.x = -43; c.addChild(p);
-      const nm = fit(plain(DATA.heroes[id].name, 12, C.armor, { fontWeight: '700' }), 78); nm.anchor.set(0, 0.5); nm.x = -21; c.addChild(nm);
+      const nm = fit(plain(DATA.heroes[id].name, 12, C.armor, { fontWeight: '700' }), 78); nm.anchor.set(0, 0.5); nm.position.set(-21, -8); c.addChild(nm);
+        const lvT = plain(mode ? `cấp ${TOP}, không đồ` : `cấp ${heroLevel(m, id)}`, 10.5, C.ice); lvT.anchor.set(0, 0.5); lvT.position.set(-21, 9); c.addChild(fit(lvT, 80));
     });
   }
   // lần đầu vào game: chỉ nói phải làm gì, độ khó và vật phẩm để sau khi thắng màn 1
@@ -239,27 +243,82 @@ const joinAt = (id: string) => DATA.levelOrder.findIndex(l => DATA.levels[l].her
 export function drawHeroes(h: SheetHost, stage: (id: string, scale: number) => Container, swapped?: () => void) {
   const m = h.meta, own = heroesOwned(m), team = squad(m), all = Object.keys(DATA.heroes), id = DATA.heroes[heroPicked] ? heroPicked : team[0] ?? all[0], d = DATA.heroes[id], has = own.includes(id);
   const title = txt('Hero', 22); title.anchor.set(0, 0.5); title.position.set(L + 22, T + 26); h.box.addChild(title);
-  left(h, own.length > 2 ? 'Chọn hai người ra trận' : 'Đủ ba người thì chọn được ai ra trận', L + 86, T + 27, 12, C.muted);
+  const wait = (k: number, n: number) => Math.max(1, n - m.luck[k]);
+  if (htab === 'do' && has) fit(left(h, `${m.parts} linh kiện (LK) · chắc chắn có tím trong ${wait(0, GROWTH.drop.purpleIn)} lần hạ boss, cam trong ${wait(1, GROWTH.drop.orangeIn)} lần`, L + 86, T + 27, 11.5, C.muted), 404);
+  else left(h, own.length > 2 ? 'Chọn hai người ra trận' : 'Đủ ba người thì chọn được ai ra trận', L + 86, T + 27, 12, C.muted);
   button(h, swapped ? 'Quay lại' : 'Xong', -L - 62, T + 26, 90, 32, C.panelHi, 13, () => h.close());
   all.forEach((q, i) => {
     const got = own.includes(q), on = team.includes(q), c = tile(h, L + 52 + (i % 4) * 68, T + 114 + Math.floor(i / 4) * 126, 64, 118, q === id ? 0xffffff : on ? C.accent : C.line, on ? 0x4a3210 : 0x262528, () => { heroPicked = q; audio.play('tap'); h.redraw(); });
     if (got) { const p = Art.portrait('hero.' + q, 50, on ? C.accent : C.line); p.y = -24; c.addChild(p); } else { const t = txt('?', 28, C.muted); t.y = -24; c.addChild(t); }
-    const nm = fit(plain(got ? DATA.heroes[q].name : 'Chưa gặp', 11, got ? C.armor : C.muted, { fontWeight: '700' }), 58); nm.y = 16; c.addChild(nm);
-    const st = plain(on ? 'Ra trận' : got ? 'Dự bị' : `Màn ${joinAt(q)}`, 10.5, on ? C.gold : C.muted); st.y = 38; c.addChild(st);
+    const nm = fit(plain(got ? DATA.heroes[q].name : 'Chưa gặp', 11, got ? C.armor : C.muted, { fontWeight: '700' }), 58); nm.y = 12; c.addChild(nm);
+    if (got) { const l = plain(`Cấp ${heroLevel(m, q)}`, 10.5, C.ice, { fontWeight: '700' }); l.y = 28; c.addChild(l); }
+    const st = plain(on ? 'Ra trận' : got ? 'Dự bị' : `Màn ${joinAt(q)}`, 10.5, on ? C.gold : C.muted); st.y = 44; c.addChild(st);
   });
   const x = L + 300, w = -L - x - 16;
-  h.box.addChild(new Graphics().poly(cut(w, 260, 10, x + w / 2, T + 186)).fill({ color: 0x151417, alpha: 0.8 }).stroke({ width: 1.5, color: C.line }));
+  h.box.addChild(new Graphics().poly(cut(w, 264, 10, x + w / 2, T + 188)).fill({ color: 0x151417, alpha: 0.8 }).stroke({ width: 1.5, color: C.line }));
   if (!has) { left(h, 'Chưa gặp', x + 14, T + 76, 19, C.muted, 0, true); left(h, `Thắng màn ${joinAt(id)} thì người này vào đội.`, x + 14, T + 96, 13, C.armor, w - 28); return; }
-  fit(left(h, d.name, x + 14, T + 76, 19, C.gold, 0, true), w - 112);
-  left(h, `"${d.title}"`, x + 14, T + 97, 12, C.muted);
-  left(h, `${d.flies ? 'Bay' : d.attack === 'melee' ? 'Cận chiến' : 'Bắn xa'} · ${d.hp} máu`, x + 14, T + 115, 12, C.ice, 0, true);
-  if (h.art(['hero.' + id])) { const a = stage('hero.' + id, d.flies ? 1.05 : 1.5); a.position.set(x + w - 50, T + 128); h.box.addChild(a); } // người bay cao hơn chỗ đứng nên vẽ nhỏ lại
-  const bl = left(h, d.blurb ?? '', x + 14, T + 134, 12, C.armor, w - 28);
-  if (d.ult) { const u = left(h, `Tuyệt chiêu: ${d.ult.name}`, x + 14, bl.y + bl.height + 14, 12.5, C.gold, 0, true); left(h, `${d.ult.blurb} Hồi ${d.ult.cooldown} giây.`, x + 14, u.y + 9, 12, C.armor, w - 28); }
-  const by = T + 292;
+  HTABS.forEach(([t, n], i) => button(h, n, x + 49 + i * 92, T + 74, 88, 26, htab === t ? C.accent : C.panelHi, 12, () => { htab = t; audio.play('tap'); h.redraw(); }));
+  if (htab === 'nhanh') return drawPicks(h, id, x, w);
+  if (htab === 'do') return drawGear(h, id, x, w);
+  const lv = heroLevel(m, id), exp = m.exp[id] ?? 0, now = buildHero(id, d, buildsFor(m, false)[id]);
+  fit(left(h, d.name, x + 14, T + 102, 17, C.gold, 0, true), w - 112);
+  left(h, `"${d.title}"`, x + 14, T + 119, 11.5, C.muted);
+  left(h, `${d.flies ? 'Bay' : d.attack === 'melee' ? 'Cận chiến' : 'Bắn xa'} · ${Math.round(now.hp)} máu`, x + 14, T + 135, 12, C.ice, 0, true);
+  const a0 = GROWTH.exp[lv - 1], a1 = GROWTH.exp[lv], g = new Graphics().rect(x + 14, T + 146, 100, 7).fill(0x0f0e10);
+  g.rect(x + 14, T + 146, 100 * (a1 ? Math.min(1, Math.max(0, exp - a0) / (a1 - a0)) : 1), 7).fill(C.accent); h.box.addChild(g);
+  left(h, a1 ? `còn ${a1 - Math.max(a0, exp)} EXP` : 'cấp cao nhất', x + 120, T + 149.5, 10.5, C.muted);
+  if (h.art(['hero.' + id])) { const a = stage('hero.' + id, d.flies ? 1 : 1.35); a.position.set(x + w - 40, T + 142); h.box.addChild(a); } // người bay cao hơn chỗ đứng nên vẽ nhỏ lại
+  const bl = left(h, d.blurb ?? '', x + 14, T + 159, 11.5, C.armor, w - 28);
+  if (d.ult) { const u = left(h, `Tuyệt chiêu: ${d.ult.name}`, x + 14, bl.y + bl.height + 11, 12, C.gold, 0, true); left(h, `${d.ult.blurb} Hồi ${d.ult.cooldown} giây.`, x + 14, u.y + 8, 11.5, C.armor, w - 28); }
+  const by = T + 300;
   if (own.length < 3) return;
   if (team.includes(id)) { const t = plain('Đang ra trận', 13, C.gold, { fontWeight: '700' }); t.position.set(x + w / 2, by); h.box.addChild(t); return; }
-  team.forEach((q, i) => button(h, `Thay ${DATA.heroes[q].name}`, x + w / 2 + (i - 0.5) * 132, by, 126, 36, C.accent, 13, () => { swapHero(m, q, id); saveMeta(m); audio.play('upgrade'); if (swapped) swapped(); else h.redraw(); }));
+  team.forEach((q, i) => button(h, `Thay ${DATA.heroes[q].name}`, x + w / 2 + (i - 0.5) * 134, by, 128, 30, C.accent, 12, () => { swapHero(m, q, id); saveMeta(m); audio.play('upgrade'); if (swapped) swapped(); else h.redraw(); }));
+}
+
+type HTab = 'hoso' | 'nhanh' | 'do';
+const HTABS: [HTab, string][] = [['hoso', 'Hồ sơ'], ['nhanh', 'Kỹ năng'], ['do', 'Đồ']];
+let htab: HTab = 'hoso', pickSeen = '', slotSeen: GearSlot = 'vukhi', gearSeen = '';
+
+/** Ba bậc kỹ năng ở cấp 4, 7, 10; mỗi bậc chọn một trong hai, đổi lúc nào cũng được. */
+function drawPicks(h: SheetHost, id: string, x: number, w: number) {
+  const m = h.meta, lv = heroLevel(m, id), mine = m.pick[id] ?? [0, 0, 0]; let note = '';
+  GROWTH.pickAt.forEach((need, i) => {
+    const y = T + 118 + i * 50, open = lv >= need; fit(left(h, `Cấp ${need}`, x + 12, y, 11, open ? C.gold : C.muted, 0, true), 40);
+    GROWTH.picks[id][i].forEach((p, k) => {
+      const on = open && (mine[i] ?? 0) === k, key = `${id}.${i}.${k}`, tw = (w - 66) / 2, c = tile(h, x + 56 + tw / 2 + k * (tw + 4), y, tw, 44, pickSeen === key ? 0xffffff : on ? C.accent : C.line, on ? 0x4a3210 : 0x262528, () => {
+        pickSeen = key; if (open) { m.pick[id] = GROWTH.pickAt.map((_, q) => (q === i ? k : mine[q] ?? 0)); saveMeta(m); } audio.play(open && !on ? 'upgrade' : 'tap'); h.redraw();
+      });
+      c.addChild(fit(plain(p.name, 12, on ? C.gold : open ? C.armor : C.muted, { fontWeight: '700' }), tw - 12));
+      if (pickSeen === key) note = p.desc + (open ? '' : ` Mở ở cấp ${need}.`);
+    });
+  });
+  left(h, note || (lv < GROWTH.pickAt[0] ? `Đang cấp ${lv}. Lên cấp ${GROWTH.pickAt[0]} thì chọn được nhánh đầu tiên.` : 'Mỗi bậc chọn một. Đổi lại lúc nào cũng được, trận sau mới tính.'), x + 14, T + 252, 12, note ? C.armor : C.muted, w - 28);
+}
+
+/** Bốn ô đồ, ba mẫu của ô đang xem, và chi tiết món đang chọn. */
+function drawGear(h: SheetHost, id: string, x: number, w: number) {
+  const m = h.meta, d = DATA.heroes[id], G = GROWTH.gear;
+  SLOTS.forEach((s, i) => {
+    const q = inSlot(m, id, s), c = tile(h, x + 41 + i * 68, T + 119, 64, 54, slotSeen === s ? 0xffffff : C.line, 0x262528, () => { slotSeen = s; gearSeen = q?.m ?? ''; audio.play('tap'); h.redraw(); });
+    if (q) { const a = gearIcon(q.m, q.r, 32); a.y = -8; c.addChild(a); } else { const t = plain('trống', 10.5, C.muted); t.y = -8; c.addChild(t); }
+    const n = plain(GROWTH.slots[s], 10, C.armor, { fontWeight: '700' }); n.y = 18; c.addChild(n);
+  });
+  const models = Object.keys(G).filter(k => G[k].slot === slotSeen && fits(G[k], d));
+  if (!models.includes(gearSeen)) gearSeen = inSlot(m, id, slotSeen)?.m ?? models.find(k => m.gear.some(q => q.m === k)) ?? models[0];
+  models.forEach((k, i) => {
+    const q = m.gear.find(o => o.m === k), c = tile(h, x + 51 + i * 91, T + 181, 87, 58, gearSeen === k ? 0xffffff : q?.by === id ? C.accent : C.line, q?.by === id ? 0x4a3210 : 0x262528, () => { gearSeen = k; audio.play('tap'); h.redraw(); });
+    const a = gearIcon(k, q ? q.r : -1, 32); a.y = -8; c.addChild(a);
+    const n = fit(plain(q ? G[k].name : `Boss màn ${G[k].level}`, 10, q ? C.armor : C.muted, { fontWeight: '700' }), 79); n.y = 19; c.addChild(n);
+    if (q?.by && q.by !== id) { const p = Art.portrait('hero.' + q.by, 20, C.line); p.position.set(31, -16); c.addChild(p); }
+  });
+  const g = G[gearSeen], q = m.gear.find(o => o.m === gearSeen), R = GROWTH.rarity;
+  left(h, q ? `${g.name} · ${R[q.r].name.toLowerCase()} · +${Math.round(R[q.r].main * 100)}% ${GROWTH.stat[g.slot]}` : `${g.name} · rơi khi hạ boss màn ${g.level}`, x + 14, T + 221, 11.5, q ? RARITY[q.r] : C.muted, 0, true);
+  left(h, q && q.r >= 2 ? g.desc[q.r - 2] : `Từ bậc tím: ${g.desc[0]}`, x + 14, T + 230, 11.5, q && q.r >= 2 ? C.armor : C.muted, w - 28);
+  if (!q) return;
+  const cost = upCost(q), mine = q.by === id;
+  button(h, mine ? 'Cởi ra' : q.by ? `Lấy từ ${DATA.heroes[q.by].name}` : 'Mặc', x + (cost ? 74 : w / 2), T + 299, 120, 30, mine ? C.panelHi : C.accent, 12, () => { wear(m, id, q); saveMeta(m); audio.play(mine ? 'sell' : 'upgrade'); h.redraw(); });
+  if (cost) button(h, m.parts >= cost ? `Lên ${R[q.r + 1].name.toLowerCase()} · ${cost} LK` : `Thiếu ${cost - m.parts} linh kiện`, x + 208, T + 299, 138, 30, C.accent, 12, () => { if (upgradeItem(m, q)) { saveMeta(m); audio.play('upgrade'); h.redraw(); } }, m.parts >= cost);
 }
 
 // ---------------- sổ tay ----------------
