@@ -72,14 +72,14 @@
       "show": "start",
       "done": "heroMove",
       "point": "portrait:1",
-      "text": "Hai lối vào: chạm chân dung để chọn hero, rồi chạm đất"
+      "text": "Chạm chân dung hero, rồi chạm đất"
     },
     {
       "id": "l2.frost",
       "show": "waveEnd:3",
       "done": "reaction",
       "point": null,
-      "text": "Xe Ủi tới: làm lạnh bằng Frozen rồi thả bom drone"
+      "text": "Xe Ủi: làm lạnh rồi thả bom drone"
     }
   ],
   "level3": [
@@ -88,21 +88,21 @@
       "show": "start",
       "done": "build",
       "point": null,
-      "text": "Ruồi Quét bay qua đầu lính: cần tháp bắn được địch bay. Laser Gun bắn xa nhất"
+      "text": "Địch biết bay: xây Laser Gun, Frozen"
     },
     {
       "id": "l3.turbine",
       "show": "waveEnd:2",
       "done": "turbine",
       "point": "turbine",
-      "text": "Tuabin gãy còn quay được: địch tới gần thì chạm vào nó"
+      "text": "Địch tới gần thì chạm vào tuabin"
     },
     {
       "id": "l3.crack",
       "show": "waveEnd:4",
       "done": "reaction",
       "point": null,
-      "text": "Xe Ủi tới: làm lạnh bằng Frozen rồi bắn Laser Gun để nứt giáp"
+      "text": "Xe Ủi: làm lạnh rồi bắn Laser Gun"
     }
   ],
   "level4": [
@@ -111,21 +111,21 @@
       "show": "waveEnd:2",
       "done": "callWave",
       "point": null,
-      "text": "Máy Hàn sửa đồng bọn đứng gần: hạ nó trước"
+      "text": "Hạ Máy Hàn trước, nó sửa đồng bọn"
     },
     {
       "id": "l4.level3",
       "show": "waveEnd:3",
       "done": "upgrade",
       "point": "tower",
-      "text": "Màn này nâng tháp tới cấp 4: chọn một trong hai dạng, rồi mua kỹ năng"
+      "text": "Cấp 4: chọn một dạng, mua kỹ năng"
     },
     {
       "id": "l4.jam",
       "show": "reapStart",
       "done": "jam",
       "point": "boss",
-      "text": "Lưỡi gặt sáng đỏ: chạm vào nó để làm kẹt!"
+      "text": "Lưỡi gặt đỏ: chạm vào để làm kẹt!"
     }
   ],
   "cards": {

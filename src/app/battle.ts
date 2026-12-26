@@ -12,7 +12,7 @@ import { aidFrom, clearBattle, kitFor, loadMeta, teamFor, Meta, saveBattle, save
 import { Art, BREAK } from '../art/registry';
 import type { ActorArt, MapArt, TowerArt } from '../art/types';
 import { cut, IconId } from '../art/icons';
-import { beamHit, Bits, bombBlast, crackArmor, dust, frostHit, glowAt, impact, quality, ring as ringBits, robotBreak, saltCloud, shatter, smoke, sparks } from '../art/sprite/fx';
+import { beamHit, Bits, bombBlast, casing, crackArmor, debris, dust, embers, type Flight, frostBurst, frostHit, glowAt, heavyHit, impact, quality, ring as ringBits, robotBreak, saltCloud, shatter, smoke, sparks, sweep, tail } from '../art/sprite/fx';
 import art1a from '../data/thu1a.json';
 import { audio } from '../audio/audio';
 import { bar, Btn, C, hitRect, inRect, makeButton, panel, plain, txt } from './draw';
@@ -44,12 +44,13 @@ type Sel =
 
 interface Ptr { x: number; y: number; sx: number; sy: number; mode: 'tap' | 'heroDrag' | 'pan' | 'pinch'; heroId?: number; moved: boolean; ui?: Btn }
 interface RingBtn { x: number; y: number; r: number; key: string }
-interface Fx { g: Container; life: number; max: number; vy: number }
+interface Fx { g: Container; life: number; max: number; vy: number; pop?: boolean }
+interface Flyer { s: Sprite; kind: Flight; x1: number; y1: number; x2: number; y2: number; t: number; life: number; arc: number; wait: number; done: () => void }
 interface TowerView { c: Container; art: TowerArt; shadow: Sprite; level: number; landed: boolean; slot: number }
 interface HpBar { g: Graphics; shown: number }
 interface EnemyView { art: ActorArt; hp: HpBar; lx: number; ly: number; atkT: number; flash: number }
 interface UnitView { art: ActorArt; hp: HpBar; ring?: Graphics; label?: Text; lx: number; ly: number; atkT: number; pod?: Container }
-interface Trail { s: Sprite; x1: number; y1: number; x2: number; y2: number; t: number; dir: number }
+interface Trail { s: Sprite; x1: number; y1: number; x2: number; y2: number; t: number; dir: number; life: number; heavy?: boolean }
 
 /** Ảnh tháp phóng lên để Súng Máy cấp 1 cao 72 điểm như đã duyệt; mọi tháp chung bệ 46,5. */
 const TOWER_Z = art1a.sizes[0] / art1a.heightLevel1;
@@ -95,12 +96,15 @@ export class Battle implements Scene {
   private soldierViews = new Map<number, UnitView>();
   private leaving: TowerView[] = [];
   private shards = new Map<number, Sprite>();
+  private shotN = 0; private shoutAt = -9;
   private trails: Trail[] = []; private trailPool: Sprite[] = [];
   private scorch: { s: Sprite; t: number }[] = [];
   private frames: number[] = []; private slowT = 0; private perfT: Text | null = null;
   private dead = false;
   private fx: Fx[] = [];
-  private beams: { x1: number; y1: number; x2: number; y2: number; life: number; w?: number }[] = [];
+  private beams: { x1: number; y1: number; x2: number; y2: number; life: number; w?: number; dim?: boolean }[] = [];
+  private flyers: Flyer[] = [];
+  private lobbed?: { x: number; y: number };
   /** Vòng báo cú gặt của boss, nằm dưới chân mọi người. */
   private dangerG = new Graphics();
   private bossC = new Container(); private bossG = new Graphics(); private bossT = txt('', 13); private bossHint = txt('CHẠM VÀO LƯỠI GẶT!', 15, C.gold);
@@ -400,7 +404,7 @@ export class Battle implements Scene {
       // vừa khoảng trống giữa bảng mạng vàng và nút tốc độ; máy có tai thỏ thì khoảng này hẹp, chữ tự xuống dòng
       const max = Math.max(190, Math.min(380, this.topGap())), st = this.tipText.style;
       st.fontSize = 15; st.wordWrapWidth = max - 28;
-      if (this.tipText.height > 48) st.fontSize = 13;
+      if (this.tipText.height > (this.ctx.level.juice ? 26 : 48)) st.fontSize = 13;
       const w = Math.min(max, this.tipText.width + 36), h = this.tipText.height + 18;
       this.tipText.y = this.tipBg.y = Math.max(0, h / 2 - 24) + (this.tipLow = this.bossC.visible ? 48 : 0); // chữ hai dòng thì nở xuống dưới, không lẹm mép trên
       this.tipBg.poly(cut(w, h, 9, 0, 3)).fill({ color: 0x000000, alpha: 0.35 });
@@ -850,8 +854,19 @@ export class Battle implements Scene {
         v.art.aim = Math.atan2((e.ty + this.midY(e.target) + 2 - (base.y + spec.aimY)) / spec.aimSquash, e.tx - base.x);
         const m = v.art.fire({ x: (e.tx - base.x) / TOWER_Z, y: (e.ty - base.y) / TOWER_Z }, (this.ctx.towers[t.type].flightSeconds ?? 0.5));
         if (t.type === 'machinegun') {
-          this.trail(base.x + m.x * TOWER_Z, base.y + m.y * TOWER_Z, e.tx + (Math.random() - 0.5) * 7, e.ty + this.midY(e.target) + (Math.random() - 0.5) * 7);
-          this.hitEnemy(e.target, art1a.states.tracer, Math.random() < 0.6);
+          const x1 = base.x + m.x * TOWER_Z, y1 = base.y + m.y * TOWER_Z, x2 = e.tx + (Math.random() - 0.5) * 7, y2 = e.ty + this.midY(e.target) + (Math.random() - 0.5) * 7;
+          if (this.ctx.level.juice) {
+            // viên thứ sáu là đạn nặng: to, bay chậm hơn, kéo khói. Chỉ là hình, sát thương vẫn như cũ.
+            const n = this.shotN = this.shotN + 1, heavy = n % 6 === 0;
+            this.trail(x1, y1, x2, y2, heavy ? 0.24 : 0.15, heavy);
+            glowAt(this.bits, x1, y1, heavy ? 24 : 13, 0.09, 0xffb347, 1);
+            casing(this.bits, base.x, y1, base.y + 8, x2 > x1 ? -1 : 1);
+            if (heavy) smoke(this.bits, x1, y1, { n: 2, size: 7, light: true });
+            this.hitEnemy(e.target, heavy ? 0.24 : 0.15, heavy || Math.random() < 0.5);
+          } else {
+            this.trail(x1, y1, x2, y2);
+            this.hitEnemy(e.target, art1a.states.tracer, Math.random() < 0.6);
+          }
           audio.play('mg', 0.8);
         } else if (t.type === 'frozen') audio.play('frost');
         break;
@@ -878,6 +893,11 @@ export class Battle implements Scene {
           const same = e.rays.slice(0, i).filter(o => o.target === r.target).length, off = same ? (same % 2 ? 1 : -1) * Math.ceil(same / 2) * 5 : 0;
           const p = seen[i], d = Math.hypot(p.x - x1, p.y - y1) || 1, k = Math.max(1, Math.min(r.reach, Math.hypot(r.x - base.x, r.y - base.y) / d)), ox = -(p.y - y1) / d * off, oy = (p.x - x1) / d * off;
           this.beams.push({ x1: x1 + ox, y1: y1 + oy, x2: x1 + (p.x - x1) * k + ox, y2: y1 + (p.y - y1) * k + oy, life: 0.32, w: e.rays.length > 1 ? 1.1 : 1.5 });
+          if (this.ctx.level.juice) {
+            // tia tắt còn vệt nóng mờ dần, tàn sáng rơi dọc đường tia
+            const X = x1 + (p.x - x1) * k + ox, Y = y1 + (p.y - y1) * k + oy; this.beams.push({ x1: x1 + ox, y1: y1 + oy, x2: X, y2: Y, life: 0.7, w: 0.5, dim: true });
+            embers(this.bits, x1, y1, X, Y); glowAt(this.bits, x1, y1, 26, 0.22, C.laser, 1); smoke(this.bits, p.x, p.y, { n: 2, size: 8, light: true, up: 18 }); this.shout(p.x, p.y - 26, ['XẸT!', 'XÈO!'], C.laser);
+          }
           beamHit(this.bits, p.x + ox, p.y + oy); this.hitEnemy(r.target, 0, true);
           for (const id of r.through) { const f = this.enemyViews.get(id); if (f) glowAt(this.bits, f.lx, f.ly + this.midY(id), 18, 0.2, C.laser, 0.8); this.hitEnemy(id, 0, true); }
         });
@@ -922,11 +942,21 @@ export class Battle implements Scene {
         const v = this.heroViews.get(e.hero); if (v && h.respawnAt === 0) { v.art.look?.(e.x - h.x, e.y - h.y); v.art.attack(); ringBits(this.bits, h.x, h.y, 50, 0.5, C.accent, 1); }
         ringBits(this.bits, e.x, e.y, 90, 0.5, e.kind === 'wall' || e.kind === 'zero' ? C.ice : e.kind === 'strike' ? C.laser : e.kind === 'storm' ? VOLT : C.accent, 1);
         if (e.kind === 'zero') { const W = this.ctx.level.world; ringBits(this.bits, h.x, h.y, W.width, 0.9, C.ice, 1); for (const q of this.enemyViews.values()) frostHit(this.bits, q.lx, q.ly - 14); audio.play('shatter'); }
+        if (this.ctx.level.juice && e.kind === 'wall') { frostBurst(this.bits, e.x, e.y - 14, e.y); debris(this.bits, e.x, e.y, 34); this.shout(e.x, e.y - 46, ['RẦM!'], C.ice); }
+        if (this.ctx.level.juice && e.kind === 'strike') { embers(this.bits, e.x, e.y - 220, e.x, e.y); debris(this.bits, e.x, e.y, 46); glowAt(this.bits, e.x, e.y - 8, 70, 0.4, C.laser, 1); this.shout(e.x, e.y - 50, ['XOẸT!'], C.laser); }
         this.bump(3); audio.play(e.kind === 'wall' ? 'bash' : e.kind === 'strike' ? 'beam' : e.kind === 'zero' ? 'frost' : e.kind === 'storm' ? 'zap' : e.kind === 'pack' ? 'bark' : e.kind === 'line' ? 'saber' : e.kind === 'over' ? 'lamp' : 'boom');
         buzz(35);
         break;
       }
-      case 'grenade': { const v = this.heroViews.get(e.hero); if (v) glowAt(this.bits, v.lx, v.ly - 24, 14, 0.15, 0xffb347, 0.9); break; }
+      case 'grenade': {
+        const v = this.heroViews.get(e.hero); if (!v) break;
+        glowAt(this.bits, v.lx, v.ly - 24, 14, 0.15, 0xffb347, 0.9);
+        if (this.ctx.level.juice) {
+          // lựu đạn của Bảo bay vồng rồi mới nổ trên màn hình (lõi đã tính sát thương)
+          this.lobbed = { x: e.x, y: e.y }; this.fly('luudan', v.lx, v.ly - 24, e.x, e.y - 6, 0.28, 46, () => this.boom(e.x, e.y, e.r));
+        }
+        break;
+      }
       case 'stun': ringBits(this.bits, e.x, e.y, e.r * 1.3, 0.4, C.ice, 1); sparks(this.bits, e.x, e.y - 12, 10, 160, 0xbfe8ff); audio.play('jam', 0.6); break;
       case 'item': {
         const def = DATA.items.find(i => i.id === e.id)!, W = this.ctx.level.world;
@@ -981,9 +1011,15 @@ export class Battle implements Scene {
         setTimeout(() => {
           if (this.dead || !this.heroViews.get(e.hero)) return;
           const mz = v.art.muzzle?.() ?? { x: 14, y: -18 }, x1 = v.lx + mz.x * UNIT_Z, y1 = v.ly + mz.y * UNIT_Z, y2 = e.ty + my;
-          if (h.type === 'bao') { this.trail(x1, y1, e.tx + (Math.random() - 0.5) * 8, y2 + (Math.random() - 0.5) * 8); glowAt(this.bits, x1, y1, 12, 0.08, 0xff9a3c, 0.9); return; }
+          if (h.type === 'bao') { this.trail(x1, y1, e.tx + (Math.random() - 0.5) * 8, y2 + (Math.random() - 0.5) * 8, this.ctx.level.juice ? 0.14 : undefined); if (this.ctx.level.juice && Math.random() < 0.6) casing(this.bits, x1, y1, v.ly, e.tx > x1 ? -1 : 1); glowAt(this.bits, x1, y1, 12, 0.08, 0xff9a3c, 0.9); return; }
           if (h.type === 'loi' || h.type === 'chap') { this.zap([{ x: x1, y: y1 }, { x: e.tx, y: y2 }], 0.16, 0.8); return; }
           if (h.type === 'han') { this.bits.put('fx2', 'manhbang', x1, y1, false, { life: 0.12, vx: (e.tx - x1) / 0.12, vy: (y2 - y1) / 0.12, rot: Math.atan2(y2 - y1, e.tx - x1), from: 0.5, to: 0.5, pow: 0.1 }); glowAt(this.bits, x1, y1, 12, 0.1, C.ice, 0.9); setTimeout(() => { if (!this.dead) frostHit(this.bits, e.tx, y2); }, 110); return; }
+          if (this.ctx.level.juice) {
+            // phát bắn tỉa của Vy: viên sáng xanh lao đi, trúng thì toé
+            this.fly('luc', x1, y1, e.tx, y2, 0.13, 0, () => { beamHit(this.bits, e.tx, y2, 0.8); glowAt(this.bits, e.tx, y2, 18, 0.16, C.laser, 0.9); });
+            glowAt(this.bits, x1, y1, 20, 0.14, C.laser, 1); this.bits.put('fx3', 'chop', x1, y1, true, { life: 0.1, rot: Math.atan2(y2 - y1, e.tx - x1), from: 0.2, to: 0.3 });
+            return;
+          }
           this.beams.push({ x1, y1, x2: e.tx, y2, life: 0.13 });
           glowAt(this.bits, x1, y1, 14, 0.12, C.laser, 0.9); glowAt(this.bits, e.tx, y2, 16, 0.16, C.laser, 0.9);
           sparks(this.bits, e.tx, y2, 5, 110, 0xa8ffe4);
@@ -1004,15 +1040,16 @@ export class Battle implements Scene {
         setTimeout(() => {
           audio.play('bash');
           const f = !this.dead && this.enemyViews.get(e.target);
-          if (f) { glowAt(this.bits, f.lx, f.ly - 12, 18, 0.14, C.ice, 0.9); sparks(this.bits, f.lx, f.ly - 12, 7, 130, 0xbfeeff); }
+          if (f) {
+            glowAt(this.bits, f.lx, f.ly - 12, 18, 0.14, C.ice, 0.9); sparks(this.bits, f.lx, f.ly - 12, 7, 130, 0xbfeeff);
+            if (this.ctx.level.juice) { const w = this.heroViews.get(e.hero); if (w) sweep(this.bits, w.lx, w.ly - 14, Math.atan2(f.ly - w.ly, f.lx - w.lx), C.ice); this.shout(f.lx, f.ly - 34, ['CHOANG!', 'BỐP!', 'RẦM!'], C.ice); }
+          }
         }, imp * 1000);
         break;
       }
       case 'explode': {
-        bombBlast(this.bits, e.x, e.y, e.r);
-        this.burnMark(e.x, e.y, 0.5);
-        this.bump(1);
-        audio.play('boom', 0.6);
+        if (this.lobbed && this.lobbed.x === e.x && this.lobbed.y === e.y) { this.lobbed = undefined; break; }
+        this.boom(e.x, e.y, e.r);
         break;
       }
       case 'reaction': {
@@ -1040,7 +1077,8 @@ export class Battle implements Scene {
       case 'die': {
         const ev = this.enemyViews.get(e.id);
         const b = BREAK['enemy.' + e.type] ?? BREAK['enemy.bogi'], x = ev ? ev.lx : e.x, y = ev ? ev.ly : e.y;
-        robotBreak(this.bits, x, y, ev?.art.flipX ?? 1, true, b.sheet, b.size * UNIT_Z, (b.lift ?? 0) * UNIT_Z, b.pre, b.bio);
+        robotBreak(this.bits, x, y, ev?.art.flipX ?? 1, true, b.sheet, b.size * UNIT_Z, (b.lift ?? 0) * UNIT_Z, b.pre, b.bio, this.ctx.level.juice ? 2.6 : 1);
+        if (this.ctx.level.juice && !b.bio) this.shout(x, y - 40, ['ĐOÀNG!', 'BÙM!', 'RỤNG!'], 0xffa53a);
         if (!b.bio) this.burnMark(x, y, Math.min(1.1, 0.42 * b.size));
         if (ev) { ev.art.root.destroy({ children: true }); ev.hp.g.destroy(); this.enemyViews.delete(e.id); }
         this.textFx(e.x, e.y - 26, `+${e.gold}`, C.gold, 13);
@@ -1370,7 +1408,7 @@ export class Battle implements Scene {
         v.atkT -= fdt;
         if (v.atkT <= 0) { v.atkT = 1; v.art.attack(); }
       }
-      v.art.update(fdt);
+      v.art.update(v.art.moving ? fdt * (this.ctx.level.pace?.enemy ?? 1) : fdt);
       const spec = Art.unit(uid);
       if (e.boss) v.art.setBoss?.(e.boss.reapAt > 0 && this.ctx.enemies[e.type].reap ? 1 - Math.max(0, e.boss.reapAt - w.time) / this.ctx.enemies[e.type].reap!.windup : 0, w.time < Math.max(e.boss.jammedUntil, e.boss.openUntil ?? 0));
       if (e.boss) (v.art as { setPhase?: (n: number) => void }).setPhase?.(e.boss.phase ?? 0);
@@ -1431,7 +1469,7 @@ export class Battle implements Scene {
         v.atkT -= fdt;
         if (v.atkT <= 0) {
           v.atkT = 0.8; v.art.look?.(foe.lx - x, foe.ly - y); v.art.attack();
-          const f = foe; setTimeout(() => { if (!this.dead && !f.art.root.destroyed) { glowAt(this.bits, f.lx, f.ly - 11, 9, 0.12, C.ice, 0.8); f.art.hit(); } }, 140);
+          const f = foe; setTimeout(() => { if (!this.dead && !f.art.root.destroyed) { glowAt(this.bits, f.lx, f.ly - 11, 9, 0.12, C.ice, 0.8); if (this.ctx.level.juice) { sweep(this.bits, v!.lx, v!.ly - 12, Math.atan2(f.ly - v!.ly, f.lx - v!.lx), C.ice, 15); sparks(this.bits, f.lx, f.ly - 11, 2, 90, 0xbfeeff); } f.art.hit(); } }, 140);
         }
       }
       v.art.update(fdt);
@@ -1475,7 +1513,7 @@ export class Battle implements Scene {
       v.art.root.zIndex = y + 1;
       v.art.root.alpha = dead ? 0.3 : 1;
       if (!dead && !h.moving) v.art.facing = h.facing;
-      v.art.update(fdt);
+      v.art.update(v.art.moving ? fdt * (this.ctx.level.pace?.hero ?? 1) : fdt);
       const spec = Art.unit(uid);
       this.showBar(v.hp, x, y + spec.hpBarY * UNIT_Z, 26, dead ? 1 : h.hp / h.maxHp, C.hp, !dead);
       v.label!.text = dead ? `${Math.ceil(h.respawnAt - w.time)}` : '';
@@ -1498,15 +1536,24 @@ export class Battle implements Scene {
       let sp = this.shards.get(p.id);
       if (!sp) { sp = Art.sheet('fx2').sprite('manhbang', false, this.shots); sp.scale.set(sp.scale.x * 0.62); this.shards.set(p.id, sp); }
       const t = Math.min(1, (p.t + (this.paused ? 0 : this.acc)) / p.flight), sy = p.sy - 30, ty = p.ty + this.midY(p.target);
+      if (this.ctx.level.juice) {
+        // mảnh băng bay vồng, xoay tít, rắc bụi lạnh
+        const h = Math.min(20, Math.hypot(p.tx - p.sx, ty - sy) * 0.16);
+        sp.position.set(p.sx + (p.tx - p.sx) * t, sy + (ty - sy) * t - Math.sin(t * Math.PI) * h);
+        sp.rotation = Math.atan2(ty - sy - Math.cos(t * Math.PI) * Math.PI * h, p.tx - p.sx);
+        if (fdt > 0) tail(this.bits, 'bang', sp.x, sp.y);
+        continue;
+      }
       sp.position.set(p.sx + (p.tx - p.sx) * t, sy + (ty - sy) * t); sp.rotation = Math.atan2(ty - sy, p.tx - p.sx);
       if (Math.random() < fdt * 30) this.bits.put('fx', 'quang', sp.x, sp.y, true, { life: 0.35, from: 0.12, to: 0.03, tint: 0x9fecff, alpha: 0.7 });
     }
-    for (const [id, sp] of this.shards) if (!alive.has(id)) { if (!w.result) frostHit(this.bits, sp.x, sp.y); sp.destroy(); this.shards.delete(id); }
+    for (const [id, sp] of this.shards) if (!alive.has(id)) { if (!w.result) { if (this.ctx.level.juice) frostBurst(this.bits, sp.x, sp.y, sp.y + 14); else frostHit(this.bits, sp.x, sp.y); } sp.destroy(); this.shards.delete(id); }
 
     // tia laser của Vy
     const bg = this.beamG;
     bg.clear();
     for (const b of this.beams) {
+      if (b.dim) { bg.moveTo(b.x1, b.y1).lineTo(b.x2, b.y2).stroke({ width: 3, color: C.laser, alpha: 0.35 * Math.min(1, b.life / 0.6), cap: 'round' }); continue; }
       const a = Math.min(1, b.life / 0.08);
       for (const [wd, al, col] of [[7, 0.22, C.laser], [3.2, 0.7, C.laser], [1.3, 1, 0xffffff]]) bg.moveTo(b.x1, b.y1).lineTo(b.x2, b.y2).stroke({ width: wd * (b.w ?? 1), color: col, alpha: al * a, cap: 'round' });
     }
@@ -1624,12 +1671,33 @@ export class Battle implements Scene {
     if (q === b.shown) return;
     b.shown = q; b.g.clear(); bar(b.g, 0, 0, w, q / 40, q > 12 ? color : C.red);
   }
-  private trail(x1: number, y1: number, x2: number, y2: number) {
+  private boom(x: number, y: number, r: number) {
+    bombBlast(this.bits, x, y, r);
+    if (this.ctx.level.juice) { debris(this.bits, x, y, r); this.shout(x, y - r * 0.7, ['BÙM!', 'ẦM!', 'ĐOÀNG!'], 0xffa53a); }
+    this.burnMark(x, y, 0.5); this.bump(1); audio.play('boom', 0.6);
+  }
+  /** Viên đạn bay thật trên màn hình; `arc` là độ vồng. */
+  private fly(kind: Flight, x1: number, y1: number, x2: number, y2: number, life: number, arc: number, done: () => void, wait = 0) {
+    const s = Art.sheet('fx').sprite(kind === 'luudan' ? 'quang' : 'vet', false, this.shots);
+    if (kind === 'luudan') { s.scale.set(s.scale.x * 0.3); s.tint = 0x3a3f36; } else { s.blendMode = 'add'; s.tint = 0x7dffd2; s.scale.set(0.4, 0.85); }
+    s.position.set(x1, y1); s.rotation = Math.atan2(y2 - y1, x2 - x1);
+    this.flyers.push({ s, kind, x1, y1, x2, y2, t: 0, life, arc, wait, done });
+  }
+  /** Chữ kêu bật ra rồi tan, thưa thôi để khỏi rối mắt. */
+  private shout(x: number, y: number, words: string[], color: number) {
+    if (this.clock - this.shoutAt < 1.6 || Math.random() < 0.45) return;
+    this.shoutAt = this.clock;
+    const g = txt(words[Math.floor(Math.random() * words.length)], 17, color);
+    g.style.stroke = { color: 0x1a120c, width: 5, join: 'round' }; g.rotation = (Math.random() - 0.5) * 0.35; g.position.set(x, y);
+    this.fxC.addChild(g); this.fx.push({ g, life: 0.7, max: 0.7, vy: -10, pop: true });
+  }
+  private trail(x1: number, y1: number, x2: number, y2: number, life = art1a.states.tracer, heavy = false) {
     const s = this.trailPool.pop() ?? Art.sheet('fx').sprite('vet'), dir = Math.atan2(y2 - y1, x2 - x1);
     s.blendMode = 'add'; s.anchor.set(0.8, s.anchor.y); s.rotation = dir;
     const len = Math.min(1, Math.hypot(x2 - x1, y2 - y1) / 130);
     s.scale.set(0.42 * len + 0.06, 0.42); s.position.set(x1, y1);
-    this.shots.addChild(s); this.trails.push({ s, x1, y1, x2, y2, t: 0, dir });
+    this.shots.addChild(s); s.tint = heavy ? 0xffa24a : 0xffffff; if (heavy) s.scale.set(0.5, 0.95);
+    this.trails.push({ s, x1, y1, x2, y2, t: 0, dir, life, heavy });
   }
   private burnMark(x: number, y: number, k: number) {
     if (this.scorch.some(c => c.t < 3 && Math.hypot(c.s.x - x, (c.s.y - y) * 1.6) < 26)) return; // chỗ vừa cháy thì thôi, khỏi chồng thành mảng đen
@@ -1883,14 +1951,23 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     this.fx = this.fx.filter(f => {
       f.life -= realDt;
       if (f.life <= 0) { f.g.destroy(); return false; }
+      if (f.pop) { const q = (f.max - f.life) / 0.14; f.g.scale.set(q < 1 ? 0.5 + 0.8 * q : Math.max(1, 1.3 - (q - 1) * 0.3)); }
       f.g.y += f.vy * realDt; f.g.alpha = Math.min(1, f.life / f.max * 2);
       return true;
     });
     for (let i = this.trails.length - 1; i >= 0; i--) {
-      const r = this.trails[i]; r.t += dt; const u = Math.min(1, r.t / art1a.states.tracer);
+      const r = this.trails[i]; r.t += dt; const u = Math.min(1, r.t / r.life);
       r.s.position.set(r.x1 + (r.x2 - r.x1) * u, r.y1 + (r.y2 - r.y1) * u);
-      if (u >= 1) { impact(this.bits, r.x2, r.y2, r.dir); r.s.removeFromParent(); this.trailPool.push(r.s); this.trails.splice(i, 1); }
+      if (r.heavy && dt > 0 && u < 1) { this.bits.put('fx', 'khoi', r.s.x, r.s.y, false, { life: 0.5, from: 0.14, to: 0.4, alpha: 0.5, tint: 0xe8dcc6, vy: -6, rot: Math.random() * 6 }); this.bits.put('fx', 'quang', r.s.x, r.s.y, true, { life: 0.2, from: 0.3, to: 0.08, tint: 0xff9a3c }); }
+      if (u >= 1) { if (r.heavy) heavyHit(this.bits, r.x2, r.y2, r.y2 + 12, r.dir); else impact(this.bits, r.x2, r.y2, r.dir); r.s.removeFromParent(); this.trailPool.push(r.s); this.trails.splice(i, 1); }
     }
+    if (dt > 0) this.flyers = this.flyers.filter(f => {
+      if ((f.wait -= dt) > 0) return true;
+      f.t += dt; const u = Math.min(1, f.t / f.life);
+      f.s.position.set(f.x1 + (f.x2 - f.x1) * u, f.y1 + (f.y2 - f.y1) * u - Math.sin(u * Math.PI) * f.arc);
+      if (u < 1) { tail(this.bits, f.kind, f.s.x, f.s.y); return true; }
+      f.s.destroy(); f.done(); return false;
+    });
     this.scorch = this.scorch.filter(c => { c.t += dt; c.s.alpha = Math.min(1, (6 - c.t) / 2) * 0.8; if (c.t < 6) return true; c.s.destroy(); return false; });
     this.beams = this.beams.filter(b => (b.life -= dt) > 0);
     this.zaps = this.zaps.filter(z => (z.life -= dt) > 0);

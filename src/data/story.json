@@ -57,29 +57,41 @@
       "before": [
         {
           "who": "vy",
-          "text": "An, nghe rõ không? Tàu tôi đáp lệch, cách anh mười cây."
+          "text": "An! Trời ơi, anh còn sống. Nãy giờ tôi gọi mười một tàu kia, không ai trả lời hết."
         },
         {
           "who": "an",
-          "text": "Rõ. Tôi dựng trạm trước."
+          "text": "Tôi đây. Vy có bị thương không?"
         },
         {
           "who": "vy",
-          "text": "Có thứ đang bò dọc quốc lộ. Mắt đỏ. Nhiều chân."
+          "text": "Trầy sơ thôi. Mà tàu tôi rơi cách anh cả chục cây số, chắc tối mới tới nơi."
         },
         {
           "who": "an",
-          "text": "Vậy là có khách."
+          "text": "Cứ đi từ từ, giữ bộ đàm mở. Tôi dựng trạm phát sóng ở đây, ai còn sống thì biết đường mà về."
+        },
+        {
+          "who": "vy",
+          "text": "Khoan, trên quốc lộ có gì đang bò về phía anh. Đông lắm. Coi chừng!"
         }
       ],
       "after": [
         {
           "who": "an",
-          "text": "Trạm 84 có điện rồi."
+          "text": "Trạm lên đèn rồi. Vy, bên đó thấy không?"
         },
         {
           "who": "vy",
-          "text": "Tôi thấy đèn của anh. Gặp nhau ở kênh phía tây."
+          "text": "Thấy rồi! Từ lúc rơi xuống tới giờ, tôi mới thấy có chỗ để đi tới."
+        },
+        {
+          "who": "an",
+          "text": "Lạ lắm. Mấy con máy này không đuổi theo tôi. Chúng chỉ nhắm vào cái trạm."
+        },
+        {
+          "who": "vy",
+          "text": "Vậy chắc có ai đó không muốn mình gọi được nhau. Ở kênh phía tây có trạm lọc nước cũ, mình gặp nhau ở đó đi."
         }
       ]
     },
@@ -87,29 +99,45 @@
       "before": [
         {
           "who": "vy",
-          "text": "Tới rồi. Hai con đường, một trạm lọc nước."
+          "text": "Cuối cùng cũng thấy mặt nhau. Nhìn anh còn tệ hơn tôi nữa."
         },
         {
           "who": "an",
-          "text": "Mỗi người một đầu."
+          "text": "Vy lội bộ cả đêm à? Ngồi xuống uống chút nước đi."
         },
         {
           "who": "vy",
-          "text": "Có năm chục con đang tới."
+          "text": "Tôi còn đúng nửa bi đông. Nên mới rủ anh tới đây, trạm lọc này mà chạy lại thì mình sống được."
         },
         {
           "who": "an",
-          "text": "Vậy thì bên nó mới thiếu."
+          "text": "Có tới hai đường dẫn vào. Một mình tôi canh không xuể."
+        },
+        {
+          "who": "vy",
+          "text": "Anh giữ đường trên, tôi giữ đường dưới. Tháp thì dồn vào chỗ hai đường gặp nhau."
         }
       ],
       "after": [
         {
           "who": "vy",
-          "text": "Nước sạch. Lần đầu sau một trăm năm."
+          "text": "Nước ra rồi! An, nước trong thật này."
         },
         {
           "who": "an",
-          "text": "Báo lên quỹ đạo: Trái Đất chưa chết."
+          "text": "Khoan uống, để tôi thử trước đã. Được rồi, uống đi."
+        },
+        {
+          "who": "vy",
+          "text": "Hồi ở trên kia ai cũng nói dưới này hết nước sạch từ trăm năm trước rồi."
+        },
+        {
+          "who": "an",
+          "text": "Vậy phải báo cho họ biết. Bộ đàm này gọi tới quỹ đạo được không?"
+        },
+        {
+          "who": "vy",
+          "text": "Phải có nhiều điện hơn mới tới. Phía trước có đồng tuabin, mình qua đó thử."
         }
       ]
     },
@@ -117,29 +145,45 @@
       "before": [
         {
           "who": "vy",
-          "text": "Đồng tuabin. Chín cái cột, một cái còn quay."
+          "text": "Hồi xưa cả vùng này xài điện từ mấy cột gió đây. Giờ chỉ còn một cái quay."
         },
         {
           "who": "an",
-          "text": "Bọn nó bay được rồi."
+          "text": "Một cái cũng đủ chạy máy phát sóng. Mà Vy có nghe tiếng vo vo không?"
         },
         {
           "who": "vy",
-          "text": "Vậy thì đừng chém. Để tôi bắn."
+          "text": "Không phải tuabin đâu. Chúng bay được! Lính với kiếm của anh với không tới."
+        },
+        {
+          "who": "an",
+          "text": "Vậy trên trời nhờ Vy. Tôi lo mấy con dưới đất."
+        },
+        {
+          "who": "vy",
+          "text": "Nếu chúng kéo tới đông quá, anh chạm vào cột gió. Cánh nó quét văng hết."
         }
       ],
       "after": [
         {
           "who": "vy",
-          "text": "Bắt được sóng của đội mình. Có người còn sống, phía nhà máy muối."
+          "text": "An, lại nghe này. Có người đang phát sóng của đội mình!"
         },
         {
           "who": "an",
-          "text": "Ai?"
+          "text": "Thật không? Ai vậy?"
         },
         {
           "who": "vy",
-          "text": "Nghe tiếng súng thì chỉ có một người bắn kiểu đó."
+          "text": "Không nghe ai nói, chỉ có tiếng súng. Bắn từng tràng dài, không nghỉ tay."
+        },
+        {
+          "who": "an",
+          "text": "Bắn kiểu đó thì chỉ có Bảo. Phát ra từ đâu?"
+        },
+        {
+          "who": "vy",
+          "text": "Nhà máy muối. Mà tiếng súng thưa dần rồi, mình đi nhanh đi."
         }
       ]
     },
@@ -147,47 +191,67 @@
       "before": [
         {
           "who": "an",
-          "text": "Nhà máy này bỏ hoang một trăm năm."
+          "text": "Chỗ này bỏ hoang cả trăm năm mà đèn vẫn sáng."
         },
         {
           "who": "vy",
-          "text": "Vậy ai đang xúc muối?"
+          "text": "Còn có tiếng xúc muối nữa. Bên trong có cái gì to lắm đang làm việc."
         },
         {
           "who": "an",
-          "text": "Giữ hai lối. Rồi mình hỏi nó."
+          "text": "Thấy Bảo chưa?"
+        },
+        {
+          "who": "vy",
+          "text": "Chưa. Tiếng súng ngưng từ nãy rồi."
+        },
+        {
+          "who": "an",
+          "text": "Vậy mình giữ hai lối này trước. Dọn xong là vào tìm, không bỏ ai lại hết."
         }
       ],
       "join": [
         {
           "who": "bao",
-          "text": "Ai bật đèn ở đây đấy? Tôi đang ngủ!"
+          "text": "Đừng bắn, tôi đây! Trời ơi, tôi tưởng cả đội chỉ còn mình tôi."
         },
         {
           "who": "vy",
-          "text": "Bảo. Anh bắn suốt ba ngày à?"
+          "text": "Bảo! Anh bắn từ hôm rơi xuống tới giờ luôn hả?"
         },
         {
           "who": "bao",
-          "text": "Bốn. Còn đạn thì còn bắn. Đứng tránh ra."
+          "text": "Bốn ngày rồi. Không dám ngủ, hễ chợp mắt là chúng lại mò tới."
+        },
+        {
+          "who": "an",
+          "text": "Giờ có người canh cùng rồi. Anh còn đứng nổi không?"
+        },
+        {
+          "who": "bao",
+          "text": "Nổi. Con to nhất sắp ra đó, để tôi đứng chung với mọi người."
         }
       ],
       "after": [
         {
           "who": "vy",
-          "text": "Tôi đọc được bộ nhớ của nó. Chỉ có một dòng lệnh, lặp lại cả trăm năm."
+          "text": "Tôi mở được bộ nhớ của nó rồi. Suốt một trăm năm, nó chỉ chạy đúng một dòng lệnh."
         },
         {
           "who": "bao",
-          "text": "Lệnh gì? Giết người à?"
+          "text": "Lệnh gì? Lệnh giết mình à?"
         },
         {
           "who": "vy",
-          "text": "\"Đang bảo tồn.\""
+          "text": "Không. Nó ghi là \"Đang bảo tồn.\""
         },
         {
           "who": "an",
-          "text": "Bảo tồn cái gì?"
+          "text": "Bảo tồn? Nó vừa suýt cán chết cả ba đứa mình."
+        },
+        {
+          "who": "vy",
+          "text": "Tôi cũng không hiểu. Nhưng phải có ai đó viết ra lệnh này. Tìm được người đó thì mới biết vì sao."
         }
       ]
     },

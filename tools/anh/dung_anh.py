@@ -184,6 +184,8 @@ def nen_man(chi=None):
     """Nền các màn: đường và bãi đáp vẽ khớp src/data/levels/*.json. Đổi đường hoặc ô thì chạy lại: npm run anh -- nen_man3 (mỗi màn một phần, chạy song song)"""
     for i, tep in ((1, 'maps/goc_muoi.png'), (2, 'maps/kenh_can.png'), (3, 'maps/tuabin_nen.png'), (4, 'maps/nhamay_nen.png'), *((n, f'maps/man{n}.png') for n in range(5, 21))):
         if chi and i != chi: continue
+        if (SRC / f'maps/man{i}_tunhien.png').exists():  # nền vẽ trọn cả đường và bãi: toạ độ trong levelN.json dò theo ảnh (ảnh dời xuống 14 điểm cho đường khỏi nằm dưới khung chữ), không vẽ thêm gì
+            t = Image.open(SRC / f'maps/man{i}_tunhien.png').convert('RGB'); t = t.resize((3000, round(3000 * t.height / t.width)), Image.LANCZOS); t = Image.fromarray(np.pad(np.asarray(t), ((42, 0), (0, 0), (0, 0)), mode='reflect')[:1650]); p = RA / f'man_{i}.webp'; t.save(p, quality=86, method=6); print(f'man_{i}: ảnh tự nhiên, {p.stat().st_size // 1024} KB'); continue
         if not (SRC / tep).exists(): print(f'Thiếu {tep}, bỏ qua'); continue
         L = json.loads((GOC / f'src/data/levels/level{i}.json').read_text('utf8')); s = san(tep) if i < 5 else np.asarray(Image.open(SRC / tep).convert('RGB').resize((3000, 1650), Image.LANCZOS)).astype(np.float32) / 255  # từ màn 5: ảnh phủ trọn cả mép
         if i == 2:  # nới lòng kênh thêm 14 điểm cho vừa xà lan

@@ -23,7 +23,7 @@ const level2: Plan[] = [
   { name: 'Băng + drone chỗ nhập', upgrade: true, builds: [
     { slot: 3, type: 'frozen' }, { slot: 1, type: 'drone' }, { slot: 4, type: 'drone' }, { slot: 5, type: 'frozen' },
     { slot: 0, type: 'machinegun' }, { slot: 2, type: 'machinegun' }, { slot: 6, type: 'drone' } ] },
-  { name: 'Hai hero giữ hai đầu', upgrade: true, heroes: [{ hero: 0, x: 120, y: 139 }, { hero: 1, x: 130, y: 248 }], builds: [
+  { name: 'Hai hero giữ hai đầu', upgrade: true, heroes: [{ hero: 0, x: 120, y: 167 }, { hero: 1, x: 110, y: 260 }], builds: [
     { slot: 0, type: 'machinegun' }, { slot: 2, type: 'barrack' }, { slot: 3, type: 'machinegun' }, { slot: 1, type: 'machinegun' },
     { slot: 4, type: 'barrack' }, { slot: 5, type: 'machinegun' }, { slot: 6, type: 'machinegun' } ] },
   { name: 'Súng Máy + Barrack', upgrade: true, builds: [
@@ -184,7 +184,8 @@ for (const levelId of ['level1', 'level2']) {
   for (const type of ['machinegun', 'drone', 'lasergun', 'barrack', 'frozen']) {
     const a = dps(type, 3), v = [dps(type, 4, 'a'), dps(type, 4, 'b'), dps(type, 4, 'a', [3, 3]), dps(type, 4, 'b', [3, 3])];
     console.log(`  ${type.padEnd(11)} ${[a, ...v].map(x => x.toFixed(0).padStart(5)).join('')}`);
-    fine &&= v[0] > 0 && v[1] > 0 && v[2] >= v[0] * 0.98 && v[3] >= v[1] * 0.98;
+    // 0,97: Lựu Đạn Từ của Barrack B gây choáng chứ không thêm sát thương, mỗi lần ném mất chút nhịp đánh (cỡ 2%)
+    fine &&= v[0] > 0 && v[1] > 0 && v[2] >= v[0] * 0.97 && v[3] >= v[1] * 0.97;
   }
   check('Mười dạng cấp 4 đều chạy', fine);
 }

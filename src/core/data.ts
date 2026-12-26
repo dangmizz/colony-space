@@ -165,6 +165,10 @@ export interface LevelDef {
   alley?: { x: number; y: number; r: number; fork: number };
   /** Mưa axit: đổi trạng thái sau mỗi `every` đợt; sét nhảy thêm `jumps`, tầm laser nhân `laser`. */
   rain?: { every: number; jumps: number; laser: number };
+  /** Nhịp đi riêng của màn: nhân tốc độ hero và địch (hoạt hình chân chạy theo). */
+  pace?: { hero: number; enemy: number };
+  /** Đòn bắn kiểu mới: vệt đạn bay thấy được, vỏ đạn, xác nằm lại, chữ kêu. */
+  juice?: boolean;
   /** Màn kết truyện. */
   finale?: boolean;
   /** Thử thách hoặc Vô Tận dựng từ màn này (modes.ts): nhân máu địch, máu tăng theo đợt, số tháp tối đa. */
@@ -246,8 +250,9 @@ export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode): Ctx
   const slots = level.slots.map(place);
   const slotAlt = level.slots.map(s => (s.barge ? { ...s.barge } : null));
   const heroStarts = level.heroes.map(place);
+  const pace = <T extends { speed: number }>(all: Record<string, T>, k?: number) => (k ? Object.fromEntries(Object.entries(all).map(([id, d]) => [id, { ...d, speed: d.speed * k }])) : all);
   return {
-    rules: DATA.rules, towers: DATA.towers, enemies: DATA.enemies, heroes: DATA.heroes,
+    rules: DATA.rules, towers: DATA.towers, enemies: pace(DATA.enemies, level.pace?.enemy), heroes: pace(DATA.heroes, level.pace?.hero),
     level, mods, paths, path: paths[0], slots, slotAlt, heroStarts, dt: 1 / DATA.rules.tickRate,
   };
 }

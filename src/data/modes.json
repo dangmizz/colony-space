@@ -23,19 +23,19 @@
   "levels": {
     "level1": {
       "red": { "hp": 2.6, "gold": 0.9 },
-      "ration": { "hp": 1.34, "gold": 1, "towers": 5 }
+      "ration": { "hp": 1.5, "gold": 1, "towers": 5 }
     },
     "level2": {
-      "red": { "hp": 1.6, "gold": 0.9 },
-      "ration": { "hp": 1.14, "gold": 1, "towers": 5 }
+      "red": { "hp": 2.06, "gold": 0.9 },
+      "ration": { "hp": 1.4, "gold": 1, "towers": 5 }
     },
     "level3": {
-      "ration": { "hp": 1.2, "gold": 1, "towers": 5 },
-      "red": { "hp": 1.5, "gold": 0.9 }
+      "ration": { "hp": 1.82, "gold": 1, "towers": 5 },
+      "red": { "hp": 2.02, "gold": 0.9 }
     },
     "level4": {
-      "red": { "hp": 1.14, "gold": 0.9 },
-      "ration": { "hp": 0.86, "gold": 1.38, "towers": 5 }
+      "red": { "hp": 1.54, "gold": 0.9 },
+      "ration": { "hp": 0.86, "gold": 1.2, "towers": 5 }
     },
     "level5": {
       "red": { "hp": 1.34, "gold": 0.9 },

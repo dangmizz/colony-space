@@ -102,7 +102,7 @@ export function dust(b: Bits, x: number, y: number) {
 }
 
 /** Địch máy nổ (sheet = bảng ảnh có mảnh vỏ, size = cỡ so với Bọ Gỉ): loé, vòng sáng, tia lửa, khói, mảnh vỏ thật rơi và nảy. Vết cháy do cảnh tự vẽ. */
-export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces = true, sheet = 'bogi', size = 1, lift = 0, pre = '', bio = false) {
+export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces = true, sheet = 'bogi', size = 1, lift = 0, pre = '', bio = false, stay = 1) {
   const cy = y - 13 * size - lift;
   if (bio) {
     // Dị Thể không nổ lửa: vỡ thành đám bào tử xanh
@@ -120,7 +120,53 @@ export function robotBreak(b: Bits, x: number, y: number, flip: 1 | -1, pieces =
   const n = Math.max(3, Math.round(at.length * Math.min(1, quality.amount + 0.2)));
   for (let i = 0; i < n; i++) {
     const [ox, oy] = at[i], a = Math.atan2(oy + 13, ox) + R(-0.4, 0.4), v = R(45, 120);
-    b.put(sheet, `${pre && pre + '.'}manh${i}`, x + ox * flip, y + oy - lift, false, { life: R(1.5, 2.3), vx: Math.cos(a) * v * flip, vy: Math.sin(a) * v * 0.6 - R(40, 110), grav: 420, spin: R(-9, 9), ground: y + R(-6, 7), pow: 0.35 });
+    b.put(sheet, `${pre && pre + '.'}manh${i}`, x + ox * flip, y + oy - lift, false, { life: R(1.5, 2.3) * stay, vx: Math.cos(a) * v * flip, vy: Math.sin(a) * v * 0.6 - R(40, 110), grav: 420, spin: R(-9, 9), ground: y + R(-6, 7), pow: 0.35 });
+  }
+}
+
+/** Viên đạn nặng chạm đích: chớp trắng, vòng nổ nhỏ, khói và đất đá văng lên. */
+export function heavyHit(b: Bits, x: number, y: number, ground: number, dir: number) {
+  b.put('fx2', 'no0', x, y, true, { life: 0.12, from: 0.32, to: 0.55 });
+  b.put('fx2', 'no1', x, y, false, { life: 0.3, from: 0.22, to: 0.42, pow: 0.7 });
+  glowAt(b, x, y, 26, 0.18, FIRE, 1); ring(b, x, ground, 26, 0.3, 0xffd9a0, 0.7);
+  sparks(b, x, y, 9, 170, 0xffc070, dir + Math.PI, 1.3); smoke(b, x, y, { n: 2, size: 9, up: 16 });
+  for (let i = many(5); i > 0; i--) b.put('white', '', x, ground - 4, false, { life: R(0.5, 0.9), vx: R(-60, 60), vy: -R(60, 130), grav: 380, spin: R(-9, 9), from: R(1.4, 2.8), to: 1.2, tint: i % 2 ? 0x8a7452 : 0xc9b68c, ground: ground + R(-3, 5) });
+}
+/** Đuôi của viên đạn đang bay, gọi mỗi khung. */
+export function tail(b: Bits, kind: Flight, x: number, y: number) {
+  if (kind === 'bang') {
+    b.put('fx', 'quang', x + R(-2, 2), y + R(-2, 2), true, { life: 0.4, from: 0.26, to: 0.04, tint: 0x9fecff, alpha: 0.8 });
+    if (Math.random() < 0.5) b.put('fx2', `bang${Math.random() < 0.5 ? 0 : 1}`, x, y, false, { life: 0.45, from: 0.14, to: 0.05, vx: R(-18, 18), vy: R(-6, 16), grav: 90, spin: R(-8, 8) });
+  } else if (kind === 'luc') b.put('fx', 'quang', x, y, true, { life: 0.22, from: 0.34, to: 0.05, tint: 0x2bf5a6, alpha: 0.85 });
+  else { b.put('fx', 'khoi', x, y, false, { life: 0.6, from: 0.13, to: 0.38, alpha: 0.45, tint: 0xcfc3b2, vy: -8, rot: R(0, 6) }); b.put('fx', 'quang', x, y, true, { life: 0.16, from: 0.2, to: 0.05, tint: 0xff9a3c }); }
+}
+export type Flight = 'bang' | 'luc' | 'luudan';
+/** Băng vỡ trên mặt đất: vòng sương, mảnh băng nảy và hơi lạnh bò ra. */
+export function frostBurst(b: Bits, x: number, y: number, ground: number) {
+  frostHit(b, x, y); ring(b, x, ground, 30, 0.4, 0x9fecff, 0.8);
+  for (let i = many(4); i > 0; i--) b.put('fx2', `bang${i % 2}`, x, y, false, { life: R(0.5, 0.9), vx: R(-70, 70), vy: -R(50, 110), grav: 380, spin: R(-9, 9), from: R(0.18, 0.3), to: 0.1, ground: ground + R(-3, 5) });
+  for (let i = many(3); i > 0; i--) b.put('fx', 'khoi', x + R(-8, 8), ground + R(-3, 3), false, { life: R(0.8, 1.2), vx: R(-16, 16), from: 0.3, to: 0.9, alpha: 0.3, tint: 0xd2f2ff, ky: 0.55, rot: R(0, 6) });
+}
+/** Bom nổ bồi thêm: đất đá văng và cột khói đứng lại. */
+export function debris(b: Bits, x: number, y: number, r: number) {
+  for (let i = many(9); i > 0; i--) { const a = R(0, 6.28), v = R(0.7, 1.9) * r; b.put('white', '', x, y - 4, false, { life: R(0.7, 1.2), vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.4 - R(70, 150), grav: 400, spin: R(-10, 10), from: R(1.6, 3.4), to: 1.4, tint: [0x8a7452, 0x5b4a36, 0xc9b68c][i % 3], ground: y + R(-6, 8) }); }
+  for (let i = many(3); i > 0; i--) b.put('fx', 'khoi', x + R(-6, 6), y - 6, false, { life: R(1.4, 2.1), vx: R(3, 9), vy: -R(16, 28), from: 0.4, to: 1.5, alpha: 0.42, tint: 0x6b625a, rot: R(0, 6), spin: R(-0.5, 0.5), fadeIn: 0.15 });
+}
+/** Laser cháy dọc đường tia: tàn sáng rơi lả tả. */
+export function embers(b: Bits, x1: number, y1: number, x2: number, y2: number) {
+  const n = many(Math.min(12, Math.hypot(x2 - x1, y2 - y1) / 16));
+  for (let i = 0; i < n; i++) { const u = (i + Math.random()) / n; b.put('fx', 'quang', x1 + (x2 - x1) * u, y1 + (y2 - y1) * u, true, { life: R(0.35, 0.7), vx: R(-6, 6), vy: R(4, 26), from: 0.1, to: 0.02, tint: 0x6dffcf }); }
+}
+
+/** Vỏ đạn nảy khỏi nòng, rơi xuống chân tháp. */
+export function casing(b: Bits, x: number, y: number, ground: number, side: number) {
+  b.put('white', '', x, y, false, { life: 0.9, vx: side * R(24, 52), vy: -R(50, 90), grav: 360, spin: R(-16, 16), from: 2.4, to: 2.4, ky: 0.45, tint: 0xe2ad4a, ground: ground + R(-3, 6), pow: 0.4 });
+}
+/** Vệt chém hoặc húc khiên: vòng cung sáng quét trước mặt. */
+export function sweep(b: Bits, x: number, y: number, dir: number, tint: number, r = 24) {
+  for (let i = 0; i < 9; i++) {
+    const a = dir - 1.1 + i * 0.275, k = 1 - Math.abs(i - 4) / 6;
+    b.put('fx', 'vet', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, true, { life: 0.12 + i * 0.018, rot: a + Math.PI / 2, from: 0.24 * k, to: 0.3 * k, ky: 2.6, tint, vx: Math.cos(dir) * 50, vy: Math.sin(dir) * 36 });
   }
 }
 

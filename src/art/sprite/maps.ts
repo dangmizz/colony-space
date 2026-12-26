@@ -15,10 +15,10 @@ export interface MapInput {
 export interface MapPlan { image: string; station: { x: number; y: number }; mast: { x: number; y: number }; sprout: { x: number; y: number }; water?: (x: number) => number; turbine?: boolean; k?: number; station2?: { x: number; y: number } }
 
 export const PLANS: Record<string, MapPlan> = {
-  saltflat: { image: 'man_1.webp', station: { x: 754, y: 299 }, mast: { x: 690, y: 205 }, sprout: { x: 669, y: 368 } },
-  canal: { image: 'man_2.webp', station: { x: 764, y: 158 }, mast: { x: 690, y: 88 }, sprout: { x: 669, y: 382 }, water: x => 329 - 0.52 * (x - 617) },
-  turbine: { image: 'man_3.webp', station: { x: 752, y: 142 }, mast: { x: 706, y: 92 }, sprout: { x: 727, y: 383 }, turbine: true },
-  factory: { image: 'man_4.webp', station: { x: 757, y: 160 }, mast: { x: 706, y: 118 }, sprout: { x: 700, y: 405 } },
+  saltflat: { image: 'man_1.webp', station: { x: 772, y: 320 }, mast: { x: 744, y: 232 }, sprout: { x: 218, y: 200 }, k: 0.85 },
+  canal: { image: 'man_2.webp', station: { x: 774, y: 162 }, mast: { x: 712, y: 92 }, sprout: { x: 590, y: 345 }, k: 0.85, water: x => 284 + 49 * Math.max(0, (560 - x) / 146) ** 1.5 },
+  turbine: { image: 'man_3.webp', station: { x: 778, y: 218 }, mast: { x: 776, y: 132 }, sprout: { x: 740, y: 330 }, k: 0.85, turbine: true },
+  factory: { image: 'man_4.webp', station: { x: 774, y: 252 }, mast: { x: 806, y: 172 }, sprout: { x: 470, y: 345 }, k: 0.85 },
   slope: { image: 'man_5.webp', station: { x: 786, y: 206 }, mast: { x: 712, y: 200 }, sprout: { x: 20, y: 110 }, k: 0.8 },
   forest: { image: 'man_6.webp', station: { x: 798, y: 268 }, mast: { x: 786, y: 196 }, sprout: { x: 770, y: 90 }, k: 0.8 },
   acid: { image: 'man_7.webp', station: { x: 788, y: 182 }, mast: { x: 712, y: 165 }, sprout: { x: 770, y: 60 }, k: 0.8 },
