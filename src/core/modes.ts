@@ -21,7 +21,7 @@ const span = (w: WaveGroup[]) => Math.max(...w.map(g => (g.delay ?? 0) + g.count
 export function variant(L: LevelDef, mode?: Mode): LevelDef {
   if (!mode) return L;
   // người vào giữa trận thì nay có mặt từ đầu; đội chỉ hai hero như mọi màn khác
-  const heroes = L.heroes.slice(0, 2).map(({ joinWave: _, ...h }) => h), common = { ...L, heroes, mode, finale: undefined, dropFromWave: 1 };
+  const heroes = L.heroes.slice(0, 2).map(({ joinWave: _, ...h }) => h), common = { ...L, heroes, mode, finale: undefined, hpGrowth: undefined, dropFromWave: 1 };
   if (mode === 'endless') {
     const E = modes.endless;
     return { ...common, lives: E.lives, gold: E.gold, waveBonus: E.waveBonus, hpGrowth: E.growth, hpMult: (E.hp as Record<string, number>)[L.id] ?? L.hpMult, stages: L.stages?.map((s, i) => ({ ...s, wave: E.stages[i] })), waves: Array.from({ length: E.waves }, (_, i) => endlessWave(L, i + 1)) };

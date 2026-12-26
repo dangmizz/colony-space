@@ -172,7 +172,7 @@ export interface LevelDef {
   /** Màn kết truyện. */
   finale?: boolean;
   /** Thử thách hoặc Vô Tận dựng từ màn này (modes.ts): nhân máu địch, máu tăng theo đợt, số tháp tối đa. */
-  mode?: Mode; hpMult?: number; /** Nhân thêm máu địch ở Huyền Thoại, dò bằng tools/can-man.ts. */ legend?: number; hpGrowth?: { from: number; rate: number }; maxTowers?: number;
+  mode?: Mode; hpMult?: number; /** Nhân thêm máu địch ở Huyền Thoại, dò bằng tools/can-man.ts. */ legend?: number; /** Máu địch nhân dần từ sau đợt `from`; `max` là trần. Có `max` thì boss đứng ngoài, vì máu boss chỉnh riêng. */ hpGrowth?: { from: number; rate: number; max?: number }; maxTowers?: number;
   waves: WaveGroup[][];
 }
 export interface UpgradeDef { id: string; branch: string; tier: number; name: string; desc: string; cost: number; effect: Record<string, number> }

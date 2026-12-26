@@ -299,6 +299,11 @@ export function migrateWorld(raw: any): World {
       w.heroes.forEach((h, i) => { const s = ctx.heroStarts[i] ?? ctx.heroStarts[0]; h.x = h.px = h.ax = s.x; h.y = h.py = h.ay = s.y; h.moving = false; h.target = 0; });
     }
   }
+  // Màn được thêm đợt: trận lưu lúc boss đã ra sân ở đợt chót cũ thì coi như đợt chót mới, để boss không ra lần hai.
+  if (!w.mode && !w.result && w.enemies.some(e => e.hp > 0 && DATA.enemies[e.type]?.boss)) {
+    const L = DATA.levels[w.levelId], n = L?.waves.length ?? 0;
+    if (L?.boss && w.wave.started < n) { w.wave.started = n; if (w.wave.phase === 'countdown') w.wave.phase = 'finished'; }
+  }
   return w;
 }
 
@@ -672,7 +677,7 @@ function updateWaves(w: World, ctx: Ctx) {
   while (wv.spawns.length && wv.spawns[0].at <= w.time + 1e-9) {
     const s = wv.spawns.shift()!;
     const def = ctx.enemies[s.type];
-    const G = ctx.level.hpGrowth, hp = def.hp * w.hpMult * (G ? Math.pow(1 + G.rate, Math.max(0, wv.started - G.from)) : 1);
+    const G = ctx.level.hpGrowth, hp = def.hp * w.hpMult * (G && !(G.max && def.boss) ? Math.min(G.max ?? Infinity, Math.pow(1 + G.rate, Math.max(0, wv.started - G.from))) : 1);
     const lane = (rand(w) * 2 - 1) * ctx.rules.enemyLaneSpread;
     let path = Math.min(s.path < 0 ? w.map.route : s.path ?? 0, ctx.paths.length - 1);
     if (path === w.map.closed) path = (path + 1 + (w.nextId % (ctx.paths.length - 1))) % ctx.paths.length;

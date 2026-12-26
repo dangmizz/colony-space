@@ -476,7 +476,7 @@
           {"who": "bao", "text": "Con này cho bắn không chị?"},
           {"who": "han", "text": "Con này thì bắn."}
         ],
-        "wave:11": [
+        "wave:15": [
           {"who": "vy", "text": "Sắp vô khớp rồi, ráng chút nha!"}
         ]
       },
@@ -1058,7 +1058,7 @@
         "wave:14": [
           {"who": "chap", "text": "Lần nào nó cũng báo trước."}
         ],
-        "wave:18": [
+        "wave:20": [
           {"who": "an", "text": "Đợt cuối. Bờ kia cứ tự lo nhé."}
         ]
       },

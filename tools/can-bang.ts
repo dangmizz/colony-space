@@ -23,7 +23,7 @@ export function randomTeam(level: number, seed: number): Team {
   return { kit, slots, forms, heroes: level < 3 ? ['an', 'vy'] : pick(HEROES[level] ?? HEROES[5], 2) };
 }
 
-export function play(level: number, team: Team, diff = 1, seed = 84, lazy = false, mode?: Mode): World {
+export function play(level: number, team: Team, diff = 1, seed = 84, lazy = false, mode?: Mode, look?: (w: World, ctx: ReturnType<typeof makeCtx>) => void): World {
   const ctx = makeCtx(`level${level}`, modsFrom(upsFor(level)), mode), w = createWorld(ctx, seed, { diff, team: team.heroes, aid: level === 20 && !mode ? [1, 2, 3] : [] });
   const order = Object.keys(team.slots).map(Number), L = ctx.level;
   while (!w.result && w.tick < 30 * 60 * (mode === 'endless' ? 90 : 40)) {
@@ -48,7 +48,7 @@ export function play(level: number, team: Team, diff = 1, seed = 84, lazy = fals
         if (dropReady(w, ctx)) { const n = nearestOnPaths(ctx, lead.x, lead.y), p = ctx.paths[lead.path].at(n.along + 40); applyCommand(w, ctx, { c: 'drop', x: p.x, y: p.y }); }
       }
     }
-    step(w, ctx); w.events.length = 0;
+    step(w, ctx); look?.(w, ctx); w.events.length = 0;
   }
   return w;
 }
