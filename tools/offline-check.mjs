@@ -25,7 +25,7 @@ const ev = async expr => (await send('Runtime.evaluate', { expression: expr, awa
 await send('Network.enable');
 await send('Page.navigate', { url });
 await sleep(4000);
-const sw = await ev(`(async()=>{const r=await navigator.serviceWorker.ready; await new Promise(x=>setTimeout(x,1500)); const ks=await caches.keys(); const n=ks.length?(await (await caches.open(ks[0])).keys()).length:0; return {state:r.active&&r.active.state, cache:ks[0], files:n}})()`);
+const sw = await ev(`(async()=>{const r=await Promise.race([navigator.serviceWorker.ready,new Promise(x=>setTimeout(()=>x({active:null}),40000))]); await new Promise(x=>setTimeout(x,1500)); const ks=await caches.keys(); const n=ks.length?(await (await caches.open(ks[0])).keys()).length:0; return {state:r.active&&r.active.state, cache:ks[0], files:n}})()`);
 console.log('Lúc có mạng:', JSON.stringify(sw));
 await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 await send('Page.reload', { ignoreCache: false });

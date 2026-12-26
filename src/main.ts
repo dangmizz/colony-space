@@ -102,5 +102,21 @@ boot().catch(e => {
 });
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW', e)));
+  // cài lỗi (mạng chập chờn, máy chủ bận) thì thử lại sau 5, 20, 60 giây, khỏi chờ lần mở game sau
+  let tries = 0, watched: ServiceWorker | null = null;
+  const install = async () => {
+    const again = (e: unknown) => { console.warn('SW', e); if (tries < 3) setTimeout(install, [5, 20, 60][tries++] * 1000); };
+    const watch = (w: ServiceWorker | null) => {
+      if (!w || w === watched) return;
+      watched = w; let done = false;
+      w.addEventListener('statechange', () => { if (w.state === 'installed') done = true; if (w.state === 'redundant' && !done) again('cài dở'); });
+    };
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js');
+      watch(reg.installing);
+      reg.onupdatefound = () => watch(reg.installing);
+      if (tries && reg.active && !reg.installing) await reg.update();
+    } catch (e) { again(e); }
+  };
+  window.addEventListener('load', () => install());
 }

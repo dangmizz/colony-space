@@ -16,6 +16,7 @@ Bản chơi thử: https://dangmizz.github.io/do-bo-84/
 | `npm run can-thu` | Dò độ khó thử thách rồi ghi vào `modes.json`: `-- <số đội> <màn,...> <red\|ration>`; `-- vo-tan <số đội>` chỉ in |
 | `npx tsx tools/ve/nhat-ky.ts` | Chọn lại chỗ giấu mảnh nhật ký, không đè đường hay ô tháp |
 | `npm run offline-check` | Mở game trong Edge chạy ngầm, ngắt mạng, tải lại, vào trận (cần `preview` đang chạy) |
+| `node tools/thu-tai-loi.mjs [sw\|dai\|cu]` | Máy chủ cố tình trả lỗi 503: game phải tự tải lại và vẫn chơi được khi tắt mạng (`cu` là cách cũ, phải không đạt) |
 | `node tools/thu-cuon.mjs` | Giả lập game đã cài trên iPhone cầm dọc: vuốt không cuộn trang, chạm vẫn đúng chỗ (cần `preview` đang chạy) |
 | `npm run anh` | Dựng lại mọi ảnh game từ `art-src/` (tách nền, cắt lớp, lớp đèn, đóng atlas) vào `public/art/`, khoảng 15 giây. Làm riêng một phần: `npm run anh -- nen` (hoặc `sungmay`, `drone`, `nguoi`, `bieu_tuong`…). Đổi đường hay ô tháp thì chạy `npm run anh -- nen_man1` (tới `nen_man4`). Cần Python với Pillow, numpy, scipy |
 | `npx tsx tools/ve/man-4.ts [màn,...]` | Sinh lại tệp màn 13–20 từ bản thiết kế gọn. Sửa màn ở đây, không sửa tay tệp màn |

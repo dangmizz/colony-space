@@ -28,9 +28,26 @@ function offlineServiceWorker(): Plugin {
       writeFileSync(join(outDir, 'sw.js'), `// Tự sinh khi build. Phiên bản theo nội dung: ${version}
 const CACHE = 'db84-${version}';
 const FILES = ${list};
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
-});
+// Một tệp tải lỗi thì thử lại riêng tệp đó, tối đa 5 lần; tệp đã có thì không tải lại ở lần cài sau.
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function keep(c, f) {
+  if (await c.match(f)) return;
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(f, { cache: 'no-cache' });
+      if (r.ok) return await c.put(f, r);
+      throw new Error(f + ' ' + r.status);
+    } catch (err) { if (i >= 4) throw err; }
+    await wait(500 * 2 ** i);
+  }
+}
+async function keepAll() {
+  const c = await caches.open(CACHE);
+  let next = 0, lost;
+  await Promise.all(Array.from({ length: 12 }, async () => { while (next < FILES.length) { const f = FILES[next++]; try { await keep(c, f); } catch (err) { lost = err; } } }));
+  if (lost) throw lost;
+}
+self.addEventListener('install', e => { e.waitUntil(keepAll().then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('db84-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
