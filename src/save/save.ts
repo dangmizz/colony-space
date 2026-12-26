@@ -132,12 +132,21 @@ export function heroesOwned(m: Meta) {
   for (const id of DATA.levelOrder) if (m.levels[id]?.wins) { for (const h of DATA.levels[id].heroes) own.add(h.id); for (const h of DATA.levels[id].joined ?? []) own.add(h); }
   return Object.keys(DATA.heroes).filter(id => own.has(id));
 }
+/** Hai hero đang được chọn ra trận; chưa chọn thì là hai người đầu đội. */
+export function squad(m: Meta): string[] {
+  const own = heroesOwned(m), t = m.team.filter(id => own.includes(id));
+  return [...t, ...own.filter(id => !t.includes(id))].slice(0, 2);
+}
+/** Cho `id` ra trận thay `out`, người còn lại đứng nguyên chỗ. */
+export function swapHero(m: Meta, out: string, id: string) {
+  const s = squad(m);
+  if (!s.includes(id) && heroesOwned(m).includes(id)) m.team = s.map(x => (x === out ? id : x));
+}
 /** Đội hai hero người chơi chọn cho màn này; null khi chưa có ai để chọn, hoặc màn chưa thắng còn có người sắp nhập đội. */
 export function teamFor(m: Meta, levelId: string): string[] | null {
   const L = DATA.levels[levelId], own = heroesOwned(m);
   if (!L || L.test || own.length < 3 || L.heroes.length < 2 || (!m.levels[levelId]?.wins && L.heroes.some(h => h.joinWave))) return null;
-  const t = m.team.filter(id => own.includes(id));
-  return [...t, ...own.filter(id => !t.includes(id))].slice(0, 2);
+  return squad(m);
 }
 
 /** Năm tháp mang vào màn này; null khi màn có đủ chỗ cho mọi tháp. Tháp mới nhất luôn có trong bộ gợi ý. */
@@ -205,6 +214,34 @@ export function importFull(code: string): { meta: Meta; battle: World | null } |
     try { battle = o.battle ? migrateWorld(o.battle) : null; } catch { /* trận dở quá cũ: chỉ lấy tiến trình */ }
     return { meta: migrateMeta(o.meta), battle };
   } catch { return null; }
+}
+
+async function pipe(b: Uint8Array, t: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+  return new Uint8Array(await new Response(new Blob([b as BlobPart]).stream().pipeThrough(t as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)).arrayBuffer());
+}
+/** Mã nén để gửi đi, ngắn hơn mã DB84F- nhiều, nhất là khi đã chơi xa. Máy quá cũ không nén được thì trả về mã DB84F-. */
+export async function pack(m: Meta, b: BattleSave | null): Promise<string> {
+  if (typeof CompressionStream === 'undefined') return exportFull(m, b);
+  const json = JSON.stringify({ meta: m, battle: b?.world ?? null }), z = await pipe(new TextEncoder().encode(json), new CompressionStream('deflate-raw'));
+  let bin = ''; for (const x of z) bin += String.fromCharCode(x);
+  return `CS1-${checksum(json)}-${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+}
+/** Tìm và đọc mã lưu nằm trong một đoạn chữ bất kỳ (tin nhắn, tệp), nhận cả mã nén lẫn hai kiểu mã cũ. */
+export async function unpack(text: string): Promise<{ meta: Meta; battle: World | null } | null> {
+  for (const s of [text, text.replace(/\s+/g, '')]) { // tin nhắn có thể bẻ mã thành nhiều dòng
+    const old = s.match(/DB84F?-[0-9a-z]+-[A-Za-z0-9+/=]+/), got = old && importFull(old[0]);
+    if (got) return got;
+    const m = s.match(/CS1-([0-9a-z]+)-([\w-]+)/);
+    if (!m) continue;
+    try {
+      const bin = atob(m[2].replace(/-/g, '+').replace(/_/g, '/')), json = new TextDecoder().decode(await pipe(Uint8Array.from(bin, c => c.charCodeAt(0)), new DecompressionStream('deflate-raw')));
+      if (checksum(json) !== m[1]) continue;
+      const o = JSON.parse(json); let battle: World | null = null;
+      try { battle = o.battle ? migrateWorld(o.battle) : null; } catch { /* trận dở quá cũ: chỉ lấy tiến trình */ }
+      return { meta: migrateMeta(o.meta), battle };
+    } catch { /* mã hỏng */ }
+  }
+  return null;
 }
 
 /** Xin trình duyệt giữ dữ liệu lâu dài (Safari có thể dọn dữ liệu web không dùng). */

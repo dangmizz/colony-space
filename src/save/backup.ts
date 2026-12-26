@@ -1,8 +1,9 @@
-// Sao lưu ngoài localStorage: tự chép sang IndexedDB sau mỗi trận, và lưu ra tệp để người chơi cất vào Tệp/iCloud.
+// Sao lưu ngoài localStorage: tự chép sang IndexedDB sau mỗi trận, và gửi đi bằng mã hoặc tệp (đổi máy, cho bạn bè).
 // Mất localStorage (hệ thống dọn, bản lưu hỏng) thì lúc mở game tự lấy lại bản chép.
 
 import { DATA } from '../core/data';
-import { clearBattle, exportFull, importFull, loadBattle, loadMeta, Meta, saveBattle, saveMeta } from './save';
+import type { World } from '../core/sim';
+import { clearBattle, exportFull, importFull, loadBattle, loadMeta, Meta, pack, saveBattle, saveMeta } from './save';
 
 const KEEP = 5;
 export interface Copy { at: number; wins: number; top: number; code: string }
@@ -26,21 +27,21 @@ export async function copies(): Promise<Copy[]> {
   } catch { return []; }
 }
 
-/** Chép tiến trình hiện tại; giữ bản xa nhất và mấy bản gần đây. */
-export async function autoCopy() {
+/** Chép tiến trình hiện tại; giữ bản xa nhất và mấy bản gần đây. Trả về false khi có tiến trình mà không chép được. */
+export async function autoCopy(): Promise<boolean> {
   const m = loadMeta();
-  if (!m.wins && !topLevel(m)) return;
+  if (!m.wins && !topLevel(m)) return true;
   const code = exportFull(m, loadBattle());
   try {
     const old = await copies();
-    if (old[0]?.code === code) return;
+    if (old[0]?.code === code) return true;
     const db = await open(), st = db.transaction('chep', 'readwrite').objectStore('chep');
     st.put({ at: Date.now(), wins: m.wins, top: topLevel(m), code } satisfies Copy);
     const best = [...old].sort((a, b) => b.top - a.top || b.wins - a.wins)[0];
     for (const c of old.slice(KEEP - 1)) if (c !== best) st.delete(c.at);
-    await new Promise<void>(ok => { st.transaction.oncomplete = () => ok(); st.transaction.onerror = () => ok(); });
-    db.close();
-  } catch { /* trình duyệt chặn IndexedDB: vẫn còn hai bản trong localStorage */ }
+    const ok = await new Promise<boolean>(ok => { st.transaction.oncomplete = () => ok(true); st.transaction.onerror = st.transaction.onabort = () => ok(false); });
+    db.close(); return ok;
+  } catch { return false; /* trình duyệt chặn IndexedDB: vẫn còn hai bản trong localStorage */ }
 }
 
 /** Lúc mở game: localStorage trống trơn mà còn bản chép thì lấy lại. Trả về true nếu đã lấy. */
@@ -60,22 +61,38 @@ export function restore(code: string): boolean {
   return true;
 }
 
-/** Lưu ra tệp: iPhone mở bảng chia sẻ (Lưu vào Tệp), máy khác thì tải xuống. */
-export async function saveFile(): Promise<string> {
-  const m = loadMeta(), d = new Date(), z = (n: number) => `${n}`.padStart(2, '0');
-  const name = `ColonySpace-man${topLevel(m)}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.txt`, code = exportFull(m, loadBattle());
-  const f = new File([code], name, { type: 'text/plain' });
-  const mark = () => { try { localStorage.setItem('db84.tep', JSON.stringify({ at: Date.now(), top: topLevel(m) })); } catch { /* */ } };
-  if (navigator.canShare?.({ files: [f] }) && /iPhone|iPad|Android/.test(navigator.userAgent)) {
-    try { await navigator.share({ files: [f] }); mark(); return 'Đã lưu ra tệp.'; }
-    catch (e) { if ((e as Error).name === 'AbortError') return 'Chưa lưu.'; }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  mark(); return `Đã tải ${name}`;
+/** Thay tiến trình trên máy bằng bản vừa đọc. Máy đã chơi rồi thì giữ nguyên cài đặt (tiếng, trợ năng) của máy. */
+export function replaceWith(b: { meta: Meta; battle: World | null }) {
+  const now = loadMeta();
+  saveMeta(now.plays || now.wins ? { ...b.meta, settings: now.settings } : b.meta);
+  if (b.battle) saveBattle(b.battle); else clearBattle();
 }
-/** Màn xa nhất trong tệp lưu gần nhất; -1 là chưa lưu ra tệp lần nào. */
-export function fileTop(): number { try { return JSON.parse(localStorage.getItem('db84.tep') ?? '').top ?? -1; } catch { return -1; } }
+
+/** Bản lưu soạn sẵn để gửi: mã ngắn chỉ có tiến trình, tệp thì kèm cả trận đang dở. Soạn trước vì iPhone chỉ cho chép và chia sẻ ngay lúc chạm. */
+export async function prepareSend(): Promise<{ code: string; file: File }> {
+  const m = loadMeta(), d = new Date(), z = (n: number) => `${n}`.padStart(2, '0');
+  const name = `ColonySpace-man${topLevel(m)}-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.txt`;
+  return { code: await pack(m, null), file: new File([await pack(m, loadBattle())], name, { type: 'text/plain' }) };
+}
+const phone = () => /iPhone|iPad|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+/** Gửi bản lưu: chép sẵn mã để dán vào tin nhắn, đồng thời mở bảng chia sẻ (máy tính thì tải tệp xuống). */
+export async function send(o: { code: string; file: File }): Promise<string> {
+  const copying = copyText(o.code);
+  if (phone() && navigator.canShare?.({ files: [o.file] })) {
+    const shared = await navigator.share({ files: [o.file] }).then(() => true, () => false), ok = await copying;
+    return shared ? 'Đã gửi.' : ok ? 'Chưa gửi tệp. Mã đã chép sẵn, dán thẳng vào tin nhắn cũng được.' : 'Chưa gửi.';
+  }
+  const ok = await copying, a = document.createElement('a');
+  a.href = URL.createObjectURL(o.file); a.download = o.file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return ok ? 'Đã chép mã và tải tệp. Gửi cái nào cũng được.' : `Đã tải ${o.file.name}`;
+}
+const copyText = async (s: string) => { try { await navigator.clipboard.writeText(s); return true; } catch { return false; } };
+/** Mời bạn chơi: gửi đường dẫn game, không kèm bản lưu. */
+export async function invite(): Promise<string> {
+  const url = location.origin + location.pathname;
+  if (phone() && navigator.share) { try { await navigator.share({ title: 'Colony Space', url }); return ''; } catch (e) { if ((e as Error).name === 'AbortError') return ''; } }
+  return await copyText(url) ? `Đã chép đường dẫn, dán vào tin nhắn là gửi được:\n${url}` : `Gửi bạn bè đường dẫn này:\n${url}`;
+}
 
 /** Mở thẳng tới màn `n` (đếm từ 1): các màn trước tính là đã thắng 2 sao, màn nào đã chơi thì giữ nguyên. */
 export function jumpTo(n: number) {

@@ -5,12 +5,12 @@ import { Container, Graphics } from 'pixi.js';
 import { Art } from '../art/registry';
 import { Bits } from '../art/sprite/fx';
 import { audio } from '../audio/audio';
-import { autoCopy, fileTop, jumpTo, topLevel } from '../save/backup';
+import { autoCopy, invite, jumpTo, topLevel } from '../save/backup';
 import { loadBattle, loadMeta } from '../save/save';
 import { C, plain, txt } from './draw';
 import { showBackup } from './modal';
 import type { Screen } from './screen';
-import { settingsCard } from './settings';
+import { settingsCard, useSettings } from './settings';
 import { updates } from './updates';
 import { MODES } from '../core/modes';
 import { UiScene } from './ui-scene';
@@ -82,13 +82,19 @@ export class Title extends UiScene {
       this.button(this.box, `Tiếp tục: ${lvl} · đợt ${Math.max(1, battle.world.wave.started)}`, 0, y, 236, 40, C.panelHi, 13, () => { audio.unlock(); this.go.resume(); });
       y += 47;
     }
-    this.button(this.box, 'Cài đặt', -80, y, 76, 40, C.panelHi, 13, () => settingsCard(this.overlay, loadMeta(), () => { this.overlay.close(); this.layout(); }));
-    this.button(this.box, 'Sao lưu', 0, y, 76, 40, C.panelHi, 13, () => showBackup(() => { this.layout(); this.overlay.card({ title: 'Đã nạp bản lưu', text: this.where(), buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true }); }));
-    this.button(this.box, 'Nhảy màn', 80, y, 76, 40, C.panelHi, 13, () => this.askJump());
-    const top = topLevel(meta), stale = top > Math.max(0, fileTop());
-    const ver = plain(`${top ? `Tới màn ${top}${stale ? ' · chưa lưu ra tệp' : ' · đã lưu ra tệp'}` : 'Chưa thắng màn nào'} · bản ${__APP_VERSION__}`, 10, stale && top ? C.gold : C.muted);
+    this.button(this.box, 'Cài đặt', 0, y, 120, 40, C.panelHi, 13, () => this.openSettings());
+    const top = topLevel(meta), ver = plain(`${top ? `Tới màn ${top}` : 'Chưa thắng màn nào'} · bản ${__APP_VERSION__}`, 10, C.muted);
     ver.position.set(0, y + 31);
     this.box.addChild(ver);
+  }
+
+  private openSettings() {
+    const shut = () => { this.overlay.close(); this.layout(); };
+    const say = (title: string, text: string, then: () => void) => this.overlay.card({ title, text, buttons: [{ label: 'Rõ', onTap: then }], tapAnywhere: true });
+    settingsCard(this.overlay, loadMeta(), shut, [
+      { label: 'Bản lưu', color: C.panelHi, onTap: () => { shut(); showBackup(() => { useSettings(loadMeta()); this.layout(); say('Đã nạp bản lưu', this.where(), shut); }, () => this.askJump()); } },
+      { label: 'Mời bạn chơi', color: C.panelHi, onTap: () => { void invite().then(t => { if (t) say('Mời bạn chơi', t, () => this.openSettings()); }); } },
+    ]);
   }
 
   private where() { const n = topLevel(loadMeta()); return n ? `Đã thắng tới màn ${n}.` : 'Chưa thắng màn nào.'; }

@@ -66,7 +66,7 @@ export class Overlay {
       const art = cd.art?.();
       const artH = art ? (cd.stage ? 156 : 124) : 0;
       const body = plain(cd.text, 14, C.armor, { wordWrap: true, wordWrapWidth: w - 40, align: 'center', lineHeight: 19 });
-      const h = 74 + artH + rows * STEP + body.height + (cd.kicker ? 16 : 0);
+      const h = 74 + artH + rows * STEP + (cd.text ? body.height : -12) + (cd.kicker ? 16 : 0);
       const box = new Container();
       this.boxK = Math.min(k, (s.LH - 8) / (h + 8));
       box.scale.set(this.boxK);

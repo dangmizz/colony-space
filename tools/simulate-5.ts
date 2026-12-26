@@ -6,7 +6,7 @@ import { Mode, MODES, Trial, TRIALS } from '../src/core/modes';
 import { applyCommand, createWorld, migrateWorld, snapshot, step, World } from '../src/core/sim';
 import diary from '../src/data/diary.json';
 import { ACHIEVEMENTS, addBattle, claim, progressOf } from '../src/save/progress';
-import { exportCode, exportFull, importFull, migrateMeta } from '../src/save/save';
+import { exportCode, exportFull, heroesOwned, importFull, migrateMeta, pack, squad, swapHero, unpack } from '../src/save/save';
 import { play, randomTeam } from './can-bang';
 
 const N = 12;
@@ -57,6 +57,11 @@ if (process.send) {
     check('Bản lưu Phase 4 (v3) mở được, giữ nguyên tiến trình', v3.v === 4 && v3.cores === 7 && v3.levels.level1.stars === 3 && v3.items.phao === 2 && v3.settings.eco && !v3.settings.big && v3.trials.length === 0 && Object.keys(v3.endless).length === 0);
     v3.trials.push('level1.red'); v3.logs.push('level1'); v3.endless.level4 = 12; v3.stat.kills = 600; v3.forms.push('drone.a'); v3.settings.marks = true;
     const back = importFull(exportFull(v3, null)); check('Mã sao lưu giữ đủ phần mới', JSON.stringify(back?.meta) === JSON.stringify(v3) && !!importFull(exportCode(v3)));
+    const zip = await pack(v3, null), same = async (s: string) => JSON.stringify((await unpack(s))?.meta) === JSON.stringify(v3);
+    check(`Mã nén (${zip.length} ký tự, mã cũ ${exportFull(v3, null).length}) đọc lại đúng, kể cả lẫn trong tin nhắn hoặc bị bẻ dòng`, zip.length < exportFull(v3, null).length && await same(zip) && await same(`Nạp thử nhé: ${zip} chúc vui`) && await same(zip.replace(/(.{60})/g, '$1\n')) && await same(exportFull(v3, null)) && await same(exportCode(v3)));
+    check('Mã nén bị cắt hoặc bị sửa thì từ chối', !await unpack(zip.slice(0, -6)) && !await unpack(zip.slice(0, 40) + (zip[40] === 'A' ? 'B' : 'A') + zip.slice(41)) && !await unpack('xin chào'));
+    const h = migrateMeta({ v: 4, levels: Object.fromEntries(DATA.levelOrder.slice(0, 7).map(id => [id, { stars: 2, wins: 1 }])) }), [a, b] = squad(h), c = heroesOwned(h)[2];
+    swapHero(h, a, c); const one = squad(h).join(); swapHero(h, b, c); swapHero(h, b, 'chap'); check(`Đổi hero: thay đúng người được chỉ, không trùng, không lấy người chưa gặp (${one})`, one === `${c},${b}` && squad(h).join() === one);
     check('Bản lưu méo vẫn mở', migrateMeta({ v: 4, trials: 5, logs: [1, 'xx'], endless: 'a', stat: { kills: 'nhiều' }, settings: 3 }).logs.length === 0);
   }
   { // thành tựu

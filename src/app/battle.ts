@@ -10,7 +10,7 @@ import {
 import { towerStats } from '../core/stats';
 import { FrameWatch } from './frame-watch';
 import { cardFiles } from './needs';
-import { aidFrom, clearBattle, kitFor, loadMeta, teamFor, Meta, saveBattle, saveMeta } from '../save/save';
+import { aidFrom, clearBattle, heroesOwned, kitFor, loadMeta, teamFor, Meta, saveBattle, saveMeta } from '../save/save';
 import { Art, BREAK } from '../art/registry';
 import type { ActorArt, MapArt, TowerArt } from '../art/types';
 import { cut, IconId } from '../art/icons';
@@ -2419,7 +2419,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     for (const h of un.heroes) {
       const def = this.ctx.heroes[h];
       items.push(() => this.overlay.card({
-        kicker: 'NHẬP ĐỘI', title: `${def.name} "${def.title}"`, text: def.blurb ?? '',
+        kicker: 'NHẬP ĐỘI', title: `${def.name} "${def.title}"`, text: (def.blurb ?? '') + (heroesOwned(loadMeta()).length > 2 ? '\nMuốn đổi người ra trận: nút Hero trên bản đồ.' : ''),
         art: () => {
           const st = this.actorStage('hero.' + h, 1.9, false);
           const a = st.view.children[0];
