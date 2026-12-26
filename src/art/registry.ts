@@ -7,7 +7,7 @@ import spec from '../data/art.json';
 import type { ActorArt, FxArt, MapArt, TowerArt } from './types';
 import { drawIcon, IconId, portraitFrame } from './icons';
 import { P } from './palette';
-import { Atlas, atlas, dropTexture, loadAtlas, loadTexture } from './sprite/atlas';
+import { Atlas, atlas, dropAtlas, dropTexture, hasAtlas, loadAtlas, loadTexture, loadedAtlases } from './sprite/atlas';
 import { SpriteFrozen, SpriteLaserBeam, SpriteLaserGun, SpriteMachineGun, SpriteShockwave, SpriteTesla } from './sprite/tower';
 import { SpriteBarrack, SpriteDroneTower } from './sprite/pads';
 import { SpriteBoGi } from './sprite/bogi';
@@ -111,7 +111,15 @@ export const BREAK: Record<string, { sheet: string; pre?: string; size: number; 
   'enemy.tongquan': { sheet: 'tongquan', pre: 'tongquan', size: 5 },
 };
 
-const ATLASES = ['sungmay', 'frozen', 'drone', 'barrack', 'bogi', 'chuotmay', 'xeui', 'nguoi', 'chandung', 'tram', 'fx', 'fx2', 'fx3', 'ui', 'laser', 'ruoiquet', 'saumuoi', 'mayhan', 'maygat', 'tuabin', 'laserbeam', 'shockwave', 'tesla', 'dich_nam', 'dich_cat', 'dich_bac', 'dich_sg', 'tau', 'tongquan', 'vatthe4', 'menam', 'cuaxac', 'khung', 'vatthe', 'fx4'];
+/** Tấm dùng ở mọi cảnh, nạp lúc mở game và giữ luôn. */
+const CORE = ['ui', 'fx', 'fx2', 'fx3', 'fx4', 'chandung', 'nguoi', 'tram', 'bogi', 'chuotmay', 'xeui'];
+const TOWER_SHEET: Record<string, string> = { machinegun: 'sungmay', drone: 'drone', barrack: 'barrack', frozen: 'frozen', lasergun: 'laser', laserbeam: 'laserbeam', shockwave: 'shockwave', tesla: 'tesla' };
+/** Hero vẽ theo khung nằm ở tấm riêng; người còn lại nằm trong tấm 'nguoi'. */
+const FRAMED = ['hero.loi', 'hero.ven', 'hero.quang', 'hero.chap'];
+/** Tấm ảnh của một tên hình ('tower.tesla', 'enemy.menam', 'hero.ven'). */
+const sheetOf = (id: string) => (id.startsWith('tower.') ? TOWER_SHEET[id.slice(6)] : FRAMED.includes(id) ? 'khung' : BREAK[id]?.sheet) ?? 'nguoi';
+const isPicture = (f: string) => f.endsWith('.webp');
+const dropping = new Map<string, Promise<unknown>>();
 /** Ảnh trọn khổ mỗi tấm 20–40 MB khi giải nén, nên chỉ giữ tấm của cảnh đang mở (xem Art.scene). */
 const pictures = new Map<string, Texture>();
 
@@ -119,23 +127,40 @@ export type UnitSpec = { height: number; hpBarY: number; hitRadius?: number; cen
 export type TowerSpec = { height: number; aimY: number; aimSquash: number };
 
 export const Art = {
-  /** Nạp ảnh trọn khổ cho cảnh sắp mở. */
-  async need(files: string[]): Promise<void> { await Promise.all(files.filter(f => !pictures.has(f)).map(async f => { pictures.set(f, await loadTexture(f)); })); },
-  /** Bỏ mọi ảnh trọn khổ không thuộc cảnh đang mở. Gọi sau khi cảnh cũ đã huỷ. */
-  keep(files: string[]) { for (const f of [...pictures.keys()]) if (!files.includes(f)) { pictures.delete(f); void dropTexture(f); } },
+  /** Mọi tấm ghép, cho bảng xem hình và bài kiểm. */
+  get all(): string[] { return [...new Set([...CORE, ...Object.values(TOWER_SHEET), ...Object.values(BREAK).map(b => b.sheet), 'khung', 'vatthe', 'vatthe4', 'tuabin'])]; },
+  /** Các tấm ghép cần cho một danh sách tên hình. */
+  sheetsOf(ids: string[]): string[] { return [...new Set(ids.map(sheetOf))]; },
+  /** Bộ nhớ ảnh đang giữ, MB, gồm cả các bản thu nhỏ (mipmap). */
+  get megabytes() { let n = 0; for (const s of [...pictures.values(), ...loadedAtlases().map(a => atlas(a).image)]) n += s.source.pixelWidth * s.source.pixelHeight; return n * 16 / 3 / 1048576; },
+  ready(files: string[]) { return files.every(f => (isPicture(f) ? pictures.has(f) : hasAtlas(f))); },
+  /** Nạp ảnh cho cảnh sắp mở: 'x.webp' là ảnh trọn khổ, còn lại là tên tấm ghép. */
+  async need(files: string[]): Promise<void> {
+    await Promise.all(files.map(async f => {
+      await dropping.get(f);
+      if (Art.ready([f])) return;
+      if (isPicture(f)) pictures.set(f, await loadTexture(f)); else await loadAtlas(f);
+    }));
+  },
+  /** Bỏ mọi ảnh không thuộc cảnh đang mở (trừ tấm dùng chung). Gọi sau khi cảnh cũ đã huỷ. */
+  keep(files: string[]) {
+    const drop = (f: string, p: Promise<unknown>) => { dropping.set(f, p); void p.finally(() => dropping.delete(f)); };
+    for (const f of [...pictures.keys()]) if (!files.includes(f)) { pictures.delete(f); drop(f, dropTexture(f)); }
+    for (const a of loadedAtlases()) if (!files.includes(a) && !CORE.includes(a)) drop(a, dropAtlas(a));
+  },
   /** Ảnh nền của một màn. */
   mapFile(name: string) { return (PLANS[name] ?? PLANS.saltflat).image; },
-  /** Nạp mọi atlas nhân vật, tháp, hiệu ứng. Gọi một lần trước khi vào game; onStep nhận phần đã xong (0..1). */
+  /** Nạp các tấm dùng chung. Gọi một lần trước khi vào game; onStep nhận phần đã xong (0..1). */
   async load(onStep?: (done: number) => void): Promise<void> {
-    let n = 0; const all = ATLASES.length;
+    let n = 0; const all = CORE.length;
     const step = <T>(p: Promise<T>) => p.then(v => { onStep?.(++n / all); return v; });
-    await Promise.all([...ATLASES.map(a => step(loadAtlas(a)))]);
+    await Promise.all(CORE.map(a => step(loadAtlas(a))));
   },
   sheet(name: string): Atlas { return atlas(name); },
   /** Ảnh trọn khổ (màn mở máy, truyện tranh, bản đồ vùng). */
   picture(name: string): Sprite { return new Sprite(pictures.get(`${name}.webp`) ?? Texture.WHITE); },
-  tower(type: string, level: number, form = ''): TowerArt { return TOWERS[type]?.(level, form) ?? placeholderTower(type); },
-  actor(id: string): ActorArt { return ACTORS[id]?.() ?? placeholderActor(id); },
+  tower(type: string, level: number, form = ''): TowerArt { return (has('tower.' + type) && TOWERS[type]?.(level, form)) || placeholderTower(type); },
+  actor(id: string): ActorArt { return (has(id) && ACTORS[id]?.()) || placeholderActor(id); },
   death(id: string): FxArt { const b = BREAK[id] ?? BREAK['enemy.bogi']; return new RobotBreakFx(b.sheet, b.size, b.pre, b.bio); },
   map(name: string, o: MapInput): MapArt { const p = PLANS[name] ?? PLANS.saltflat; return new SpriteMap(o, p, pictures.get(p.image) ?? Texture.WHITE); },
   icon(id: IconId, size = spec.icons.base, tint?: number): Container { const c = drawIcon(id, tint); c.scale.set(size / spec.icons.base); return c; },
@@ -162,6 +187,9 @@ export const Art = {
   towerSpec(type: string): TowerSpec { return ((spec.towers as Record<string, TowerSpec>)[type]) ?? { height: 40, aimY: -20, aimSquash: 1 }; },
   slot: spec.slot,
 };
+
+/** Tấm chưa nạp thì vẽ hình tạm và báo lỗi, không để trận dừng. Bài kiểm coi dòng này là hỏng. */
+function has(id: string) { const ok = hasAtlas(sheetOf(id)); if (!ok) console.error(`Chưa nạp tấm "${sheetOf(id)}" cho ${id}`); return ok; }
 
 function placeholderLabel(id: string) {
   const t = new Text({ text: id, style: { fontFamily: 'system-ui', fontSize: 8, fill: 0xffffff } });

@@ -62,12 +62,12 @@ export class Comic extends UiScene {
     this.lineT.scale.set(k);
     this.lineT.position.set(s.LW / 2, s.LH - s.safe.b - 29 * k);
     this.hint.scale.set(k); this.hint.anchor.set(1, 0.5);
-    this.hint.position.set(s.LW - s.safe.r - 14 * k, s.LH - s.safe.b - 12 * k);
+    this.hint.position.set(s.LW / 2 + 288 * k, s.LH - s.safe.b - 13 * k); // trong góc khung lời
     this.btns = [];
     this.skip.removeChildren().forEach(c => c.destroy({ children: true }));
     this.skip.scale.set(k);
-    this.skip.position.set(s.LW - s.safe.r - 52 * k, s.safe.t + 26 * k);
-    this.button(this.skip, 'Bỏ qua', 0, 0, 84, 36, C.panelHi, 13, () => this.finish());
+    this.skip.position.set(s.LW - s.safe.r - 52 * k, s.safe.t + 30 * k);
+    this.button(this.skip, 'Bỏ qua', 0, 0, 88, 44, C.panelHi, 13, () => this.finish());
     this.lineBg.clear().poly(cut(600 * k, 50 * k, 10 * k, s.LW / 2, s.LH - s.safe.b - 29 * k)).fill({ color: 0x1c1b1e, alpha: 0.95 }).stroke({ width: 1.5, color: C.line });
     this.overlay.layout();
   }

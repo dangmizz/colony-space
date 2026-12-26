@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const url = process.argv[2] || 'http://localhost:4173/', port = 9390, sleep = ms => new Promise(r => setTimeout(r, ms));
-const br = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'db84-'))}`, '--no-first-run', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-background-timer-throttling', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });
+const br = spawn(process.env.TRINH_DUYET || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [...(process.env.CI ? ['--no-sandbox'] : []), '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'db84-'))}`, '--no-first-run', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-background-timer-throttling', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });
 const han = setTimeout(() => { console.log('quá 60 giây, dừng'); br.kill(); process.exit(1); }, 60000);
 let bad = 0, ngu = false; const check = (t, ok, more = '') => { console.log(`${t}: ${ok ? 'đạt' : 'KHÔNG ĐẠT'} ${more}`); if (!ok) bad++; };
 try {

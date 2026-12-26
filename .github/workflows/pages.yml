@@ -26,6 +26,17 @@ jobs:
       - run: npm ci
       - run: npm run sim
       - run: npm run build
+      # chạy bản vừa đóng gói trong Chrome có sẵn trên máy chủ; hỏng bài nào thì không đưa lên
+      - name: Thử trong trình duyệt
+        timeout-minutes: 10
+        env:
+          TRINH_DUYET: google-chrome
+        run: |
+          npm run preview &
+          for i in $(seq 40); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 0.5; done
+          npm run offline-check
+          node tools/thu-cuon.mjs
+          npm run thu-cap-nhat
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

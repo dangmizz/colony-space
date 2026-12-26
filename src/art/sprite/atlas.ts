@@ -10,6 +10,7 @@ export interface TowerMeta { pivot: [number, number]; dau: Record<string, HeadMe
 export class Atlas {
   private cache = new Map<string, Texture>();
   constructor(private sheet: Texture, readonly meta: any) {}
+  get image() { return this.sheet; }
   tex(name: string): Texture {
     let t = this.cache.get(name);
     if (!t) {
@@ -38,8 +39,14 @@ export class Atlas {
 const atlases = new Map<string, Atlas>();
 const url = (f: string) => `${import.meta.env.BASE_URL}art/${f}`;
 
+/** Mạng chập chờn: tải hụt thì thử lại hai lần rồi mới chịu thua. */
+async function again<T>(f: () => Promise<T>): Promise<T> {
+  for (const ms of [400, 1500]) { try { return await f(); } catch { await new Promise(r => setTimeout(r, ms)); } }
+  return f();
+}
+
 /** Ảnh có mipmap: thu nhỏ trên điện thoại không bị răng cưa. */
-export const loadTexture = (f: string): Promise<Texture> => Assets.load({ src: url(f), data: { autoGenerateMipmaps: true, scaleMode: 'linear' } });
+export const loadTexture = (f: string): Promise<Texture> => again(() => Assets.load({ src: url(f), data: { autoGenerateMipmaps: true, scaleMode: 'linear' } }));
 
 /** Trả lại bộ nhớ của một ảnh trọn khổ (cả bản giải nén lẫn bản trên card đồ hoạ). */
 export const dropTexture = (f: string) => Assets.unload(url(f)).catch(() => {});
@@ -47,9 +54,8 @@ export const dropTexture = (f: string) => Assets.unload(url(f)).catch(() => {});
 export async function loadAtlas(name: string): Promise<Atlas> {
   const have = atlases.get(name);
   if (have) return have;
-  const [t, r] = await Promise.all([loadTexture(`${name}.webp`), fetch(url(`${name}.json`))]);
-  if (!r.ok) throw new Error(`Không tải được ${name}.json (${r.status})`);
-  const a = new Atlas(t, await r.json());
+  const [t, meta] = await Promise.all([loadTexture(`${name}.webp`), again(async () => { const r = await fetch(url(`${name}.json`)); if (!r.ok) throw new Error(`Không tải được ${name}.json (${r.status})`); return r.json(); })]);
+  const a = new Atlas(t, meta);
   atlases.set(name, a);
   return a;
 }
@@ -59,4 +65,7 @@ export function atlas(name: string): Atlas {
   if (!a) throw new Error(`Chưa nạp ảnh "${name}"`);
   return a;
 }
+/** Trả lại bộ nhớ của một tấm ghép. Chỉ gọi khi không còn hình nào của nó trên sân. */
+export function dropAtlas(name: string) { atlases.delete(name); return dropTexture(`${name}.webp`); }
+export const loadedAtlases = () => [...atlases.keys()];
 export const hasAtlas = (name: string) => atlases.has(name);

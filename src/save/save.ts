@@ -71,8 +71,12 @@ function writePair<T>(base: string, data: T) {
   const target = !a ? 'A' : !b ? 'B' : a.seq <= b.seq ? 'A' : 'B';
   const json = JSON.stringify(data);
   const env = `{"seq":${seq},"sum":"${checksum(json)}","data":${json}}`;
-  try { localStorage.setItem(`${base}.${target}`, env); } catch { /* đầy bộ nhớ: bỏ qua */ }
+  let ok = true; try { localStorage.setItem(`${base}.${target}`, env); } catch { ok = false; /* đầy bộ nhớ: bản cũ vẫn còn nguyên */ }
+  if (ok !== wrote) { wrote = ok; told(ok); }
 }
+let wrote = true, told: (ok: boolean) => void = () => {};
+/** Báo khi việc lưu bắt đầu hỏng, và khi lưu lại được. */
+export function onWrite(f: (ok: boolean) => void) { told = f; if (!wrote) f(false); }
 
 // ---- nâng cấp bản lưu cũ ----
 // Mỗi khi đổi cấu trúc: tăng SAVE_VERSION và thêm một bước ở đây. Bản cũ luôn phải mở được.

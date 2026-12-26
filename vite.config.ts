@@ -21,17 +21,25 @@ function offlineServiceWorker(): Plugin {
         }
       };
       walk(outDir);
-      const hash = createHash('sha256');
-      for (const f of files.sort()) hash.update(f).update(readFileSync(join(outDir, f)));
-      const version = hash.digest('hex').slice(0, 12);
-      const list = JSON.stringify(['./', ...files.map(f => './' + f)]);
+      const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex').slice(0, 12);
+      const marks: Record<string, string> = {};
+      for (const f of files.sort()) marks['./' + f] = sha(readFileSync(join(outDir, f)));
+      const list = JSON.stringify({ './': marks['./index.html'], ...marks }), version = sha(list);
       writeFileSync(join(outDir, 'sw.js'), `// Tự sinh khi build. Phiên bản theo nội dung: ${version}
 const CACHE = 'db84-${version}';
-const FILES = ${list};
+const MARKS = ${list}; // tệp: mã nội dung
+const FILES = Object.keys(MARKS), INDEX = './__muc-luc';
 // Một tệp tải lỗi thì thử lại riêng tệp đó, tối đa 5 lần; tệp đã có thì không tải lại ở lần cài sau.
 const wait = ms => new Promise(r => setTimeout(r, ms));
-async function keep(c, f) {
+// Bản cũ đã có đúng nội dung đó thì chép sang, chỉ tải tệp đổi.
+async function older() {
+  const out = [];
+  for (const k of await caches.keys()) if (k.startsWith('db84-') && k !== CACHE) { const c = await caches.open(k), r = await c.match(INDEX); if (r) out.push([c, await r.json()]); }
+  return out;
+}
+async function keep(c, f, old) {
   if (await c.match(f)) return;
+  for (const [o, marks] of old) if (marks[f] === MARKS[f]) { const r = await o.match(f); if (r) return await c.put(f, r); }
   for (let i = 0; ; i++) {
     try {
       const r = await fetch(f, { cache: 'no-cache' });
@@ -42,12 +50,15 @@ async function keep(c, f) {
   }
 }
 async function keepAll() {
-  const c = await caches.open(CACHE);
+  const c = await caches.open(CACHE), old = await older();
   let next = 0, lost;
-  await Promise.all(Array.from({ length: 12 }, async () => { while (next < FILES.length) { const f = FILES[next++]; try { await keep(c, f); } catch (err) { lost = err; } } }));
+  await Promise.all(Array.from({ length: 12 }, async () => { while (next < FILES.length) { const f = FILES[next++]; try { await keep(c, f, old); } catch (err) { lost = err; } } }));
   if (lost) throw lost;
+  await c.put(INDEX, new Response(JSON.stringify(MARKS)));
 }
-self.addEventListener('install', e => { e.waitUntil(keepAll().then(() => self.skipWaiting())); });
+// Không tự thay bản đang chạy: chờ người chơi bấm Cập nhật, hoặc chờ game đóng hẳn.
+self.addEventListener('install', e => { e.waitUntil(keepAll()); });
+self.addEventListener('message', e => { if (e.data === 'dung-ban-moi') self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('db84-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));

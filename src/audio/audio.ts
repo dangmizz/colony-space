@@ -35,7 +35,7 @@ export class GameAudio {
   private hot!: GainNode;
 
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
     const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
     if (!AC) return;
     const ctx: AudioContext = new AC();

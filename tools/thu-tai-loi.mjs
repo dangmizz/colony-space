@@ -19,7 +19,7 @@ const srv = createServer((q, r) => {
   }
   try {
     let b = readFileSync('dist/' + f);
-    if (isSw && mode === 'cu') b = String(b).replace('keepAll().then', 'caches.open(CACHE).then(c => c.addAll(FILES)).then');
+    if (isSw && mode === 'cu') b = String(b).replace('waitUntil(keepAll())', 'waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)))');
     if (mode === 'cu' && /main.*js$/.test(f)) b = String(b).replace('[5,20,60]', '[1e6,1e6,1e6]');
     r.writeHead(200, { 'Content-Type': TYPE[f.split('.').pop()] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(b);
   } catch { r.writeHead(404); r.end(); }

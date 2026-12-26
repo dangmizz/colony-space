@@ -8,6 +8,8 @@ import {
   towerAt, ultCooldown, upgradeCost, World,
   hidden, netPoints, ReactionKind, towerKit, defenceOf } from '../core/sim';
 import { towerStats } from '../core/stats';
+import { FrameWatch } from './frame-watch';
+import { cardFiles } from './needs';
 import { aidFrom, clearBattle, kitFor, loadMeta, teamFor, Meta, saveBattle, saveMeta } from '../save/save';
 import { Art, BREAK } from '../art/registry';
 import type { ActorArt, MapArt, TowerArt } from '../art/types';
@@ -79,6 +81,9 @@ const ENEMY_CARD_SEEN = (t: string) => 'enemy.' + t;
 
 const di0 = (b: Container, ready: boolean) => { b.children[1].alpha = ready ? 1 : 0.45; };
 
+/** Một bộ theo dõi cho cả phiên chơi: đổi trận vẫn nhớ máy này chịu được mức nào. */
+const watcher = new FrameWatch();
+
 export class Battle implements Scene {
   readonly root = new Container();
   private ctx: Ctx;
@@ -110,7 +115,7 @@ export class Battle implements Scene {
   private shotN = 0; private shoutAt = -9;
   private trails: Trail[] = []; private trailPool: Sprite[] = [];
   private scorch: { s: Sprite; t: number }[] = [];
-  private frames: number[] = []; private slowT = 0; private perfT: Text | null = null;
+  private perfT: Text | null = null;
   private dead = false;
   private fx: Fx[] = [];
   private beams: { x1: number; y1: number; x2: number; y2: number; life: number; w?: number; dim?: boolean }[] = [];
@@ -174,7 +179,7 @@ export class Battle implements Scene {
   private tipBg = new Graphics();
   private pendingCards: (() => void)[] = [];
 
-  private onHidden = () => { if (document.hidden) { this.pauseAndSave(); audio.suspend(true); } else audio.suspend(false); };
+  private onHidden = () => { if (document.hidden) this.pauseAndSave(); };
   private onPageHide = () => this.pauseAndSave();
 
   private mode?: Mode; private markG = new Graphics();
@@ -227,7 +232,7 @@ export class Battle implements Scene {
       this.banner(mode ? MODES[mode].name : L.name);
       if (mode && mode !== 'endless') setTimeout(() => { if (!this.dead) this.toast(MODES[mode].short.replace('ít tháp', `${L.maxTowers} tháp`)); }, 1700);
       setTimeout(() => {
-        if (this.ended) return;
+        if (this.ended || this.dead) return;
         this.overlay.dialogue(lines, () => this.lessons(true, () => { this.intro = false; this.trigger('start'); }));
       }, 900);
     }
@@ -783,9 +788,9 @@ export class Battle implements Scene {
   update(dtMs: number) {
     const dt = Math.min(dtMs / 1000, 0.1);
     this.clock += dt;
-    this.watchFrames(dtMs);
     const tick = this.ctx.dt;
     const blocked = this.paused || this.ended || this.intro || this.overlay.active;
+    this.watchFrames(dtMs, !blocked);
     if (perf.on && !blocked) perf.frame(this.world.enemies.length, `${this.mode ? MODES[this.mode].name + ' · ' : ''}${this.ctx.level.name}`, settings.eco);
     this.drawPerf();
     if (this.freeze > 0) this.freeze -= dt;
@@ -831,15 +836,11 @@ export class Battle implements Scene {
     this.perfT.position.set((st.left + st.right) / 2, s.LH - s.safe.b * 0.25 - 8 * s.ui);
   }
 
-  /** Máy yếu: dưới 45 khung/giây liền 3 giây thì bớt hạt và độ nét một mức. */
-  private watchFrames(ms: number) {
-    if (ms > 250) { this.frames.length = 0; return; }
-    this.frames.push(ms); if (this.frames.length > 60) this.frames.shift();
-    const f = [...this.frames].sort((a, b) => a - b);
-    this.slowT = f.length === 60 && f[30] > 1000 / 45 ? this.slowT + ms : 0;
-    if (this.slowT < 3000 || quality.level === 'thap') return;
-    quality.level = quality.level === 'cao' ? 'vua' : 'thap';
-    this.slowT = 0; this.frames.length = 0;
+  /** Máy yếu thì bớt hạt và độ nét một mức, chạy êm lại thì trả về (xem frame-watch.ts). */
+  private watchFrames(ms: number, on: boolean) {
+    const go = watcher.feed(ms, on, settings.eco), all = ['thap', 'vua', 'cao'] as const, to = all[all.indexOf(quality.level) + go];
+    if (!go || !to) return;
+    quality.level = to; if (go > 0) watcher.didRaise();
     const R = this.deps.screen.app.renderer;
     R.resolution = Math.min(window.devicePixelRatio || 1, art1a.quality[quality.level].resolution);
     R.resize(R.screen.width, R.screen.height);
@@ -1086,7 +1087,7 @@ export class Battle implements Scene {
         const seen = 'reaction.' + e.kind, kind = e.kind;
         if (!this.meta.seen.includes(seen)) {
           this.markSeen(seen);
-          setTimeout(() => this.pendingCards.push(() => this.reactionCard(kind)), 500);
+          setTimeout(() => { Art.need(cardFiles([seen])).then(() => { if (!this.dead) this.pendingCards.push(() => this.reactionCard(kind)); }, () => {}); }, 500);
         }
         break;
       }
@@ -1239,7 +1240,7 @@ export class Battle implements Scene {
   /** Nhắc một lần bằng dòng chữ nhỏ. */
   private hint1(id: string, msg: string) { if (this.meta.seen.includes('h.' + id)) return; this.markSeen('h.' + id); this.toast(msg); }
   /** Thẻ giải thích một lần cho cơ chế mới gặp. */
-  private firstCard(id: string) { if (this.meta.seen.includes(id)) return; this.markSeen(id); setTimeout(() => this.pendingCards.push(() => this.simpleCard(id)), 700); }
+  private firstCard(id: string) { if (this.meta.seen.includes(id)) return; this.markSeen(id); const file = cardFiles([id]); setTimeout(() => { Art.need(file).then(() => { if (!this.dead) this.pendingCards.push(() => this.simpleCard(id)); }, () => {}); }, 700); }
   /** Địch bay ở điểm này thì nâng điểm trúng lên ngang thân nó. */
   private liftAt(p: { x: number; y: number }) { const e = this.world.enemies.find(e => Math.hypot(e.x - p.x, e.y - p.y) < 3); return e ? this.midY(e.id) : -12; }
   /** Tia sét gãy khúc đi qua các điểm. */
@@ -1254,7 +1255,7 @@ export class Battle implements Scene {
     const v = this.enemyViews.get(id);
     if (!v || !flash) return;
     if (delay <= 0.01) v.art.hit();
-    else setTimeout(() => this.enemyViews.get(id)?.art.hit(), delay * 1000);
+    else setTimeout(() => { if (!this.dead) this.enemyViews.get(id)?.art.hit(); }, delay * 1000);
   }
 
   /** Loại địch mới xuất hiện lần đầu: dừng trận, hiện thẻ giới thiệu. */
@@ -1327,7 +1328,9 @@ export class Battle implements Scene {
   private lessons(fresh: boolean, done: () => void) {
     const ids = this.lessonIds().filter(id => !fresh || !this.meta.seen.includes(id)); let i = 0;
     const next = () => { const id = ids[i++]; if (!id) { this.overlay.close(); done(); return; } this.markSeen(id); this.simpleCard(id, next); };
-    next();
+    // tháp trên thẻ dạy có thể không nằm trong bộ đang mang; tải không được thì vẫn vào trận
+    const files = cardFiles(ids);
+    if (Art.ready(files)) next(); else Art.need(files).catch(() => {}).then(() => { if (!this.dead) next(); });
   }
   private lessonIds() { return ((tutorial as any).lessons[this.ctx.level.id] ?? []) as string[]; }
   private simpleCard(id: string, done = () => this.overlay.close()) {
@@ -2161,6 +2164,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     const R = this.ctx.rules.reclaim[this.ctx.level.boss ? 'boss' : 'normal'];
     const reclaim = stars > 0 ? R[stars - 1] - (prev.stars > 0 ? R[prev.stars - 1] : 0) : 0;
     setTimeout(() => {
+      if (this.dead) return;
       this.resultSpec = { won: res === 'win', stars, t: 0, shown: 0, btns: [], root: new Container(), starViews: [], reclaim: Math.max(0, reclaim) };
       this.root.addChild(this.resultSpec.root);
       this.layoutResult();
@@ -2267,7 +2271,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     const after = this.mode ? [] : (story.levels as any)[id]?.after ?? [];
     this.overlay.dialogue(after, () => {
       const un = (story.unlocks as any)[id];
-      if (this.result!.firstWin && un && (un.towers.length || un.heroes.length)) this.unlockCards(un, () => this.deps.toMap(this.result!));
+      if (this.result!.firstWin && un && (un.towers.length || un.heroes.length)) Art.need(Art.sheetsOf([...un.towers.map((t: string) => 'tower.' + t), ...un.heroes.map((h: string) => 'hero.' + h)])).catch(() => {}).then(() => { if (!this.dead) this.unlockCards(un, () => this.deps.toMap(this.result!)); });
       else this.deps.toMap(this.result!);
     });
   }

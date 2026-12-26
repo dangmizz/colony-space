@@ -1,6 +1,6 @@
 [
   {"id": "tram", "name": "Có điện rồi", "desc": "Giữ được Bãi Đáp Số 1", "k": "win", "n": 1, "cores": 1, "level": "level1"},
-  {"id": "v1", "name": "Hỏi thăm nhà máy", "desc": "Hạ Máy Gặt Mặn ở Nhà Máy Muối", "k": "win", "n": 1, "cores": 2, "level": "level4"},
+  {"id": "v1", "name": "Hỏi thăm nhà máy", "desc": "Hạ Máy Gặt Muối ở Nhà Máy Muối", "k": "win", "n": 1, "cores": 2, "level": "level4"},
   {"id": "v2", "name": "Làm vườn", "desc": "Hạ Mẹ Nấm ở Lòng Chảo Nấm", "k": "win", "n": 1, "cores": 2, "level": "level8"},
   {"id": "v3", "name": "Thuê vỏ hết hạn", "desc": "Hạ Cua Xác Tàu ở Nghĩa Địa Tàu", "k": "win", "n": 1, "cores": 2, "level": "level12"},
   {"id": "v4", "name": "Tàu trễ chuyến", "desc": "Chặn đoàn tàu ở Ga Cuối", "k": "win", "n": 1, "cores": 3, "level": "level16"},

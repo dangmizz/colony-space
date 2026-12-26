@@ -12,6 +12,8 @@ import type { BattleResult } from './battle';
 import { Btn, C, HEAD, panel, txt, hitRect } from './draw';
 import { drawCodex, drawPrep, prepMode, drawUpgrades, freeStars, SHEET, SheetHost } from './sheets';
 import { Mode, MODES, TRIALS } from '../core/modes';
+import { MAP_FILES } from './needs';
+import { updates } from './updates';
 import { claim } from '../save/progress';
 import type { Screen } from './screen';
 import { UiScene } from './ui-scene';
@@ -387,7 +389,7 @@ export class WorldMap extends UiScene {
     // bỏ vùng chạm cũ của bảng
     this.sheetBtns = [];
     const s = this.screen, k = Math.min(s.ui, (s.LW - s.safe.l - s.safe.r - 8) / SHEET.w, (s.LH - 8) / SHEET.h);
-    const c = new Container(), box = new Container();
+    const c = new Container(), box = new Container(), files = [...MAP_FILES];
     this.sheet = { c, draw };
     c.addChild(new Graphics().rect(0, 0, s.LW, s.LH).fill({ color: 0x000000, alpha: 0.65 }), box);
     box.scale.set(k); box.position.set((s.LW + s.safe.l - s.safe.r) / 2, s.LH / 2);
@@ -397,8 +399,15 @@ export class WorldMap extends UiScene {
       meta: this.meta, box,
       hit: (v, w, h, onTap) => { this.sheetBtns.push({ view: v, hit: () => hitRect(s, v, w, h, k), onTap }); },
       redraw: () => { if (this.sheet) this.openSheet(this.sheet.draw); },
-      close: () => { this.sheet?.c.destroy({ children: true }); this.sheet = null; this.sheetBtns = []; this.layout(); },
+      close: () => { this.sheet?.c.destroy({ children: true }); this.sheet = null; this.sheetBtns = []; Art.keep(MAP_FILES); this.layout(); },
+      art: ids => {
+        const f = Art.sheetsOf(ids); files.push(...f);
+        if (Art.ready(f)) return true;
+        Art.need(f).then(() => { if (this.sheet?.c === c) this.openSheet(draw); }, () => {});
+        return false;
+      },
     });
+    Art.keep(files); // trang vừa rời thì trả bộ nhớ
     this.btns = [...this.sheetBtns]; // nút bản đồ nằm dưới bảng thì không ăn chạm
   }
 
@@ -435,7 +444,10 @@ export class WorldMap extends UiScene {
       if (m.boss && still && m.c.visible) m.c.alpha = 0.75 + Math.sin(this.time * 2) * 0.25;
     }
     this.overlay.update(dt);
+    if (still && !this.sheet) updates.offer(this.overlay);
   }
+
+  destroy() { this.sheet = null; super.destroy(); }
 }
 
 function wrap(o: Container) { const c = new Container(); c.addChild(o); return c; }

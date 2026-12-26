@@ -1,6 +1,6 @@
 {
   "name": "do-bo-84",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Đổ Bộ 84: tower defense PWA",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,9 @@
     "can-thu": "tsx tools/can-thu.ts",
     "anh": "python -X utf8 tools/anh/dung_anh.py",
     "check": "tsc",
-    "offline-check": "node tools/offline-check.mjs"
+    "offline-check": "node tools/offline-check.mjs",
+    "thu-nen": "node tools/thu-nen.mjs",
+    "thu-cap-nhat": "node tools/thu-cap-nhat.mjs"
   },
   "type": "module",
   "dependencies": {

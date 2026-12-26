@@ -19,6 +19,8 @@ export interface SheetHost {
   /** Vùng chạm chữ nhật quanh (x, y) trong hệ toạ độ của bảng. */
   hit(v: Container, w: number, h: number, onTap: () => void): void;
   redraw(): void; close(): void;
+  /** Ảnh cho hình trong bảng: đủ thì trả về true; chưa thì đi nạp rồi tự vẽ lại bảng. */
+  art(ids: string[]): boolean;
 }
 
 function button(h: SheetHost, label: string, x: number, y: number, w: number, hgt: number, color: number, size: number, onTap: () => void, on = true) {
@@ -51,22 +53,22 @@ export function drawUpgrades(h: SheetHost) {
   const st = Art.icon('star', 22); st.position.set(-L - 96, T + 24); h.box.addChild(st);
   left(h, `rảnh ${free}`, -L - 82, T + 24, 14, C.gold, 0, true);
   Object.keys(BRANCH).forEach((b, r) => {
-    const y = T + 74 + r * 48, list = DATA.upgrades.filter(u => u.branch === b);
+    const y = T + 74 + r * 50, list = DATA.upgrades.filter(u => u.branch === b);
     const ic = Art.icon(BRANCH[b], 26, C.gold); ic.position.set(L + 30, y - 6); h.box.addChild(ic);
     const nm = plain(b, 11, C.muted, { fontWeight: '700' }); nm.position.set(L + 30, y + 13); h.box.addChild(nm);
     list.forEach((u, i) => {
       const pair = i > 0 && list[i - 1].tier === u.tier, x = L + 100 + i * 77, owned = m.upgrades.includes(u.id), open = upgradeOpen(m.upgrades, u), can = !owned && open && free >= u.cost;
       if (i) {
         const on = owned || open;
-        if (pair) { const o = plain('hoặc', 9, C.muted); o.position.set(x - 38.5, y - 26); h.box.addChild(o); }
+        if (pair) { const o = plain('hoặc', 9, C.muted); o.position.set(x - 38.5, y - 25); h.box.addChild(o); }
         else h.box.addChildAt(new Graphics().rect(x - 45, y - 1, 13, 3).fill(on ? C.accent : C.line), 1);
       }
-      const c = tile(h, x, y, 70, 42, picked === u.id ? 0xffffff : owned ? C.ice : can ? C.accent : C.line, owned ? 0x1d3136 : 0x262528, () => { picked = u.id; audio.play('tap'); h.redraw(); });
-      const t = fit(plain(u.name, 10.5, owned ? C.ice : open ? C.armor : C.muted, { fontWeight: '700' }), 70); t.y = -7; c.addChild(t);
-      const p = plain(owned ? 'Đã có' : `${u.cost} sao`, 10.5, owned ? C.ice : can ? C.gold : C.muted); p.y = 11; c.addChild(p);
+      const c = tile(h, x, y, 70, 39, picked === u.id ? 0xffffff : owned ? C.ice : can ? C.accent : C.line, owned ? 0x1d3136 : 0x262528, () => { picked = u.id; audio.play('tap'); h.redraw(); });
+      const t = fit(plain(u.name, 10.5, owned ? C.ice : open ? C.armor : C.muted, { fontWeight: '700' }), 59); t.y = -8; c.addChild(t);
+      const p = plain(owned ? 'Đã có' : `${u.cost} sao`, 10.5, owned ? C.ice : can ? C.gold : C.muted); p.y = 8; c.addChild(p);
     });
   });
-  const u = DATA.upgrades.find(u => u.id === picked)!, y = T + 268;
+  const u = DATA.upgrades.find(u => u.id === picked)!, y = T + 270;
   const owned = m.upgrades.includes(u.id), open = upgradeOpen(m.upgrades, u);
   left(h, u.name, L + 20, y - 8, 15, C.gold, 0, true);
   left(h, u.desc + (owned ? '' : !open ? ` · ${blocked(m.upgrades, u)}` : ''), L + 20, y + 11, 12);
@@ -143,9 +145,10 @@ export function drawPrep(h: SheetHost, first: string, saved: World | null, start
   }
   };
   // thử thách và Vô Tận không mang vật phẩm
+  const pics = (mode || (kit && gear === 'thap')) && h.art(lv.towers.map(t => 'tower.' + t));
   if (mode && !kit) {
     left(h, 'Tháp dùng được', L + 22, T + 149, 12, C.muted);
-    lv.towers.forEach((id, i) => { const c = tile(h, L + 50 + i * 72, T + 207, 67, 80, C.line, 0x262528), a = Art.towerIcon(id, 50), nm = fit(plain(DATA.towers[id].name, 9.5, C.armor, { fontWeight: '700' }), 61); a.y = -10; nm.y = 27; c.addChild(a, nm); });
+    lv.towers.forEach((id, i) => { const c = tile(h, L + 50 + i * 72, T + 207, 67, 80, C.line, 0x262528), nm = fit(plain(DATA.towers[id].name, 9.5, C.armor, { fontWeight: '700' }), 61); nm.y = 27; c.addChild(nm); if (pics) { const a = Art.towerIcon(id, 50); a.y = -10; c.addChild(a); } });
     byes(); return;
   }
   if (kit && !mode) (['thap', 'vat'] as const).forEach((q, i) => button(h, q === 'thap' ? `Tháp ${kit.length}/${kit.length}` : 'Vật phẩm', L + 74 + i * 112, T + 149, 104, 26, gear === q ? C.accent : C.panelHi, 12, () => { gear = q; audio.play('tap'); h.redraw(); }));
@@ -155,7 +158,7 @@ export function drawPrep(h: SheetHost, first: string, saved: World | null, start
     const cur = m.kit.filter(id => kit.includes(id)), order = [...kit.filter(id => !cur.includes(id)), ...cur];
     lv.towers.forEach((id, i) => {
       const on = kit.includes(id), c = tile(h, L + 50 + i * 72, T + 207, 67, 80, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { kitPicked = id; if (!on) { m.kit = [...order.slice(1), id]; saveMeta(m); } audio.play('tap'); h.redraw(); });
-      const a = Art.towerIcon(id, 50); a.y = -10; a.alpha = on ? 1 : 0.5; c.addChild(a);
+      if (pics) { const a = Art.towerIcon(id, 50); a.y = -10; a.alpha = on ? 1 : 0.5; c.addChild(a); }
       const nm = fit(plain(DATA.towers[id].name, 9.5, on ? C.gold : C.muted, { fontWeight: '700' }), 61); nm.y = 27; c.addChild(nm);
       if (kitPicked === id) c.addChild(new Graphics().rect(-24, 37, 48, 2.5).fill(C.accent));
     });
@@ -219,9 +222,11 @@ export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Co
     const pg = plain(`${foePage + 1}/${pages}`, 12, C.muted); pg.position.set(L + 86, -T - 26); h.box.addChild(pg);
     button(h, '»', L + 130, -T - 26, 52, 30, C.panelHi, 15, () => { foePage = Math.min(pages - 1, foePage + 1); h.redraw(); }, foePage < pages - 1);
   }
+  const pics = h.art(ids.filter(id => known.has(id)).map(id => (tab === 'dich' ? 'enemy.' : 'tower.') + id));
   ids.forEach((id, i) => {
     const dich = tab === 'dich', on = page[tab] === id, c = tile(h, dich ? L + 38 + (i % 3) * 48 : L + 52 + (i % 2) * 70, dich ? T + 66 + Math.floor(i / 3) * 40 : T + 86 + Math.floor(i / 2) * 64, dich ? 45 : 64, dich ? 37 : 58, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { page[tab] = id; form = ''; h.redraw(); });
     if (!known.has(id)) { const q = txt('?', 26, C.muted); c.addChild(q); return; }
+    if (!pics) return;
     if (tab === 'thap') { const a = Art.towerIcon(id, 48); c.addChild(a); }
     else { const u = Art.unit('enemy.' + id), z = 29 / Math.max(28, u.height), a = stage('enemy.' + id, z); a.y = 14 + (DATA.enemies[id].flying ? 30 * z : 0); c.addChild(a); }
   });
@@ -240,7 +245,7 @@ export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Co
   const t = DATA.towers[id], f = form && t.forms?.[form];
   left(h, f ? f.name : t.name, x + 8, T + 78, 19, C.gold, 0, true);
   left(h, f ? f.blurb : t.blurb ?? '', x + 8, T + 96, 12.5, C.armor, w - 110);
-  const pic = Art.towerIcon(id, 78, f ? 4 : 3, form); pic.position.set(x + w - 52, T + 112); h.box.addChild(pic);
+  if (pics) { const pic = Art.towerIcon(id, 78, f ? 4 : 3, form); pic.position.set(x + w - 52, T + 112); h.box.addChild(pic); }
   if (f) f.skills.forEach((s, i) => {
     const y = T + 158 + i * 52, ic = Art.icon(s.icon as IconId, 26, form === 'a' ? 0xffb347 : 0x6fd8ff); ic.position.set(x + 24, y + 10); h.box.addChild(ic);
     left(h, s.name, x + 48, y, 13.5, C.gold, 0, true); left(h, s.blurb, x + 48, y + 9, 12, C.armor, w - 60);

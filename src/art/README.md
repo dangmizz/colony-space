@@ -55,3 +55,6 @@ Nhân vật quay trái/phải bằng lật ngang; chỉ cần vẽ hướng ph�
 1. Đặt ảnh gốc vào `art-src/`, ghi khung cắt ở `tools/anh/cat.json`, chạy `npm run anh -- <phần>`.
 2. Món mới thì viết lớp theo giao diện trong `types.ts` rồi trỏ id trong `registry.ts`.
 3. Mở `npm run dev` rồi `/preview-art.html` để xem, sau đó vào trận.
+
+## Ảnh nạp theo cảnh
+Mỗi cảnh chỉ nạp tấm ảnh nó cần (`src/app/needs.ts`), rời cảnh thì bỏ. Thêm địch, tháp, hero hay thẻ dạy mới: khai tấm ảnh trong `registry.ts` (`BREAK`, `TOWER_SHEET`, `FRAMED`) và `CARDS` của `needs.ts`, rồi chạy `npm run thu-nen`. Thiếu tấm thì game vẽ hình tạm và báo lỗi trong bảng điều khiển.

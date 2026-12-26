@@ -129,11 +129,11 @@ export class Overlay {
       hint.position.set(left ? w / 2 - 60 : -w / 2 + 160, 38);
       box.addChild(hint);
       // nút bỏ qua
-      const skip = makeButton('Bỏ qua', 84, 36, C.panelHi, 13);
+      const skip = makeButton('Bỏ qua', 88, 44, C.panelHi, 13);
       skip.view.scale.set(k);
-      skip.view.position.set(s.LW - s.safe.r - 52 * k, s.safe.t + 28 * k);
+      skip.view.position.set(s.LW - s.safe.r - 52 * k, s.safe.t + 30 * k);
       this.root.addChild(box, skip.view);
-      this.btns.push({ view: skip.view, hit: () => hitRect(s, skip.view, 84, 34), onTap: () => { const d = spec.onDone; this.close(); d(); } });
+      this.btns.push({ view: skip.view, hit: () => hitRect(s, skip.view, 100, 56), onTap: () => { const d = spec.onDone; this.close(); d(); } });
       this.box = box;
       // tiếng bộ đàm
       audio.play('tap', 0.6);

@@ -11,6 +11,7 @@ import { C, plain, txt } from './draw';
 import { showBackup } from './modal';
 import type { Screen } from './screen';
 import { settingsCard } from './settings';
+import { updates } from './updates';
 import { MODES } from '../core/modes';
 import { UiScene } from './ui-scene';
 import story from '../data/story.json';
@@ -129,6 +130,7 @@ export class Title extends UiScene {
       this.box.children[0]?.scale.set(1 + Math.sin(this.t * 3) * 0.02);
     }
     this.overlay.update(dt);
+    if (this.t > 2) updates.offer(this.overlay);
   }
 
   protected tapEmpty() {

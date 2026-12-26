@@ -122,6 +122,7 @@ try {
     // mọi thẻ dạy cơ chế, mỗi thẻ ba thời điểm; tự bước đồng hồ cho khỏi chờ
     const L = JSON.parse(await ev(`JSON.stringify(__db84.lessons)`));
     await ev(`__db84.startBattle('level5', false)`); await sleep(1200); await skipTalk();
+    await ev('__db84.art.need(__db84.art.all)'); 
     for (const id of Object.values(L).flat()) { await ev(`__db84.app.ticker.stop();${S}.simpleCard('${id}')`); for (const [i, n] of [[0, 45], [1, 45], [2, 75]]) { await ev(`(()=>{for(let i=0;i<${n};i++)${S}.overlay.update(0.033);__db84.app.render()})()`); await shot(id + i); } }
   } else if (mode === 'saoluu') {
     // sao lưu và nhảy màn: tự chép sau trận, xoá sạch rồi cứu lại, mã, nhảy màn
@@ -139,6 +140,7 @@ try {
   } else if (mode === 'hinh') {
     // bảng hình: ba tháp mới đủ cấp, mọi địch và hero mới
     await ev(`__db84.startBattle('level9', false)`); await sleep(1500); await skipTalk();
+    await ev('__db84.art.need(__db84.art.all)'); 
     await ev(`(()=>{const b=${S},A=__db84.app,Art=__db84.art,C=b.worldC.constructor;A.ticker.stop();b.root.visible=false;const G=window.__g=new C();A.stage.addChild(G);
       const bg=Art.picture('man_9');bg.width=2400;bg.height=1320;bg.position.set(-500,-450);G.addChild(bg);window.__x=[];
       window.__dat=(a,x,y,k)=>{const r=a.root??a;r.scale.set(k);r.position.set(x,y);G.addChild(r);if(a.update)__x.push(a);return a};
@@ -153,6 +155,7 @@ try {
     if (lv >= 14) await ev(`(()=>{__db84.backup.jumpTo(${lv});const m=__db84.loadMeta();m.team=${JSON.stringify(doi)};__db84.saveMeta(m)})()`);
     await ev(`__db84.startBattle('${id}', false)`); await sleep(1600); await shot('thoai'); await skipTalk(); await sleep(500); await shot('dau_tran');
     const nk = await ev(`${S}.ctx.slots.findIndex((_,i)=>${S}.ctx.level.slots[i].lock)`); if (nk >= 0) { const p = await ev(`${S}.ctx.slots[${nk}]`); await world(p.x, p.y); await sleep(250); await shot('o_khoa'); await ev(`${S}.sel={k:'none'}`); }
+    await ev('__db84.art.need(__db84.art.all)'); // xây đủ tám tháp, kể cả tháp ngoài bộ đang mang
     await ev(`(()=>{const b=${S};b.world.gold=99999;b.world.kit=null;for(const k of ['enemy.','reaction.'])b.meta.seen.push(...['bogi','chuotmay','xeui','ruoiquet','saumuoi','mayhan','baotu','namno','doiquang','khigai','rebo','robotkhien','cuathep','rancat','dronekhien','cotkhien','menam','cuaxac','maybang','soithep','xetangco','phasong','casau','vebinh','ongnano','kelai','tau1','tongquan','shatter','crack','conduct','overload'].map(x=>k+x));b.ctx.slots.forEach((_,i)=>{if(b.ctx.level.slots[i].lock)b.cmd({c:'unlock',slot:i})})})()`); await sleep(300);
     const cs = await ev(`(()=>{const L=${S}.ctx.level;return {gate:L.gates?.at[0],lamp:L.lamps?.[0],crane:!!L.crane,n:L.slots.length,tw:L.towers,boss:!!L.boss,waves:L.waves.length,st:L.stages?.length??0,rail:!!L.rail,rain:!!L.rain}})()`);
     if (cs.st) { await ev(`${S}.world.map.stage=${cs.st}`); await sleep(500); await cards(); await sleep(900); await shot('mo_mat_tran'); }

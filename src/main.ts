@@ -7,6 +7,8 @@ import { Screen, settings } from './app/screen';
 import { perf } from './app/perf';
 import { applySettings } from './app/settings';
 import type { Mode } from './core/modes';
+import { battleFiles, MAP_FILES } from './app/needs';
+import { updates } from './app/updates';
 import { Title } from './app/title';
 import { Comic, Page } from './app/comic';
 import story from './data/story.json';
@@ -45,16 +47,25 @@ async function boot() {
   // Luồng 15 phút đầu: màn mở máy → truyện tranh (lần đầu) → bản đồ vùng → trận → bản đồ...
   // Mỗi cảnh khai ảnh trọn khổ nó cần: nạp xong mới đổi cảnh, đổi xong thì bỏ ảnh của cảnh cũ cho nhẹ bộ nhớ.
   let turn = 0;
+  /** Tải hụt ảnh của cảnh sắp mở: đứng yên ở cảnh cũ và cho thử lại. Trận đã xong thì không có đường lui nên chỉ có nút Thử lại. */
+  const retryCard = (retry: () => void, back: boolean) => {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="card"><div class="in"><h2>Chưa tải được hình</h2><p class="hint">Kiểm tra mạng rồi thử lại. Tiến trình đã lưu.</p><div class="row">${back ? '<button>Để sau</button>' : ''}<button class="primary">Thử lại</button></div></div></div>`;
+    m.querySelectorAll('button').forEach(b => { b.onclick = () => { m.remove(); if (b.className) retry(); }; });
+    document.body.appendChild(m);
+  };
   const change = async (files: string[], make: () => Scene) => {
     const me = ++turn, wait = setTimeout(() => document.body.classList.add('cho'), 250);
-    try { await Art.need(files); } finally { clearTimeout(wait); document.body.classList.remove('cho'); }
+    // bảng đang mở trên bản đồ có thể bỏ bớt ảnh trong lúc chờ: nạp tới khi đủ
+    try { do await Art.need(files); while (!Art.ready(files) && me === turn); } catch (e) { console.warn(e); if (me === turn) retryCard(() => change(files, make), !(screen.scene instanceof Battle)); return; }
+    finally { clearTimeout(wait); document.body.classList.remove('cho'); }
     if (me !== turn) return; // đã có lệnh đổi cảnh khác
     screen.setScene(make()); Art.keep(files);
   };
   const toTitle = () => change(['momay.webp'], () => new Title(screen, { start: onStart, resume: () => resumeBattle() }));
   /** Thắng trận cuối: chiếu cảnh kết rồi mới về bản đồ. */
-  const ending = (r: BattleResult) => { const pages: Page[] = story.ending[trueEnding(loadMeta()) ? 'true' : 'open']; return change(pages.map(p => `${p.art}.webp`), () => new Comic(screen, () => { change(['vietnam.webp'], () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); }, pages)); };
-  const toMap = (r?: BattleResult) => { if (r) void autoCopy(); if (r?.won && !r.mode && DATA.levels[r.levelId]?.finale) return ending(r); return draft ? startBattle('thu', false) : change(['vietnam.webp'], () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); };
+  const ending = (r: BattleResult) => { const pages: Page[] = story.ending[trueEnding(loadMeta()) ? 'true' : 'open']; return change(pages.map(p => `${p.art}.webp`), () => new Comic(screen, () => { change(MAP_FILES, () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); }, pages)); };
+  const toMap = (r?: BattleResult) => { if (r) void autoCopy(); if (r?.won && !r.mode && DATA.levels[r.levelId]?.finale) return ending(r); return draft ? startBattle('thu', false) : change(MAP_FILES, () => new WorldMap(screen, { play: startBattle, title: toTitle }, r)); };
   function onStart() {
     requestPersist();
     const m = loadMeta();
@@ -75,7 +86,7 @@ async function boot() {
       if (b && b.world.levelId === levelId && b.world.mode === mode) restored = b.world;
     } else clearBattle();
     const deps = { screen, levelId, mode, toMap, restart: () => { startBattle(levelId, false, mode); }, reload: () => { startBattle(levelId, true, mode); } };
-    return change([Art.mapFile(DATA.levels[levelId].map)], () => {
+    return change(battleFiles(loadMeta(), levelId, mode, restored), () => {
       try { return new Battle(deps, restored); } catch (e) {
         // Bản lưu trận hỏng hoặc không khớp dữ liệu: bỏ và mở trận mới.
         console.error(e);
@@ -90,10 +101,13 @@ async function boot() {
   // Máy đỡ nóng: cảnh đứng yên (bản đồ, bảng, tạm dừng) chỉ vẽ 30 khung mỗi giây, trong trận và lúc đang chạm thì vẽ đủ 60.
   // Đặt 70 và 32 chứ không phải 60 và 30: PixiJS làm tròn xuống mili giây nên đặt đúng 60 thì màn 60 Hz cứ hơn chục khung lại bỏ một.
   app.ticker.maxFPS = 70;
+  // Rời ứng dụng ở bất kỳ cảnh nào thì tắt tiếng; cảnh trận tự tạm dừng và lưu riêng.
+  document.addEventListener('visibilitychange', () => { audio.suspend(document.hidden); if (!document.hidden) updates.check(); });
+  save.onWrite(ok => { const n = document.getElementById('loi-luu')!; n.hidden = ok; });
   app.ticker.add(t => { screen.scene?.update(t.deltaMS); app.ticker.maxFPS = screen.busy && !settings.eco ? 70 : 32; });
   if (draft) { DATA.levels.thu = { ...JSON.parse(draft), id: 'thu', test: true }; startBattle('thu', false); }
   else toTitle();
-  (window as any).__db84 = { screen, app, startBattle, toMap, toTitle, art: Art, loadMeta, saveMeta, save, backup, lessons: tutorial.lessons };
+  (window as any).__db84 = { screen, app, startBattle, toMap, toTitle, art: Art, audio, loadMeta, saveMeta, save, backup, lessons: tutorial.lessons };
 }
 
 boot().catch(e => {
@@ -113,9 +127,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       w.addEventListener('statechange', () => { if (w.state === 'installed') done = true; if (w.state === 'redundant' && !done) again('cài dở'); });
     };
     try {
-      const reg = await navigator.serviceWorker.register('./sw.js');
+      const reg = await navigator.serviceWorker.register('./sw.js'); updates.watch(reg);
       watch(reg.installing);
-      reg.onupdatefound = () => watch(reg.installing);
+      reg.onupdatefound = () => { watch(reg.installing); updates.watch(reg); };
       if (tries && reg.active && !reg.installing) await reg.update();
     } catch (e) { again(e); }
   };
