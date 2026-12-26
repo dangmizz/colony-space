@@ -15,6 +15,8 @@ export interface CardSpec {
   art?: () => { view: Container; update?(dt: number): void };
   buttons: CardButton[];
   width?: number;
+  /** Số cột nút; để trống thì tới 3 nút xếp một cột, nhiều hơn xếp hai. */
+  cols?: number;
   /** Sân khấu rộng cho thẻ dạy cơ chế: gốc ở giữa, 364×146. */
   stage?: boolean;
   /** Chạm chỗ nào cũng là bấm nút đầu. */
@@ -59,7 +61,7 @@ export class Overlay {
       const cd = spec.card;
       const dim = new Graphics().rect(0, 0, s.LW, s.LH).fill({ color: C.dim, alpha: cd.dim ?? 0.55 });
       this.root.addChild(dim);
-      const nb = cd.buttons.length, two = nb > 3, w = cd.width ?? (two ? 400 : 320), BH = 40, STEP = 47, rows = two ? Math.ceil(nb / 2) : nb;
+      const nb = cd.buttons.length, cols = cd.cols ?? (nb > 3 ? 2 : 1), two = cols > 1, w = cd.width ?? (two ? 400 : 320), BH = 40, STEP = 47, rows = Math.ceil(nb / cols);
       const art = cd.art?.();
       const artH = art ? (cd.stage ? 156 : 124) : 0;
       const body = plain(cd.text, 14, C.armor, { wordWrap: true, wordWrapWidth: w - 40, align: 'center', lineHeight: 19 });
@@ -75,11 +77,12 @@ export class Overlay {
       if (art) {
         const holder = new Container();
         const shape = cut(w - 32, artH - 10, 10, 0, (artH - 10) / 2);
-        const bg = new Graphics().poly(shape).fill(cd.stage ? 0x4a4540 : 0x3a3734); if (!cd.stage) bg.ellipse(0, artH - 26, w * 0.4, 24).fill(0x8f8985); bg.poly(shape).stroke({ width: 1.5, color: C.line });
+        const bg = new Graphics().poly(shape).fill(cd.stage ? 0x4a4540 : 0x3a3734), rim = new Graphics().poly(shape).stroke({ width: 1.5, color: C.line });
+        const inside = new Container(); if (!cd.stage) inside.addChild(new Graphics().ellipse(0, artH - 26, w * 0.4, 24).fill(0x8f8985));
         const mask = new Graphics().poly(shape).fill(0xffffff);
         art.view.position.set(0, cd.stage ? (artH - 10) / 2 : artH - 28);
-        holder.addChild(bg, art.view, mask);
-        art.view.mask = mask;
+        inside.addChild(art.view); inside.mask = mask; // bệ sáng cũng cắt theo khung
+        holder.addChild(bg, inside, rim, mask);
         holder.y = y;
         box.addChild(holder);
         if (art.update) this.updaters.push(dt => art.update!(dt));
@@ -90,8 +93,8 @@ export class Overlay {
       box.addChild(body);
       y = h / 2 - rows * STEP - 7;
       cd.buttons.forEach((b, i) => {
-        const bw = two ? (nb % 2 && i === nb - 1 ? w - 40 : (w - 50) / 2) : Math.min(210, w - 40), mb = makeButton(b.label, bw, BH, b.color ?? C.accent, 15);
-        mb.view.position.set(two && !(nb % 2 && i === nb - 1) ? (i % 2 ? 1 : -1) * (bw / 2 + 5) : 0, y + STEP / 2 + (two ? Math.floor(i / 2) : i) * STEP);
+        const wide = two && i === nb - 1 && nb % cols === 1, bw = wide ? w - 40 : two ? (w - 30 - cols * 10) / cols : Math.min(210, w - 40), mb = makeButton(b.label, bw, BH, b.color ?? C.accent, 15);
+        mb.view.position.set(two && !wide ? (i % cols - (cols - 1) / 2) * (bw + 10) : 0, y + STEP / 2 + Math.floor(i / cols) * STEP);
         box.addChild(mb.view);
         this.btns.push({ view: mb.view, hit: () => hitRect(s, mb.view, bw, 46), onTap: b.onTap });
       });

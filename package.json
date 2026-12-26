@@ -1,7 +1,7 @@
 {
   "name": "do-bo-84",
-  "version": "0.0.1",
-  "description": "Đổ Bộ 84 — tower defense PWA, Phase 0",
+  "version": "1.0.1",
+  "description": "Đổ Bộ 84: tower defense PWA",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

@@ -216,10 +216,10 @@ for (const levelId of ['level1', 'level2']) {
 
 // Không ô tháp, lối ra nào nằm dưới hàng nút, trên mọi cỡ màn hình.
 {
-  const { baseScale, ROW_H, strips } = await import('../src/app/hud');
+  const { baseScale, ROW_H, strips, underTop } = await import('../src/app/hud');
   const { DATA } = await import('../src/core/data');
   const bad: string[] = [];
-  for (const [ten, LW, LH, l, r, b] of [['667x375', 667, 375, 0, 0, 0], ['800x360', 800, 360, 0, 0, 0], ['844x390', 844, 390, 47, 34, 0], ['852x393 ngang', 852, 393, 59, 59, 21], ['915x412', 915, 412, 0, 0, 0], ['956x440', 956, 440, 62, 62, 0], ['1024x768', 1024, 768, 0, 0, 20]] as const) {
+  for (const [ten, LW, LH, l, r, b] of [['667x375', 667, 375, 0, 0, 0], ['800x360', 800, 360, 0, 0, 0], ['844x390', 844, 390, 47, 34, 0], ['844x390 không lề', 844, 390, 0, 0, 0], ['852x393 ngang', 852, 393, 59, 59, 21], ['915x412', 915, 412, 0, 0, 0], ['956x440', 956, 440, 62, 62, 0], ['1024x768', 1024, 768, 0, 0, 20]] as const) {
     const safe = { l, t: 0, r, b }, ui = Math.max(0.75, Math.min((LW - l - r) / 640, (LH - b) / 360));
     for (const id of DATA.levelOrder) {
       const L = DATA.levels[id], sc = baseScale({ LW, LH }, L.world), st = strips({ LW, LH, safe, ui }, Math.min(2, L.heroes.length), !!L.ults, 3);
@@ -228,6 +228,7 @@ for (const levelId of ['level1', 'level2']) {
       for (const s of spots) {
         const x = LW / 2 + (s.x - 400) * sc, y = LH / 2 + (s.y - 225) * sc;
         if (y + 17 * sc > st.top && (x - 26 * sc < st.left || x + 26 * sc > st.right)) bad.push(`${ten} ${id} ${s.n}`);
+        if (s.n !== 'lối ra' && underTop({ LW, LH, safe, ui }, x, y, sc)) bad.push(`${ten} ${id} ${s.n} (bảng trên)`);
       }
     }
   }

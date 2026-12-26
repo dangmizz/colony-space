@@ -4,6 +4,7 @@ import * as backup from './save/backup';
 import tutorial from './data/tutorial.json';
 import { Application } from 'pixi.js';
 import { Screen, settings } from './app/screen';
+import { perf } from './app/perf';
 import { applySettings } from './app/settings';
 import type { Mode } from './core/modes';
 import { Title } from './app/title';
@@ -36,7 +37,7 @@ async function boot() {
     ...['700 20px "Chakra Petch"', '600 14px "Be Vietnam Pro"', '700 14px "Be Vietnam Pro"'].map(f => document.fonts.load(f, DAU).catch(() => [])),
   ]);
   load.remove();
-  const screen = new Screen(app);
+  const screen = new Screen(app); perf.attach(app);
   const meta = loadMeta(); applySettings(meta);
   audio.setMusic(meta.settings.music);
   audio.setSfx(meta.settings.sfx);

@@ -32,3 +32,11 @@ export function strips(v: View, heroes: number, ults: boolean, items: number) {
     right: items ? v.LW - v.safe.r - GAP + (itemX(items - 1) - BOX / 2) * v.ui : v.LW,
   };
 }
+
+/** Hai cụm ở mép trên, tính bằng điểm màn hình: bảng mạng, vàng, đợt (trái) và nút tốc độ, tạm dừng (phải). */
+export function topBars(v: View) {
+  const k = v.ui, y = v.safe.t + GAP, l = v.safe.l + GAP, r = v.LW - v.safe.r - GAP;
+  return [{ x0: l, y0: y, x1: l + 229 * k, y1: y + 41 * k }, { x0: r - 101 * k, y0: y, x1: r, y1: y + 43 * k }];
+}
+/** Bãi đáp tâm (x, y) điểm màn hình có chạm cụm nào ở mép trên không. */
+export const underTop = (v: View, x: number, y: number, sc: number) => topBars(v).some(b => Math.hypot((x - Math.max(b.x0, Math.min(x, b.x1))) / (28 * sc), (y - Math.max(b.y0, Math.min(y, b.y1))) / (19 * sc)) < 1);

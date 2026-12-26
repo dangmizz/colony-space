@@ -17,6 +17,7 @@ import art1a from '../data/thu1a.json';
 import { audio } from '../audio/audio';
 import { bar, Btn, C, hitRect, inRect, makeButton, panel, plain, txt } from './draw';
 import { Overlay } from './overlay';
+import { perf } from './perf';
 import { baseScale, itemX, ROW_H, ROW_Y, rowLift, slotX, strips, UNIT_Z } from './hud';
 import { BLEED } from '../art/sprite/maps';
 import { LESSONS, LessonView } from './lessons';
@@ -96,7 +97,7 @@ export class Battle implements Scene {
   private shards = new Map<number, Sprite>();
   private trails: Trail[] = []; private trailPool: Sprite[] = [];
   private scorch: { s: Sprite; t: number }[] = [];
-  private frames: number[] = []; private slowT = 0;
+  private frames: number[] = []; private slowT = 0; private perfT: Text | null = null;
   private dead = false;
   private fx: Fx[] = [];
   private beams: { x1: number; y1: number; x2: number; y2: number; life: number; w?: number }[] = [];
@@ -222,7 +223,7 @@ export class Battle implements Scene {
   get busy() { return !this.paused && !this.intro; }
 
   destroy() {
-    this.dead = true;
+    this.dead = true; perf.stop();
     document.removeEventListener('visibilitychange', this.onHidden);
     window.removeEventListener('pagehide', this.onPageHide);
     this.root.destroy({ children: true });
@@ -765,6 +766,8 @@ export class Battle implements Scene {
     this.watchFrames(dtMs);
     const tick = this.ctx.dt;
     const blocked = this.paused || this.ended || this.intro || this.overlay.active;
+    if (perf.on && !blocked) perf.frame(this.world.enemies.length, `${this.mode ? MODES[this.mode].name + ' · ' : ''}${this.ctx.level.name}`, settings.eco);
+    this.drawPerf();
     if (this.freeze > 0) this.freeze -= dt;
     else if (!blocked) {
       this.acc += dt * this.speed;
@@ -796,6 +799,16 @@ export class Battle implements Scene {
       this.root.position.set((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     } else this.root.position.set(0, 0);
     if (!this.overlay.active && this.pendingCards.length) this.pendingCards.shift()!();
+  }
+
+  /** Đo máy đang bật: một dòng nhỏ ở mép dưới, giữa hai cụm nút, đổi mỗi giây. */
+  private drawPerf() {
+    if (!perf.live) { if (this.perfT) this.perfT.visible = false; return; }
+    const s = this.deps.screen;
+    if (!this.perfT) { this.perfT = txt('', 9, C.muted); this.ui.addChild(this.perfT); }
+    if (this.perfT.text !== perf.live) this.perfT.text = perf.live;
+    this.perfT.visible = true; this.perfT.scale.set(s.ui); const st = strips(s, Math.min(2, this.portraits.length), this.ultBtns.length > 0, 3), room = st.right - st.left - 12; if (this.perfT.width > room) this.perfT.scale.set(s.ui * room / this.perfT.width);
+    this.perfT.position.set((st.left + st.right) / 2, s.LH - s.safe.b * 0.25 - 8 * s.ui);
   }
 
   /** Máy yếu: dưới 45 khung/giây liền 3 giây thì bớt hạt và độ nét một mức. */
@@ -1952,7 +1965,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
 
   // ---------------- tạm dừng ----------------
 
-  private keep() { if (!this.ctx.level.test) saveBattle(this.world); }
+  private keep() { perf.save(); if (!this.ctx.level.test) saveBattle(this.world); }
 
   private pauseAndSave() {
     if (this.ended) return;
@@ -1986,7 +1999,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
   private fresh: { name: string; cores: number }[] = [];
   private finish(res: 'win' | 'lose') {
     if (this.ended) return;
-    this.ended = true;
+    this.ended = true; perf.save();
     this.sel = { k: 'none' };
     this.tip = null; this.refreshTip();
     clearBattle();

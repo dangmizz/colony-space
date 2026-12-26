@@ -115,7 +115,7 @@ export class MapFx {
         if (!first && i === w.map.stage - 1) for (const q of this.lone[s.path]) if (Math.random() < 0.35) dust(this.bits, q.x, q.y);
         return;
       }
-      const icy = L.chapter === 4, pts = this.lone[s.path], line = (width: number, color: number, alpha: number) => { let l: P | undefined; for (const q of pts) { if (!l || Math.hypot(q.x - l.x, q.y - l.y) > 20) g.moveTo(q.x, q.y); else g.lineTo(q.x, q.y); l = q; } g.stroke({ width, color, alpha, join: 'round', cap: 'round' }); };
+      const icy = L.chapter === 4, pts = this.lone[s.path], line = (width: number, color: number, alpha: number) => { for (const r of runs(pts)) fadeRoad(g, r, width, color, alpha); };
       if (icy) { line(L.roadWidth + 26, 0xa9bdd0, 0.55); line(L.roadWidth + 14, 0xb4c7d8, 0.96); pts.forEach((q, k) => { if (k % 5 === 2) { const a = Math.sin(k * 7.3) * 15; g.ellipse(q.x + a, q.y - a * 0.7, 17, 7).fill({ color: k % 2 ? 0xd4e2ee : 0x9db4c9, alpha: 0.5 }); } if (k % 9 === 4) g.moveTo(q.x - 12, q.y - 3).lineTo(q.x - 2, q.y + 2).lineTo(q.x + 6, q.y - 4).lineTo(q.x + 14, q.y + 1).stroke({ width: 1.6, color: 0x5f7b95, alpha: 0.7 }); }); }
       else { line(L.roadWidth + 4, 0x101116, 0.68); pts.forEach((q, k) => { if (k % 11 === 6) g.moveTo(q.x - 7, q.y - 5).lineTo(q.x + 7, q.y + 5).moveTo(q.x + 7, q.y - 5).lineTo(q.x - 7, q.y + 5).stroke({ width: 3.4, color: C.red, alpha: 0.6, cap: 'round' }); }); }
     });
@@ -218,9 +218,7 @@ export class MapFx {
     const g = this.road, L = this.ctx.level, pts = this.lone[shut] ?? []; g.clear();
     if (this.box) { const b = pts[Math.min(6, pts.length - 1)]; this.box.visible = !!b; if (b) { this.box.position.set(b.x, b.y + 14); this.box.zIndex = b.y + 14; } }
     const col = L.shift ? 0xb98650 : 0x17161a, W = L.shift ? L.roadWidth + 4 : L.roadWidth - 4;
-    let run: P[] = [];
-    const flush = () => { if (run.length > 1) { g.moveTo(run[0].x, run[0].y); for (const q of run) g.lineTo(q.x, q.y); g.stroke({ width: W, color: col, alpha: L.shift ? 0.78 : 0.5, join: 'round', cap: 'round' }); } run = []; };
-    for (const q of pts) { const l = run[run.length - 1]; if (l && Math.hypot(q.x - l.x, q.y - l.y) > 20) flush(); run.push(q); } flush();
+    for (const r of runs(pts)) fadeRoad(g, r, W, col, L.shift ? 0.78 : 0.5);
     if (L.shift) pts.forEach((q, i) => { if (i % 3 === 0) { const a = Math.sin(i * 12.9) * 12; g.ellipse(q.x + a, q.y + a * 0.6, 24, 9).fill({ color: i % 2 ? 0xd3a064 : 0x9c6d3e, alpha: 0.35 }); } });
     else pts.forEach((q, i) => { if (i % 9 === 4) g.moveTo(q.x - 7, q.y - 5).lineTo(q.x + 7, q.y + 5).moveTo(q.x + 7, q.y - 5).lineTo(q.x - 7, q.y + 5).stroke({ width: 3.4, color: C.red, alpha: 0.8, cap: 'round' }); });
   }
@@ -255,6 +253,24 @@ export class MapFx {
     const hole = (x: number, y: number, r: number, a: number, op: GlobalCompositeOperation, col: string) => { g.save(); g.globalCompositeOperation = op; g.translate((x + 100) * k, (y + 50) * k); g.scale(1, sq); const q = g.createRadialGradient(0, 0, r * k * 0.55, 0, 0, r * k); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(-r * k, -r * k, r * k * 2, r * k * 2); g.restore(); };
     for (const i of w.map.lamps) { const l = this.ctx.level.lamps![i]; hole(l.x, l.y, l.r * 1.08, 1, 'destination-out', '0,0,0'); hole(l.x, l.y, l.r * 1.08, 0.2, 'source-over', '255,190,100'); }
     N.s.texture.source.update();
+  }
+}
+
+/** Tách dãy điểm thành từng đoạn liền nhau. */
+function runs(pts: P[]) {
+  const out: P[][] = [];
+  for (const q of pts) { const r = out[out.length - 1], l = r?.[r.length - 1]; if (l && Math.hypot(q.x - l.x, q.y - l.y) <= 20) r.push(q); else out.push([q]); }
+  return out.filter(r => r.length > 1);
+}
+/** Tô mặt đường đang đóng: chồng nhiều lớp mỏng, lớp sau ngắn hơn lớp trước, nên hai đầu nhạt dần vào chỗ nhập đường chứ không cắt cụt. */
+function fadeRoad(g: Graphics, pts: P[], width: number, color: number, alpha: number) {
+  const at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const len = at[at.length - 1], N = 24, step = Math.min(2.5, len / (N * 2.5)), a = 1 - Math.pow(1 - alpha, 1 / N);
+  const mid = (d: number): P => { let i = 1; while (i < at.length - 1 && at[i] < d) i++; const t = (d - at[i - 1]) / Math.max(0.001, at[i] - at[i - 1]), p = pts[i - 1], q = pts[i]; return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }; };
+  for (let n = 0; n < N; n++) {
+    const from = n * step, to = len - n * step, s = mid(from), e = mid(to);
+    g.moveTo(s.x, s.y); pts.forEach((q, i) => { if (at[i] > from && at[i] < to) g.lineTo(q.x, q.y); }); g.lineTo(e.x, e.y);
+    g.stroke({ width, color, alpha: a, join: 'round', cap: 'butt' });
   }
 }
 

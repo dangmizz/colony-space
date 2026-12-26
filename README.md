@@ -29,6 +29,7 @@ Bản chơi thử: https://dangmizz.github.io/do-bo-84/
 
 - `src/data/*.json`: mọi con số (tháp, địch, hero, luật, màn). Không viết cứng số trong mã.
 - `src/core/`: lõi mô phỏng 30 nhịp/giây, không đụng DOM hay PixiJS, chạy được trong Node.
+- `src/app/perf.ts`: đo khung hình trong trận trên máy thật, bật ở Cài đặt → Đo máy.
 - `src/save/`: bản lưu có phiên bản, hai bản A/B có mã kiểm, mã xuất/nhập. `backup.ts`: tự chép sau trận, lưu ra tệp, cứu bản lưu, nhảy màn.
 - `src/core/modes.ts`, `src/data/modes.json`: thử thách và Vô Tận. `src/save/progress.ts`: thành tựu.
 - `src/app/`: các cảnh (mở máy `title.ts`, truyện tranh `comic.ts`, bản đồ Việt Nam `worldmap.ts` (số liệu ở `src/data/map.json`), trận `battle.ts`, cơ chế bản đồ màn 5–20 `mapfx.ts`, thẻ dạy động `lessons.ts`, bảng nâng cấp, chuẩn bị và sổ tay `sheets.ts`), lớp phủ thẻ và thoại `overlay.ts`, chạm. Cầm dọc thì tự xoay khung 90°.
