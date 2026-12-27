@@ -1652,6 +1652,16 @@ export function computeDamage(ctx: Ctx, armor: number, insulated: boolean, shiel
   return { hp: d, shield: shieldLeft };
 }
 
+/** Nâng cấp ăn theo mỗi Phản Ứng: Nhịp Tim giảm hồi tuyệt chiêu, Lan Rộng làm lạnh (Vỡ Vụn) hoặc nứt giáp con gần nhất. */
+function reactionPerks(w: World, ctx: Ctx, e: Enemy, cold: boolean) {
+  if (ctx.mods.reactionHero) for (const h of w.heroes) h.ultAt -= ctx.mods.reactionHero;
+  if (!ctx.mods.reactionSpread) return;
+  let near: Enemy | undefined, nd = 70;
+  for (const o of w.enemies) { const d = Math.hypot(o.x - e.x, o.y - e.y); if (o !== e && o.hp > 0 && d < nd) { nd = d; near = o; } }
+  if (!near) return;
+  if (cold) chill(w, ctx, near, 0.35, 1.5); else near.crackUntil = Math.max(near.crackUntil, w.time + ctx.rules.reactions.crack.seconds);
+}
+
 function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGroup, flash: boolean, explosive: boolean, pierce = 0, plain = false) {
   if (e.hp <= 0 || hacked(w, e)) return;
   if (w.time < e.freezeUntil) amount *= 1 + e.brittle;
@@ -1690,14 +1700,7 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
       for (const o of near) hurtEnemy(w, ctx, o, amount * R.conduct.factor * (1 + ctx.mods.reactionPower), 'electric', true, false, 0, true);
     }
   }
-  if (react) {
-    if (ctx.mods.reactionHero) for (const h of w.heroes) h.ultAt -= ctx.mods.reactionHero;
-    if (ctx.mods.reactionSpread) {
-      let near: Enemy | undefined, nd = 70;
-      for (const o of w.enemies) { const d = Math.hypot(o.x - e.x, o.y - e.y); if (o !== e && o.hp > 0 && d < nd) { nd = d; near = o; } }
-      if (near) { if (explosive) chill(w, ctx, near, 0.35, 1.5); else near.crackUntil = Math.max(near.crackUntil, w.time + R.crack.seconds); }
-    }
-  }
+  if (react) reactionPerks(w, ctx, e, explosive);
   const armor = (w.time < (e.boss?.openUntil ?? 0) ? 0 : D0.armor) * (1 - pierce) * (w.time < e.crackUntil ? R.crack.armorMult : 1);
   const r = computeDamage(ctx, armor, D0.insulated, e.shield, amount, group);
   // Quá Tải: điện phá vỡ khiên thì khiên nổ, đau mọi con đứng gần.
@@ -1707,6 +1710,7 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
     const boom = Math.max(40, e.maxShield ?? 0) * R.overload.factor * (1 + ctx.mods.reactionPower);
     e.shield = 0;
     for (const o of [...w.enemies]) if (o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= R.overload.radius) hurtEnemy(w, ctx, o, boom, 'electric', true, false, 0, true);
+    reactionPerks(w, ctx, e, false);
   }
   const took = Math.min(e.hp, r.hp) + Math.max(0, e.shield - r.shield); tally.all += took; if (tally.on) tally.hero += took;
   e.shield = r.shield;

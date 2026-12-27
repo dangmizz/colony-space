@@ -39,6 +39,17 @@ for (const [m, hero, k] of [['luoigat', 'an', 'whirl'], ['kiemplasma', 'an', 'sl
 { const hurt = (b: Partial<Build>) => { const a = lab('an', b, 'bogi', 1); a.h.stillAt = -9; a.go(4); return a.h.maxHp - a.h.hp; }; const x = hurt({ gear: [{ m: 'giaptoatau', r: 1 }] }), y = hurt(g('giaptoatau')); check('Giáp Toa Tàu bớt 14% khi đứng yên', Math.abs(y / x - 0.86) < 0.03, (y / x).toFixed(2)); }
 { const a = lab('an', g('giaydongluc'), 'bogi', 1), b = lab('an', g('giaydongluc', 1), 'bogi', 1); for (const q of [a, b]) { applyCommand(q.w, q.ctx, { c: 'moveHero', hero: q.h.id, x: q.h.x + 260, y: q.h.y }); q.go(0.5); } check('Giày Động Lực lướt đi trước', a.h.x > b.h.x + 40, `${(a.h.x - b.h.x).toFixed(0)} điểm`); }
 { const a = lab('an', g('giayrutco')); check('Giày Rụt Cổ', a.ctx.heroes.an.respawnSeconds === DATA.heroes.an.respawnSeconds - 5); }
+// Quá Tải cũng được Nhịp Tim và Lan Rộng
+{ const run = (on: number) => {
+    const ctx = makeCtx('level10', { ...makeCtx('level10').mods, reactionHero: on, reactionSpread: on }), w = createWorld(ctx, 5, { team: ['an', 'vy'] });
+    applyCommand(w, ctx, { c: 'callWave' }); for (let i = 0; i < 300 && !w.enemies.length; i++) step(w, ctx); w.wave.spawns = [];
+    const e0 = w.enemies[0]; if (!e0) throw new Error('không có địch để thử');
+    w.enemies = [0, 1].map(i => { const q = ctx.paths[0].at(300 - i * 30); return { ...structuredClone(e0), id: 900 + i, type: i ? 'xeui' : 'robotkhien', path: 0, dist: 300 - i * 30, lane: 0, x: q.x, y: q.y, px: q.x, py: q.y, hp: 5000, maxHp: 5000, shield: i ? 0 : 20, maxShield: i ? 0 : 200, slowUntil: 0 }; });
+    w.projectiles = [{ id: 990, kind: 'shard', sx: 0, sy: 0, tx: 0, ty: 0, t: 0, flight: 0.01, target: 900, damage: 100, group: 'electric', splash: 0, slowPct: 0, slowSeconds: 0 }];
+    const ult = w.heroes.map(h => h.ultAt); w.events.length = 0; step(w, ctx);
+    return { n: w.events.filter(e => e.k === 'reaction' && e.kind === 'overload').length, cut: w.heroes.map((h, i) => ult[i] - h.ultAt), crack: w.enemies.find(e => e.id === 901)!.crackUntil > w.time };
+  }; const a = run(1), b = run(0);
+  check('Quá Tải được Nhịp Tim và Lan Rộng', a.n === 1 && a.cut.every(c => Math.abs(c - 1) < 1e-9) && a.crack && b.n === 1 && b.cut.every(c => c === 0) && !b.crack, JSON.stringify([a, b])); }
 // lưu giữa trận rồi chạy tiếp phải ra y hệt; bản v10 mở được
 { const all: Partial<Build> = { lv: TOP, pick: [0, 0, 1], gear: ['luoigat', 'giapphanluc', 'nonchihuy', 'giaydongluc'].map(m => ({ m, r: 3 })) }, a = lab('an', all); a.go(3); const ctx2 = makeCtx('level4', a.w.mods, undefined, a.w.builds), c: World = migrateWorld(JSON.parse(snapshot(a.w))); for (let i = 0; i < 600; i++) { step(a.w, a.ctx); step(c, ctx2); a.w.events.length = c.events.length = 0; } check('Lưu giữa trận rồi chạy tiếp ra y hệt', snapshot(a.w) === snapshot(c));
   const old = JSON.parse(snapshot(a.w)); old.v = 10; delete old.builds; const m = migrateWorld(old); check('Trận lưu v10 mở được', m.v === 11 && !!m.builds && !Object.keys(m.builds).length); }
