@@ -38,9 +38,12 @@ import diary from '../data/diary.json';
 import story from '../data/story.json';
 import tutorial from '../data/tutorial.json';
 
+/** Màu và tên từng hệ sát thương, cho vòng kháng dưới chân Giáp Thích Nghi. */
+const RESIST: Record<string, [number, string]> = { physical: [0xffa53a, 'VẬT LÝ'], laser: [0x6dff8a, 'LASER'], electric: [0xb98cff, 'ĐIỆN'], cold: [0x8fe6ff, 'BĂNG'], control: [0xd8d2c8, 'LÍNH'] };
 /** Tháp khắc chế một con địch, hợp nhất đứng trước. */
 function foesOf(ctx: Ctx, e: World['enemies'][number]): string[] {
   const d = ctx.enemies[e.type], D = defenceOf(ctx, e);
+  if (d.adapt) return ['laserbeam', 'machinegun', 'tesla', 'lasergun', 'shockwave', 'drone'].filter(k => ctx.towers[k].group !== e.resist);
   if (e.shield > 0) return d.flying ? ['tesla'] : ['tesla', 'shockwave'];
   if (D.armor >= 0.3) return ['lasergun', 'laserbeam'];
   if (d.burrow) return ['barrack', 'drone', 'shockwave'];
@@ -1272,6 +1275,9 @@ export class Battle implements Scene {
       case 'fix': { const s = this.slotViewPos(e.slot); sparks(this.bits, s.x, s.y - 20, 14, 130, 0xffe0a0); glowAt(this.bits, s.x, s.y - 24, 34, 0.5, 0xffd27a, 0.9); this.textFx(s.x, s.y - 70, 'Sửa xong', C.gold, 14); audio.play('upgrade', 0.7); break; }
       case 'hack': ringBits(this.bits, e.x, e.y - 12, 44, 0.5, VOLT, 1); sparks(this.bits, e.x, e.y - 16, 10, 120, 0xd9b8ff); this.textFx(e.x, e.y - 46, 'HACK!', VOLT, 17); audio.play('jam', 0.7); break;
       case 'blackout': { const v = this.enemyViews.get(e.id), s = this.slotViewPos(e.slot); if (v) this.zap([{ x: v.lx, y: this.midY(e.id) + v.ly }, { x: s.x, y: s.y - 30 }], 0.4, 1.4); glowAt(this.bits, s.x, s.y - 26, 44, 0.4, C.red, 0.9); this.textFx(s.x, s.y - 74, 'MẤT ĐIỆN', C.red, 15); audio.play('jam'); this.hint1('blackout', 'Tháp mất điện vài giây. Hạ xe phá sóng, hoặc để Chập đứng gần sửa ngay'); break; }
+      case 'jamWarn': { const v = this.enemyViews.get(e.id); if (v) this.textFx(v.lx, v.ly - 78, 'SẮP TẮT THÁP', C.red, 15); audio.play('ward'); break; }
+      case 'jamFail': { const v = this.enemyViews.get(e.id); if (v) this.textFx(v.lx, v.ly - 78, 'HỎNG NHỊP', C.gold, 15); break; }
+      case 'adapt': { const v = this.enemyViews.get(e.id), [c, name] = RESIST[e.group]; if (v) { this.textFx(v.lx, v.ly - 84, `KHÁNG ${name}`, c, 15); ringBits(this.bits, v.lx, v.ly, 60, 0.5, c, 0.9); } audio.play('ward'); break; }
       case 'gun': { const v = this.enemyViews.get(e.id); if (v) v.art.attack(); const y = e.y + (Art.unit('enemy.' + (this.world.enemies.find(q => q.id === e.id)?.type ?? 'xetangco')).center ?? -20); glowAt(this.bits, e.x, y, 26, 0.14, 0xffb347, 1); this.trail(e.x, y, e.tx, e.ty - 8); setTimeout(() => { if (!this.dead) bombBlast(this.bits, e.tx, e.ty, e.r * 0.8); }, 90); audio.play('boom', 0.7); this.bump(2); break; }
       case 'morph': { const v = this.enemyViews.get(e.id); if (v) { this.textFx(v.lx, v.ly - 60, 'LỘT GIÁP', C.gold, 15); crackArmor(this.bits, v.lx, v.ly - 18); } audio.play('shatter', 0.7); break; }
       case 'phase': {
@@ -1524,7 +1530,7 @@ export class Battle implements Scene {
       const uid = 'enemy.' + e.type;
       let v = this.enemyViews.get(e.id);
       if (!v) {
-        const art = Art.actor(uid); art.root.scale.set(UNIT_Z);
+        const art = Art.actor(uid); art.root.scale.set(UNIT_Z * (this.ctx.enemies[e.type].big ?? 1));
         const hp = this.newBar();
         this.ents.addChild(art.root);
         v = { art, hp, lx: e.x, ly: e.y, atkT: Math.random(), flash: 0 };
@@ -1556,6 +1562,14 @@ export class Battle implements Scene {
       const out = hidden(w, this.ctx, e); if (e.dist < 6) v.art.root.alpha = 0; v.art.root.alpha += ((out ? (this.ctx.enemies[e.type].burrow ? 0.16 : 0.42) : 1) - v.art.root.alpha) * Math.min(1, fdt * 8);
       if (out && this.ctx.enemies[e.type].burrow && fdt > 0 && Math.random() < fdt * 12) this.bits.put('fx', 'khoi', x + (Math.random() - 0.5) * 16, y, false, { life: 0.8, vy: -9, from: 0.35, to: 0.8, alpha: 0.55, tint: 0xd9a868, ky: 0.6 });
       if (e.shield > 0) { const cy = y + (spec.center ?? -12) * UNIT_Z, H = spec.height * 0.62 * UNIT_Z, f = Math.min(1, e.shield / (e.maxShield || e.shield)); this.shieldG.ellipse(x, cy, H * 0.95, H).fill({ color: SHIELD, alpha: 0.05 + 0.08 * f }).stroke({ width: 1.4, color: SHIELD, alpha: 0.25 + 0.35 * f }); this.shieldG.moveTo(x + Math.cos(-2.5) * H * 0.86, cy + Math.sin(-2.5) * H * 0.86).arc(x, cy, H * 0.86, -2.5, -1.5).stroke({ width: 2.2, color: 0xffffff, alpha: 0.25 + 0.4 * f, cap: 'round' }); this.shieldG.rect(x - 14, y + spec.hpBarY * UNIT_Z - 5, 28 * f, 2.6).fill(SHIELD); }
+      const E = this.ctx.enemies[e.type];
+      if (E.elite) {
+        const G = this.shieldG, beat = 0.5 + 0.5 * Math.sin(this.clock * 9);
+        if (E.adapt) { const c = e.resist ? RESIST[e.resist][0] : 0xffffff; G.ellipse(x, y, 29, 13).fill({ color: c, alpha: e.resist ? 0.2 : 0.05 }).stroke({ width: e.resist ? 3 : 1.4, color: c, alpha: e.resist ? 0.95 : 0.4 }); }
+        if (E.escort) G.ellipse(x, y, E.escort.radius, E.escort.radius * this.ctx.rules.groundSquash).fill({ color: SHIELD, alpha: 0.06 }).stroke({ width: 1.8, color: SHIELD, alpha: 0.6 });
+        if (e.jamAt) for (const slot of e.jamSlots ?? []) { const s = this.slotViewPos(slot), left = Math.max(0, e.jamAt - w.time) / E.blackout!.warn!; G.ellipse(s.x, s.y, 24 + 22 * left, (24 + 22 * left) * 0.7).stroke({ width: 3, color: C.red, alpha: 0.55 + 0.45 * beat }).moveTo(x, y + (spec.center ?? -12) * UNIT_Z).lineTo(s.x, s.y - 30).stroke({ width: 1.6, color: C.red, alpha: 0.35 + 0.4 * beat }); }
+      }
+      if (w.time < (e.coverUntil ?? 0)) this.shieldG.ellipse(x, y, 13, 6).stroke({ width: 1.6, color: SHIELD, alpha: 0.75 });
       if (w.time < (e.markUntil ?? 0)) { const cy = y + spec.hpBarY * UNIT_Z - 9; this.shieldG.poly([x - 6, cy - 5, x + 6, cy - 5, x, cy + 3]).fill(C.red).stroke({ width: 1.4, color: 0xffffff }); }
       v.art.root.tint = w.time < e.freezeUntil ? 0x9fe6ff : w.time < (e.hackUntil ?? 0) ? 0xcfa8ff : 0xffffff;
       if (w.time < e.burnUntil && Math.random() < fdt * 9) this.bits.put('fx', 'quang', x + (Math.random() - 0.5) * 14, y + (spec.center ?? -12) * UNIT_Z + 4, true, { life: 0.45, vy: -34, from: 0.16, to: 0.04, tint: 0xff8a2c, alpha: 0.9 });

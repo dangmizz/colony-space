@@ -75,6 +75,17 @@
  ],
  "crane": { "x": 432, "y": 300, "fork": 497, "cooldown": 20 },
  "hpGrowth": { "from": 8, "rate": 0.06, "max": 1.5, "legend": 1.12 },
+ "elite": {
+  "hp": 1.02, "legend": 0.92, "fast": 0.6,
+  "add": [
+   { "wave": 5, "enemy": "tatthap", "count": 1, "delay": 4 },
+   { "wave": 7, "enemy": "thichnghi", "count": 1, "delay": 4 },
+   { "wave": 10, "enemy": "hotong", "count": 1, "delay": 2 },
+   { "wave": 12, "enemy": "thichnghi", "count": 1, "delay": 3 },
+   { "wave": 13, "enemy": "hotong", "count": 1, "delay": 2 },
+   { "wave": 15, "enemy": "tatthap", "count": 1, "delay": 6 }
+  ]
+ },
  "waves": [
   [
    { "enemy": "bogi", "count": 14 },

@@ -108,7 +108,7 @@ export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Co
 const levelsWith = new Map<string, number[]>();
 /** Các màn có con địch này trong đợt (kể cả con do boss gọi ra). */
 function metAt(id: string): number[] {
-  if (!levelsWith.size) DATA.levelOrder.forEach((l, i) => { const s = new Set<string>(); foesIn(DATA.levels[l].waves, s); for (const e of s) levelsWith.set(e, [...(levelsWith.get(e) ?? []), i + 1]); });
+  if (!levelsWith.size) DATA.levelOrder.forEach((l, i) => { const s = new Set<string>(); foesIn([DATA.levels[l].waves, DATA.levels[l].elite?.add], s); for (const e of s) levelsWith.set(e, [...(levelsWith.get(e) ?? []), i + 1]); });
   return levelsWith.get(id) ?? [];
 }
 /** Trang của một con địch: chữ và số bên trái, con địch đang đi bên phải, hàng dưới là tháp khắc chế và màn sẽ gặp. */

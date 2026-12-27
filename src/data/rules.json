@@ -75,6 +75,7 @@
       "control": 1
     }
   },
+  "heavy": { "size": 17, "stunRest": 6, "slow": 0.5 },
   "melee": {
     "engageRadius": 36,
     "reach": 14,

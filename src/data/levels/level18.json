@@ -79,6 +79,19 @@
   "laser": 0.62
  },
  "hpGrowth": { "from": 9, "rate": 0.05, "max": 1.5, "legend": 1.08 },
+ "elite": {
+  "hp": 1.08, "legend": 0.93, "fast": 0.6,
+  "add": [
+   { "wave": 5, "enemy": "thichnghi", "count": 1, "delay": 4 },
+   { "wave": 8, "enemy": "hotong", "count": 1, "delay": 2 },
+   { "wave": 11, "enemy": "tatthap", "count": 1, "path": 1, "delay": 4 },
+   { "wave": 12, "enemy": "hotong", "count": 1, "delay": 2 },
+   { "wave": 14, "enemy": "thichnghi", "count": 1, "delay": 4 },
+   { "wave": 16, "enemy": "tatthap", "count": 1, "path": 1, "delay": 4 },
+   { "wave": 19, "enemy": "hotong", "count": 1, "delay": 3 },
+   { "wave": 19, "enemy": "thichnghi", "count": 1, "path": 1, "delay": 8 }
+  ]
+ },
  "waves": [
   [
    { "enemy": "casau", "count": 1 },

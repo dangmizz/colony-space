@@ -192,7 +192,7 @@ function drawSide(h: SheetHost, levelId: string, n: number, ready: boolean, X: n
   // địch của màn: con đã gặp thì hiện hình, con lạ để dấu hỏi. Đủ chỗ mới vẽ.
   const fy = y + 88;
   if (!deep && fy + 20 < T + H - 42) {
-    const all = new Set<string>(); foesIn(lv.waves, all); const cap = Math.floor((w + 4) / 38), known = (e: string) => h.meta.seen.includes('enemy.' + e), list = [...all].filter(e => !/^tau[2-5]$/.test(e)).sort((a, b) => +!!DATA.enemies[b].boss - +!!DATA.enemies[a].boss || +known(b) - +known(a)), show = list.length > cap ? list.slice(0, cap - 1) : list, pics = h.art(show.filter(known).map(e => 'enemy.' + e));
+    const all = new Set<string>(); foesIn([lv.waves, lv.elite?.add], all); const cap = Math.floor((w + 4) / 38), known = (e: string) => h.meta.seen.includes('enemy.' + e), list = [...all].filter(e => !/^tau[2-5]$/.test(e)).sort((a, b) => +!!DATA.enemies[b].boss - +!!DATA.enemies[a].boss || +!!DATA.enemies[b].elite - +!!DATA.enemies[a].elite || +known(b) - +known(a)), show = list.length > cap ? list.slice(0, cap - 1) : list, pics = h.art(show.filter(known).map(e => 'enemy.' + e));
     show.forEach((e, i) => {
       const c = tile(h, X + 19 + i * 38, fy, 34, 34, DATA.enemies[e].boss ? C.red : C.line, 0x262528);
       if (!known(e)) { c.addChild(plain('?', 15, C.muted)); return; }

@@ -83,6 +83,18 @@
   }
  ],
  "hpGrowth": { "from": 8, "rate": 0.05, "max": 1.5, "legend": 1.12 },
+ "elite": {
+  "hp": 0.93, "legend": 0.8, "fast": 0.85,
+  "add": [
+   { "wave": 5, "enemy": "tatthap", "count": 1, "delay": 4 },
+   { "wave": 7, "enemy": "hotong", "count": 1, "delay": 2 },
+   { "wave": 9, "enemy": "thichnghi", "count": 1, "path": 1, "delay": 4 },
+   { "wave": 11, "enemy": "thichnghi", "count": 1, "path": 1, "delay": 4 },
+   { "wave": 13, "enemy": "thichnghi", "count": 1, "delay": 3 },
+   { "wave": 15, "enemy": "thichnghi", "count": 1, "delay": 4 },
+   { "wave": 17, "enemy": "tatthap", "count": 1, "path": 1, "delay": 8 }
+  ]
+ },
  "waves": [
   [
    { "enemy": "maybang", "count": 2 }

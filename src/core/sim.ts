@@ -1,7 +1,7 @@
 // Lõi mô phỏng: 30 nhịp/giây, cùng đầu vào thì ra cùng kết quả.
 // Trạng thái World là JSON thuần để lưu/đọc lại giữa trận.
 
-import { Ctx, DamageGroup, DATA, diffOf, lateHp, groundDist, makeCtx, Mods, nearestOnPaths, NO_MODS } from './data';
+import { Ctx, DamageGroup, DATA, EnemyDef, diffOf, lateHp, groundDist, makeCtx, Mods, nearestOnPaths, NO_MODS } from './data';
 import { Build, GROWTH, Perk } from './growth';
 import type { Mode } from './modes';
 import { towerStats, TowerStats } from './stats';
@@ -15,6 +15,10 @@ export interface Enemy {
   burnUntil: number; burnDps: number;
   /** Đóng băng cứng tới lúc này; `brittle` là phần sát thương chịu thêm trong lúc đó. */
   freezeUntil: number; freezeAt: number; brittle: number;
+  /** Địch nặng: tháp chưa choáng lại được tới lúc này. */ tough?: number;
+  /** Giáp Thích Nghi: nấc đã qua, hệ đang kháng, sát thương từng hệ ở nấc này. */ step?: number; resist?: DamageGroup; took?: Partial<Record<DamageGroup, number>>;
+  /** Được Xe Hộ Tống che tới lúc này. */ coverUntil?: number;
+  /** Kẻ Tắt Tháp: lúc tắt và các ô bị nhắm. */ jamAt?: number; jamSlots?: number[];
   /** Boss: giờ gặt và phun muối kế tiếp; `reapAt` > 0 là lưỡi đang quay lấy đà, gặt lúc đó. */
   boss?: { nextReap: number; reapAt: number; nextSalt: number; jammedUntil: number; /** Cua Xác Tàu: đang chui ra khỏi vỏ tới lúc này. */ openUntil?: number; nextToss?: number; /** Tổng Quản: đang ở giai đoạn mấy (từ 0). */ phase?: number };
   /** Từ bản lưu v7. seen: còn lộ diện tới lúc này; mute: bị tắt kỹ năng; drag: chậm vì đất nứt; next: giờ nhảy hoặc cấp khiên kế tiếp. */
@@ -121,6 +125,9 @@ export type GameEvent =
   | { k: 'fix'; slot: number }
   | { k: 'hack'; id: number; x: number; y: number; seconds: number }
   | { k: 'blackout'; id: number; slot: number; seconds: number }
+  | { k: 'jamWarn'; id: number; slots: number[]; seconds: number }
+  | { k: 'jamFail'; id: number }
+  | { k: 'adapt'; id: number; group: DamageGroup }
   | { k: 'gun'; id: number; x: number; y: number; tx: number; ty: number; r: number }
   | { k: 'morph'; id: number }
   | { k: 'phase'; id: number; phase: number }
@@ -716,11 +723,20 @@ function updateWaves(w: World, ctx: Ctx) {
   }
 }
 
+/** Hệ sát thương người chơi dồn vàng nhiều nhất (giá tháp nhân cấp, bỏ qua tháp khống chế). Phải hơn nửa mới coi là dồn một hệ. */
+function mainGroup(w: World, ctx: Ctx): DamageGroup | undefined {
+  const sum: Partial<Record<DamageGroup, number>> = {}; let all = 0;
+  for (const t of w.towers) { const d = ctx.towers[t.type], v = d.cost * t.level; if (d.group === 'control' || d.group === 'cold') continue; sum[d.group] = (sum[d.group] ?? 0) + v; all += v; }
+  const top = (Object.entries(sum) as [DamageGroup, number][]).sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] > all / 2 ? top[0] : undefined;
+}
+
 function spawn(w: World, ctx: Ctx, type: string, path: number, dist: number, lane: number, hp: number) {
   // Đoàn tàu: đầu tàu kéo theo các toa, mỗi toa là một con riêng
   if (ctx.enemies[type].tail) { lane = 0; ctx.enemies[type].tail!.forEach((c, i) => spawn(w, ctx, c, path, dist - (i + 1) * ctx.enemies[type].gap!, 0, ctx.enemies[c].hp * hp / ctx.enemies[type].hp)); }
-  const def = ctx.enemies[type], p = ctx.paths[path].at(dist);
+  const def = ctx.enemies[type], p = ctx.paths[path].at(dist), resist = def.adapt && mainGroup(w, ctx);
   w.enemies.push({
+    ...(resist ? { resist } : {}),
     id: w.nextId++, type, hp, maxHp: hp, shield: def.shield ?? 0, maxShield: def.shield ?? 0, path, dist, lane,
     x: p.x + p.nx * lane, y: p.y + p.ny * lane, px: p.x, py: p.y,
     slowUntil: 0, slowPct: 0, stunUntil: 0, blockedBy: 0, atkTimer: 0, flash: 0, reactAt: -99, crackUntil: 0, burnUntil: 0, burnDps: 0, freezeUntil: 0, freezeAt: -99, brittle: 0, next: w.time + 2,
@@ -789,7 +805,7 @@ function updateSoldiers(w: World, ctx: Ctx, dt: number) {
       const s = t.soldiers.find(s => s.respawnAt === 0 && s.target), e = s && w.enemies.find(e => e.id === s.target);
       if (e) {
         t.heat = w.time + 8;
-        for (const o of w.enemies) if (o.hp > 0 && !o.boss && Math.hypot(o.x - e.x, o.y - e.y) <= 48) o.stunUntil = Math.max(o.stunUntil, w.time + st.stun);
+        for (const o of w.enemies) if (o.hp > 0 && !o.boss && Math.hypot(o.x - e.x, o.y - e.y) <= 48) towerStun(w, ctx, o, st.stun);
         w.events.push({ k: 'stun', x: e.x, y: e.y, r: 48 });
       }
     }
@@ -1225,7 +1241,9 @@ function updateEnemies(w: World, ctx: Ctx, dt: number) {
       w.events.push({ k: 'leap', id: e.id });
     }
     if (def.heal && !mute) for (const o of w.enemies) if (o !== e && o.hp > 0 && o.hp < o.maxHp && (def.heal.boss || !ctx.enemies[o.type].boss) && Math.hypot(o.x - e.x, o.y - e.y) <= def.heal.radius) o.hp = Math.min(o.maxHp, o.hp + def.heal.perSecond * dt);
-    if (def.blackout && !mute && w.time >= (e.next ?? 0) && w.time >= e.stunUntil) {
+    if (def.escort) for (const o of w.enemies) if (o !== e && !o.boss && !ctx.enemies[o.type].escort && groundDist(ctx, o.x - e.x, o.y - e.y) <= def.escort.radius) o.coverUntil = w.time + 0.1;
+    if (def.blackout?.warn) jamTowers(w, ctx, e, def.blackout, mute);
+    else if (def.blackout && !mute && w.time >= (e.next ?? 0) && w.time >= e.stunUntil) {
       const B = def.blackout; let hit: Tower | undefined, best = Infinity;
       for (const t of w.towers) if (w.time >= t.blindUntil && w.time >= t.activeAt) { const s = slotPos(w, ctx, t.slot), d = groundDist(ctx, s.x - e.x, s.y - e.y); if (d <= B.radius && d < best) { best = d; hit = t; } }
       if (hit) { e.next = w.time + B.every; hit.blindUntil = w.time + B.seconds; w.events.push({ k: 'blackout', id: e.id, slot: hit.slot, seconds: B.seconds }); }
@@ -1282,6 +1300,21 @@ function updateEnemies(w: World, ctx: Ctx, dt: number) {
     const p = path.at(e.dist);
     e.x = p.x + p.nx * e.lane; e.y = p.y + p.ny * e.lane;
   }
+}
+
+/** Kẻ Tắt Tháp: nhắm hai tháp gần nhất, báo trước rồi mới tắt. Hero đứng sát hoặc EMP thì hỏng nhịp. */
+function jamTowers(w: World, ctx: Ctx, e: Enemy, B: NonNullable<EnemyDef['blackout']>, mute: boolean) {
+  const stop = mute || w.heroes.some(h => h.respawnAt === 0 && groundDist(ctx, h.x - e.x, h.y - e.y) <= 48);
+  if (e.jamAt) {
+    if (stop) { e.jamAt = 0; e.jamSlots = undefined; e.next = w.time + B.every; w.events.push({ k: 'jamFail', id: e.id }); return; }
+    if (w.time < e.jamAt) return;
+    for (const slot of e.jamSlots ?? []) { const t = towerAt(w, slot); if (t) { t.blindUntil = Math.max(t.blindUntil, w.time + B.seconds); w.events.push({ k: 'blackout', id: e.id, slot, seconds: B.seconds }); } }
+    e.jamAt = 0; e.jamSlots = undefined; e.next = w.time + B.every; return;
+  }
+  if (stop || w.time < (e.next ?? 0)) return;
+  const near = w.towers.filter(t => w.time >= t.blindUntil && w.time >= t.activeAt).map(t => { const s = slotPos(w, ctx, t.slot); return { slot: t.slot, d: groundDist(ctx, s.x - e.x, s.y - e.y) }; }).filter(o => o.d <= B.radius).sort((a, b) => a.d - b.d || a.slot - b.slot).slice(0, B.towers ?? 1);
+  if (!near.length) return;
+  e.jamAt = w.time + B.warn!; e.jamSlots = near.map(o => o.slot); w.events.push({ k: 'jamWarn', id: e.id, slots: e.jamSlots, seconds: B.warn! });
 }
 
 /** Có người của mình đứng bịt miệng hẻm không. */
@@ -1372,15 +1405,15 @@ function updateTowers(w: World, ctx: Ctx, dt: number) {
     else if (st.shot === 'chain') fireChain(w, ctx, st, t, s, tgt, dmg);
     else if (st.shot === 'aura') {
       w.events.push({ k: 'aura', tower: t.id });
-      for (const e of w.enemies) if (inTowerRange(ctx, e, s.x, s.y, st.range, true)) { chill(w, ctx, e, st.slowPct, st.interval + 0.25); hurtEnemy(w, ctx, e, dmg, st.group, false, false); }
+      for (const e of w.enemies) if (inTowerRange(ctx, e, s.x, s.y, st.range, true)) { chill(w, ctx, e, st.slowPct * slowK(ctx, e), st.interval + 0.25); hurtEnemy(w, ctx, e, dmg, st.group, false, false); }
     } else if (st.shot === 'cone') {
       w.events.push({ k: 'cone', tower: t.id, tx: tgt.x, ty: tgt.y, target: tgt.id });
       for (const e of w.enemies) {
         if (!inTowerRange(ctx, e, s.x, s.y, st.range, true)) continue;
         const d = Math.atan2(e.y - s.y, e.x - s.x) - t.aim;
         if (e !== tgt && Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.42) continue;
-        chill(w, ctx, e, st.slowPct, st.slowSeconds);
-        if (!e.boss && w.time - e.freezeAt >= 8) freeze(w, ctx, e, st.freeze, st.brittle);
+        chill(w, ctx, e, st.slowPct * slowK(ctx, e), st.slowSeconds);
+        if (!e.boss && w.time - e.freezeAt >= 8 && canStun(w, ctx, e, st.freeze)) freeze(w, ctx, e, st.freeze, st.brittle);
         hurtEnemy(w, ctx, e, dmg, st.group, true, false);
       }
     } else if (st.shot === 'hitscan') {
@@ -1407,9 +1440,9 @@ function fireWave(w: World, ctx: Ctx, st: TowerStats, t: Tower, s: { x: number; 
     if (st.drain && e.shield > 0) e.shield = Math.max(0.01, e.shield - (e.maxShield ?? 0) * st.drain);
     if (st.mute && !e.boss) e.muteUntil = w.time + st.mute;
     if (!e.boss) {
-      e.stunUntil = Math.max(e.stunUntil, w.time + st.hitStun);
-      if (st.tremor) { e.dragUntil = w.time + 2; e.dragPct = st.tremor; }
-      if (st.push && !e.blockedBy) { e.dist = Math.max(0, e.dist - st.push); const p = ctx.paths[e.path].at(e.dist); e.x = p.x + p.nx * e.lane; e.y = p.y + p.ny * e.lane; }
+      towerStun(w, ctx, e, st.hitStun);
+      if (st.tremor) { e.dragUntil = w.time + 2; e.dragPct = st.tremor * slowK(ctx, e); }
+      if (st.push && !e.blockedBy && !isHeavy(ctx, e)) { e.dist = Math.max(0, e.dist - st.push); const p = ctx.paths[e.path].at(e.dist); e.x = p.x + p.nx * e.lane; e.y = p.y + p.ny * e.lane; }
     }
     hurtEnemy(w, ctx, e, dmg * (1 + st.after), st.group, true, false);
   }
@@ -1424,7 +1457,7 @@ function fireChain(w: World, ctx: Ctx, st: TowerStats, t: Tower, s: { x: number;
     list.push(next);
   }
   w.events.push({ k: 'chain', tower: t.id, pts: [{ x: s.x, y: s.y }, ...list.map(e => ({ x: e.x, y: e.y }))] });
-  if (st.stunLead && !tgt.boss) tgt.stunUntil = Math.max(tgt.stunUntil, w.time + st.stunLead);
+  if (st.stunLead && !tgt.boss) towerStun(w, ctx, tgt, st.stunLead);
   list.forEach((e, i) => hurtEnemy(w, ctx, e, dmg * (K[i] ?? 0.45), st.group, true, false));
   for (let i = 0; i < st.storm; i++) {
     const all = w.enemies.filter(e => inTowerRange(ctx, e, s.x, s.y, st.range, true));
@@ -1476,6 +1509,15 @@ function bombRound(w: World, ctx: Ctx, st: TowerStats, t: Tower) {
   t.run = last ? null : { round: run.round + 1, at: w.time + (run.round ? BOMB_GAP : st.flight * 0.75) };
 }
 
+/** Màn mẫu mini-boss: địch to xác không bị tháp đẩy lùi, chậm còn một nửa, choáng xong thì lì một lúc. Chiêu hero và vật phẩm vẫn ăn đủ. */
+export const isHeavy = (ctx: Ctx, e: Enemy) => ctx.heavy && !e.boss && !ctx.enemies[e.type].flying && ctx.enemies[e.type].size >= ctx.rules.heavy.size;
+const slowK = (ctx: Ctx, e: Enemy) => (isHeavy(ctx, e) ? ctx.rules.heavy.slow : 1);
+function canStun(w: World, ctx: Ctx, e: Enemy, seconds: number) {
+  if (!isHeavy(ctx, e)) return true;
+  if (w.time < (e.tough ?? 0)) return false;
+  e.tough = w.time + seconds + ctx.rules.heavy.stunRest; return true;
+}
+function towerStun(w: World, ctx: Ctx, e: Enemy, seconds: number) { if (seconds > 0 && canStun(w, ctx, e, seconds)) e.stunUntil = Math.max(e.stunUntil, w.time + seconds); }
 function chill(w: World, ctx: Ctx, e: Enemy, pct: number, seconds: number) {
   if (ctx.enemies[e.type].coldproof || hacked(w, e)) return;
   e.slowPct = Math.max(w.time < e.slowUntil ? e.slowPct : 0, pct); e.slowUntil = Math.max(e.slowUntil, w.time + seconds);
@@ -1638,7 +1680,7 @@ function updateProjectiles(w: World, ctx: Ctx, dt: number) {
     } else {
       const e = w.enemies.find(x => x.id === p.target && x.hp > 0);
       if (e) {
-        if (p.slowPct > 0) { chill(w, ctx, e, p.slowPct, p.slowSeconds); }
+        if (p.slowPct > 0) { chill(w, ctx, e, p.slowPct * slowK(ctx, e), p.slowSeconds); }
         hurtEnemy(w, ctx, e, p.damage, p.group, true, false);
       }
     }
@@ -1672,6 +1714,7 @@ function reactionPerks(w: World, ctx: Ctx, e: Enemy, cold: boolean) {
   if (cold) chill(w, ctx, near, 0.35, 1.5); else near.crackUntil = Math.max(near.crackUntil, w.time + ctx.rules.reactions.crack.seconds);
 }
 
+let cover: number | undefined;
 function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGroup, flash: boolean, explosive: boolean, pierce = 0, plain = false) {
   if (e.hp <= 0 || hacked(w, e)) return;
   if (w.time < e.freezeUntil) amount *= 1 + e.brittle;
@@ -1712,6 +1755,8 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
   }
   if (react) reactionPerks(w, ctx, e, explosive);
   const armor = (w.time < (e.boss?.openUntil ?? 0) ? 0 : D0.armor) * (1 - pierce) * (w.time < e.crackUntil ? R.crack.armorMult : 1);
+  if (w.time < (e.coverUntil ?? 0)) amount *= 1 - (cover ??= Math.max(...Object.values(ctx.enemies).map(d => d.escort?.cut ?? 0)));
+  if (def.adapt && e.resist === group) amount *= 1 - def.adapt.resist;
   const r = computeDamage(ctx, armor, D0.insulated, e.shield, amount, group);
   // Quá Tải: điện phá vỡ khiên thì khiên nổ, đau mọi con đứng gần.
   if (group === 'electric' && e.shield > 0 && r.shield <= 0 && ctx.level.reactions?.includes('overload') && w.time - e.reactAt >= rest) {
@@ -1726,6 +1771,11 @@ function hurtEnemy(w: World, ctx: Ctx, e: Enemy, amount: number, group: DamageGr
   e.shield = r.shield;
   const above = !!def.morph && e.hp >= e.maxHp * def.morph.below;
   e.hp -= r.hp;
+  if (def.adapt && e.hp > 0) {
+    const T = (e.took ??= {}); T[group] = (T[group] ?? 0) + r.hp;
+    const n = Math.floor((1 - e.hp / e.maxHp) * def.adapt.steps + 1e-9);
+    if (n > (e.step ?? 0)) { e.step = n; e.resist = (Object.entries(T) as [DamageGroup, number][]).sort((a, b) => b[1] - a[1])[0][0]; e.took = {}; w.events.push({ k: 'adapt', id: e.id, group: e.resist }); }
+  }
   if (above && e.hp > 0 && e.hp < e.maxHp * def.morph!.below) w.events.push({ k: 'morph', id: e.id });
   if (flash) e.flash = 0.08;
   if (e.hp <= 0) {

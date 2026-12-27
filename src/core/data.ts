@@ -69,7 +69,15 @@ export interface EnemyDef {
   /** Pháo nhắm người phe ta trong tầm. */
   gun?: { range: number; every: number; damage: number; radius: number; daze: number };
   /** Máy Phá Sóng: tắt tháp gần nhất. */
-  blackout?: { radius: number; every: number; seconds: number };
+  blackout?: { radius: number; every: number; seconds: number; /** Báo trước chừng này giây; hero đứng sát hoặc EMP thì hỏng nhịp. Có báo trước thì choáng không ngăn được. */ warn?: number; /** Số tháp tắt mỗi nhịp. */ towers?: number };
+  /** Mini-boss: chỉ vào trận qua khối `elite` của màn. */
+  elite?: boolean;
+  /** Vào trận đã kháng hệ người chơi xây nhiều nhất; mỗi lần mất một nấc máu thì đổi sang kháng hệ sát thương vừa gây đau nhất. */
+  adapt?: { steps: number; resist: number };
+  /** Đồng bọn quanh nó chịu ít sát thương hơn chừng này. */
+  escort?: { radius: number; cut: number };
+  /** Phóng to hình. */
+  big?: number;
   /** Kẻ Lai: còn dưới `below` phần máu thì đổi kiểu phòng thủ. */
   morph?: { below: number; armor: number; insulated: boolean };
   /** Không ai chặn được, ủi qua là đau. */
@@ -179,6 +187,8 @@ export interface LevelDef {
   /** Thử thách hoặc Vô Tận dựng từ màn này (modes.ts): nhân máu địch, máu tăng theo đợt, số tháp tối đa. */
   mode?: Mode; hpMult?: number; /** Nhân thêm máu địch ở Huyền Thoại, dò bằng tools/can-man.ts. */ legend?: number; /** Máu địch nhân dần từ sau đợt `from`; `max` là trần. Có `max` thì boss đứng ngoài, vì máu boss chỉnh riêng. */ hpGrowth?: { from: number; rate: number; max?: number; /** Huyền Thoại: nhân thêm máu ở nửa sau trận, vào đủ sau `from` ba đợt; đầu trận và boss đứng ngoài. */ legend?: number }; maxTowers?: number;
   waves: WaveGroup[][];
+  /** Mẫu mini-boss (chế độ thường): thêm mini-boss, bớt quân thường đúng bằng lượng máu ấy, địch nặng lì đòn khống chế. `fast` nhân số địch chạy nhanh; `hp`, `legend` thay hpMult, legend của màn. */
+  elite?: { hp?: number; legend?: number; fast: number; add: (WaveGroup & { wave: number })[] };
 }
 export interface UpgradeDef { id: string; branch: string; tier: number; name: string; desc: string; cost: number; effect: Record<string, number> }
 export type Rules = typeof rules;
@@ -234,6 +244,8 @@ export interface Ctx {
   heroes: Record<string, HeroDef>;
   level: LevelDef;
   mods: Mods;
+  /** Địch nặng lì đòn khống chế của tháp (màn mẫu mini-boss). */
+  heavy: boolean;
   /** Cấp, nhánh và đồ của hero trong trận này; rỗng là hero cấp 1. */
   builds: Record<string, Build>;
   paths: Path[];
@@ -248,11 +260,24 @@ export interface Ctx {
   dt: number;
 }
 
+const bulk = (g: WaveGroup) => g.count * (DATA.enemies[g.enemy].hp + (DATA.enemies[g.enemy].shield ?? 0));
+/** Màn mẫu mini-boss: trộn khối `elite` vào các đợt. Thử thách, Vô Tận, Ca trực dùng nguyên màn gốc. */
+export function withElites(L: LevelDef): LevelDef {
+  const E = L.elite; if (!E) return L;
+  const waves = L.waves.map((w, i) => {
+    const add = E.add.filter(a => a.wave === i + 1).map(({ wave: _, ...g }) => g), slim = w.map(g => (g.count > 2 && DATA.enemies[g.enemy].speed >= 100 ? { ...g, count: Math.max(2, Math.round(g.count * E.fast)) } : g));
+    if (!add.length) return slim;
+    const total = slim.reduce((a, g) => a + bulk(g), 0), k = Math.max(0.35, 1 - add.reduce((a, g) => a + bulk(g), 0) / total);
+    return [...slim.map(g => (DATA.enemies[g.enemy].boss ? g : { ...g, count: Math.max(1, Math.round(g.count * k)) })), ...add];
+  });
+  return { ...L, waves, hpMult: E.hp ?? L.hpMult, legend: E.legend ?? L.legend };
+}
+
 /** Tốc độ địch ở một màn: màn có `pace` riêng thì theo màn, không thì theo mức chung. */
 export const enemyPace = (level: LevelDef) => level.pace?.enemy ?? DATA.rules.pace.enemy;
 export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode, builds: Record<string, Build> = {}): Ctx {
   if (!DATA.levels[levelId]) throw new Error('Không có màn ' + levelId);
-  const level = variant(DATA.levels[levelId], mode);
+  const src = DATA.levels[levelId], pilot = !!src.elite && !mode && !src.mode, level = pilot ? withElites(src) : variant(src, mode);
   const paths = level.paths.map(p => new Path(p.points, level.cornerRadius));
   const place = (s: { x?: number; y?: number; at?: number; side?: number; path?: number }) => {
     if (s.x !== undefined && s.y !== undefined) return { x: s.x, y: s.y };
@@ -268,7 +293,7 @@ export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode, buil
   const grown = Object.fromEntries(Object.entries(DATA.heroes).map(([id, d]) => [id, builds[id] ? buildHero(id, d, builds[id]) : d]));
   return {
     rules: DATA.rules, towers: DATA.towers, enemies: pace(DATA.enemies, enemyPace(level)), heroes: pace(grown, level.pace?.hero ?? DATA.rules.pace.hero),
-    level, mods, builds, paths, path: paths[0], slots, slotAlt, bargeWay, heroStarts, dt: 1 / DATA.rules.tickRate,
+    level, mods, heavy: pilot, builds, paths, path: paths[0], slots, slotAlt, bargeWay, heroStarts, dt: 1 / DATA.rules.tickRate,
   };
 }
 
