@@ -1,12 +1,10 @@
 // Giả lập game đã cài trên iPhone, cầm dọc: trang có bị cuộn khi vuốt không, trôi rồi có tự về không, chạm có còn đúng chỗ không.
 // Cần `npm run preview` đang chạy. node tools/thu-cuon.mjs [url]
 import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { moTrinhDuyet } from './ho-so-tam.mjs';
 const url = process.argv[2] || 'http://localhost:4173/', port = 9390, sleep = ms => new Promise(r => setTimeout(r, ms));
-const br = spawn(process.env.TRINH_DUYET || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [...(process.env.CI ? ['--no-sandbox'] : []), '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'db84-'))}`, '--no-first-run', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-background-timer-throttling', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });
-const han = setTimeout(() => { console.log('quá 60 giây, dừng'); br.kill(); process.exit(1); }, 60000);
+const { dong } = moTrinhDuyet(process.env.TRINH_DUYET || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [...(process.env.CI ? ['--no-sandbox'] : []), '--headless=new', `--remote-debugging-port=${port}`, '--no-first-run', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-background-timer-throttling', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank']);
+const han = setTimeout(() => { console.log('quá 60 giây, dừng'); dong(); process.exit(1); }, 60000);
 let bad = 0, ngu = false; const check = (t, ok, more = '') => { console.log(`${t}: ${ok ? 'đạt' : 'KHÔNG ĐẠT'} ${more}`); if (!ok) bad++; };
 try {
   let tg; for (let i = 0; i < 60 && !tg; i++) { try { tg = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'); } catch { /* chờ */ } if (!tg) await sleep(200); }
@@ -52,7 +50,7 @@ try {
   check('Khung bị lệch thì chạm vẫn đúng chỗ', hit[0] === 400 && hit[1] === 293, JSON.stringify(hit));
   await ev("document.body.style.transform=''");
 } catch (e) { console.log('LỖI', e.message); bad++; }
-clearTimeout(han); br.kill();
+clearTimeout(han); dong();
 // Edge ngầm đôi khi ngừng vẽ hẳn (trang trắng cũng bị): lượt đó không tính, chạy lại tối đa 4 lần
 const lan = +(process.env.LAN ?? 1);
 if (bad && ngu && lan < 4) { console.log('Trình duyệt ngầm ngừng vẽ, chạy lại\n'); const c = spawn(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, LAN: lan + 1 } }); c.on('exit', q => process.exit(q)); } else process.exit(bad ? 1 : 0);

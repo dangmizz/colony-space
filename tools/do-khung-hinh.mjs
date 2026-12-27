@@ -1,7 +1,7 @@
 // Đo số khung hình và chụp các trạng thái của màn thử 1A ở cỡ điện thoại, bằng Edge chạy ngầm.
 // Cần `npm run preview` đang chạy. node tools/do-khung-hinh.mjs [thư mục ảnh] [url] [do|chup]
-import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { moTrinhDuyet } from './ho-so-tam.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,9 +10,8 @@ const url = process.argv[3] || 'http://localhost:5173/thu-1a.html';
 const mode = process.argv[4] || 'tat-ca';
 mkdirSync(out, { recursive: true });
 const exe = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const prof = mkdtempSync(join(tmpdir(), 'db84-'));
 const port = mode === 'do' ? 9334 : 9335;
-const br = spawn(exe, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', '--enable-gpu', '--use-angle=d3d11', 'about:blank'], { stdio: 'ignore' });
+const { dong } = moTrinhDuyet(exe, ['--headless=new', `--remote-debugging-port=${port}`, '--no-first-run', '--enable-gpu', '--use-angle=d3d11', 'about:blank']);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ws;
 try {
@@ -67,4 +66,4 @@ try {
     }
   }
   console.log(errs.length ? 'Lỗi:\n' + errs.join('\n') : 'Không có lỗi trong trang.');
-} finally { ws?.close(); br.kill(); await sleep(400); try { rmSync(prof, { recursive: true, force: true }); } catch { /* Edge còn giữ tệp */ } }
+} finally { ws?.close(); dong(); }

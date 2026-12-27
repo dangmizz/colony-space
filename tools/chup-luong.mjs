@@ -1,17 +1,16 @@
 // Chạy game trong Edge ngầm ở cỡ điện thoại (844×390, 3×): chụp cả luồng 15 phút đầu, hoặc đo khung hình trong trận.
 // Cần `npm run preview` đang chạy. node tools/chup-luong.mjs <thư mục ảnh> [luong|man1|ketqua|man2|man3|man4|cap4|bang|banluu|do|hinh|bando|ket|m5…m20] [url]
-import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { moTrinhDuyet } from './ho-so-tam.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const out = process.argv[2], mode = process.argv[3] || 'luong', url = process.argv[4] || 'http://localhost:4173/';
 mkdirSync(out, { recursive: true });
-const prof = mkdtempSync(join(tmpdir(), 'db84-')), port = { luong: 9341, man1: 9342, ketqua: 9345, banluu: 9346, man2: 9343, do: 9344, man3: 9347, man4: 9348, bang: 9349, cap4: 9350, drone: 9351, hinh: 9352, bando: 9353, day: 9354, saoluu: 9355, tamdung: 9356, bang5: 9371, tran5: 9372, tran5b: 9373, tro: 9374, ket: 9357 }[mode] ?? 9360 + +mode.slice(1); // m5 … m12: từng màn Phase 3
-const br = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', '--enable-gpu', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', ...(mode !== 'do' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11']), 'about:blank'], { stdio: 'ignore' });
+const port = { luong: 9341, man1: 9342, ketqua: 9345, banluu: 9346, man2: 9343, do: 9344, man3: 9347, man4: 9348, bang: 9349, cap4: 9350, drone: 9351, hinh: 9352, bando: 9353, day: 9354, saoluu: 9355, tamdung: 9356, bang5: 9371, tran5: 9372, tran5b: 9373, tro: 9374, ket: 9357 }[mode] ?? 9360 + +mode.slice(1); // m5 … m12: từng màn Phase 3
+const { dong } = moTrinhDuyet('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', `--remote-debugging-port=${port}`, '--no-first-run', '--enable-gpu', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', ...(mode !== 'do' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11']), 'about:blank']);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ws; const errs = [];
-const han = setTimeout(() => { console.log(mode, 'quá 100 giây, dừng.', errs.slice(0, 5).join('\n')); br.kill(); process.exit(1); }, 100000);
+const han = setTimeout(() => { console.log(mode, 'quá 100 giây, dừng.', errs.slice(0, 5).join('\n')); dong(); process.exit(1); }, 100000);
 try {
   let targets;
   for (let i = 0; i < 60; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await sleep(200); } }
@@ -290,4 +289,4 @@ try {
   }
   console.log(errs.length ? 'LỖI:\n' + [...new Set(errs)].join('\n').slice(0, 3000) : `${mode}: không có lỗi trong trang.`);
 } catch (e) { console.log('Hỏng:', e.message, errs.slice(0, 5).join('\n')); }
-finally { clearTimeout(han); ws?.close(); br.kill(); await sleep(300); try { rmSync(prof, { recursive: true, force: true }); } catch { /* Edge còn giữ tệp */ } }
+finally { clearTimeout(han); ws?.close(); dong(); }

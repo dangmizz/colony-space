@@ -1,16 +1,12 @@
 // Kiểm tra chơi khi tắt mạng: mở game trong Edge/Chrome chạy ngầm, chờ service worker giữ tệp,
 // rồi ngắt mạng, tải lại và xem game còn lên không. Cần `npm run preview` đang chạy.
 // node tools/offline-check.mjs [url] [đường-dẫn-trình-duyệt]
-import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { moTrinhDuyet } from './ho-so-tam.mjs';
 
 const url = process.argv[2] || 'http://localhost:4173/';
 const exe = process.argv[3] || process.env.TRINH_DUYET || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const prof = mkdtempSync(join(tmpdir(), 'db84-'));
 const port = 9333 + (+(process.argv[2]?.match(/:(\d+)/)?.[1] ?? 0) % 100); // mỗi địa chỉ một cổng, để chạy song song không giành nhau trình duyệt
-const br = spawn(exe, [...(process.env.CI ? ['--no-sandbox'] : []), '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const { dong } = moTrinhDuyet(exe, [...(process.env.CI ? ['--no-sandbox'] : []), '--headless=new', `--remote-debugging-port=${port}`, '--no-first-run', 'about:blank']);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let targets;
 for (let i = 0; i < 40; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); break; } catch { await sleep(250); } }
@@ -37,7 +33,6 @@ console.log('Sau khi ngắt mạng và tải lại:', JSON.stringify(off));
 // vào trận khi tắt mạng
 const inBattle = await ev(`(async()=>{const s=window.__db84.screen; await window.__db84.startBattle('level1', false); const b=s.scene; for(let i=0;i<60;i++) b.update(33); return {battle: !!b.world, time: b.world.time.toFixed(1)}})()`);
 console.log('Vào trận khi tắt mạng:', JSON.stringify(inBattle));
-ws.close(); br.kill();
+ws.close(); dong();
 await sleep(500);
-try { rmSync(prof, { recursive: true, force: true }); } catch {}
 process.exit(off && off.scene && inBattle && inBattle.battle ? 0 : 1);
