@@ -34,5 +34,7 @@ export function steelButton(h: SheetHost, label: string, x: number, y: number, w
 }
 /** Ảnh trong tấm "menu", vừa khít cỡ `size`. */
 export function pic(name: string, size: number, sheet = 'menu'): Sprite { const s = Art.sheet(sheet).sprite(name); s.anchor.set(0.5); s.scale.set(size / Math.max(s.texture.width, s.texture.height)); return s; }
+/** Đai ốc: ký hiệu linh kiện. */
+export function nut(size: number) { const g = new Graphics(), a = Array.from({ length: 6 }, (_, i) => [Math.cos(i * Math.PI / 3) * size / 2, Math.sin(i * Math.PI / 3) * size / 2]).flat(); return g.poly(a).fill(0xb9b2a4).stroke({ width: 1.6, color: 0x4a4640 }).circle(0, 0, size * 0.2).fill(0x1c1b1e).stroke({ width: 1.2, color: 0x4a4640 }); }
 /** Quầng sáng màu, đặt sau vật. */
 export function glow(size: number, color: number, alpha = 0.6): Sprite { const s = Art.sheet('fx').sprite('quang'); s.anchor.set(0.5); s.scale.set(size / s.texture.width); s.tint = color; s.alpha = alpha; s.blendMode = 'add'; return s; }

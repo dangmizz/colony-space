@@ -9,6 +9,9 @@ import { Meta, saveMeta, starsTotal } from '../save/save';
 import { C, fit, plain, txt } from './draw';
 import { board, frame, glow, MENU, pic, plate, steelButton } from './kit';
 import { L, left, SheetHost, T } from './sheets';
+import { GROWTH } from '../core/growth';
+import { DROP, ultLevel } from '../save/growth';
+import { upButtons } from './hero-page';
 
 export const freeStars = (m: Meta) => starsTotal(m) - m.upgrades.reduce((a, id) => a + (DATA.upgrades.find(u => u.id === id)?.cost ?? 0), 0);
 const BRANCH: [string, string, number][] = [['Vũ Khí', 'canh.vk', 0xffb347], ['Hero', 'canh.hero', 0x7fe4ff], ['Đổ Bộ', 'canh.db', 0x2bf5a6], ['Phản Ứng', 'canh.pu', 0xb07aff]];
@@ -31,6 +34,11 @@ export function drawUpgrades(h: SheetHost) {
     board(h, 'cot', cx, top + 145, COL - 4, 290, 0.17);
     // cảnh của nhánh, cắt theo góc khung
     const sc = pic(scene, COL - 12), mask = new Graphics().poly(cut(COL - 12, 44, 7)).fill(0xffffff); sc.position.set(cx, top + 27); mask.position.set(cx, top + 27); sc.mask = mask; h.box.addChild(sc, mask);
+    // Thả Dù có cấp riêng, nâng bằng Lõi: chạm vào cảnh của nhánh Đổ Bộ
+    if (name === 'Đổ Bộ') {
+      const c = new Container(), on = picked === DROP; c.position.set(cx, top + 22); c.addChild(new Graphics().poly(cut(92, 24, 6)).fill({ color: 0x17181d, alpha: 0.88 }).stroke({ width: 1.8, color: on ? 0xffffff : C.accent }));
+      const ic = Art.icon('drop', 18), t = fit(plain(`Thả Dù · cấp ${ultLevel(m, DROP)}`, 10.5, C.gold, { fontWeight: '700' }), 66); ic.x = -35; t.x = 10; c.addChild(ic, t); h.box.addChild(c); h.hit(c, COL - 8, 46, () => { picked = DROP; audio.play('tap'); h.redraw(); });
+    }
     const np = plate(h, cx, top + 50, 92, 17); np.addChild(fit(plain(name, 11.5, C.armor, { fontWeight: '700' }), 66));
     const y0 = top + 81, wire = new Graphics(); h.box.addChild(wire);
     const place = (u: UpgradeDef) => { const pair = list.filter(o => o.tier === u.tier); return { x: cx + (pair.length > 1 ? (pair.indexOf(u) - 0.5) * 50 : 0), y: y0 + u.tier * ROW }; };
@@ -53,6 +61,7 @@ export function drawUpgrades(h: SheetHost) {
     }
   });
 
+  if (picked === DROP) { dropBox(h); return; }
   // món đang xem
   const u = DATA.upgrades.find(q => q.id === picked)!, color = BRANCH.find(q => q[0] === u.branch)![2], has = own.includes(u.id), open = upgradeOpen(own, u), can = !has && open && free >= u.cost, x = L + 530, w = 134, r = rivalOf(u);
   board(h, 'cot', x, T + 185, w, 290, 0.24);
@@ -64,6 +73,17 @@ export function drawUpgrades(h: SheetHost) {
   else if (r && !has) mid(`Chọn một: ô này hoặc ${r.name}.`, d.y + d.height + 6, 11, C.muted);
   if (has) { const t = plain('Đã có', 14, color, { fontWeight: '700' }); t.position.set(x, T + 303); h.box.addChild(t); }
   else steelButton(h, can || !open ? `Mua · ${u.cost} sao` : `Thiếu ${u.cost - free} sao`, x, T + 302, w - 16, 34, true, () => { if (!can) return; own.push(u.id); saveMeta(m); audio.play('upgrade'); h.redraw(); }, can);
+}
+/** Thả Dù: cấp, sức lính bây giờ và ở cấp sau (chưa tính các ô trong nhánh Đổ Bộ). */
+function dropBox(h: SheetHost) {
+  const m = h.meta, D = GROWTH.ult.drop, lv = ultLevel(m, DROP), more = lv < D.hp.length, x = L + 530, w = 134, n = (v: number) => `${v}`.replace('.', ',');
+  board(h, 'cot', x, T + 185, w, 290, 0.24);
+  const g = glow(120, C.accent, 0.5), p = Art.icon('drop', 62); g.position.set(x, T + 90); p.position.set(x, T + 90); h.box.addChild(g, p);
+  plate(h, x, T + 140, w - 6, 24).addChild(fit(plain(`Thả Dù · cấp ${lv}/${D.hp.length}`, 13, C.gold, { fontWeight: '700' }), w - 40));
+  const row = (a: string, v: number[], y: number) => { const s = plain(a, 11, C.muted), t = fit(plain(more ? `${n(v[lv - 1])} → ${n(v[lv])}` : `${n(v[lv - 1])}`, 15, C.armor, { fontWeight: '700' }), w - 20); s.position.set(x, y); t.position.set(x, y + 17); h.box.addChild(s, t); };
+  row('Máu mỗi lính', D.hp, T + 166); row('Sát thương mỗi giây', D.dps, T + 203);
+  const c = plain(`Đang có ${m.cores} Lõi`, 11, C.ice, { fontWeight: '700' }); c.position.set(x, T + 240); h.box.addChild(c);
+  upButtons(h, DROP, x, T + 304, w - 16, true);
 }
 /** Ảnh chưa về thì vẫn phải đóng được bảng. */
 export function steelLess(h: SheetHost) { const t = plain('Đóng', 14, C.gold, { fontWeight: '700' }); t.position.set(-L - 50, T + 24); h.box.addChild(t); h.hit(t, 90, 40, () => h.close()); }

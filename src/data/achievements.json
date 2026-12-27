@@ -38,5 +38,14 @@
   {"id": "nk5", "name": "Người nhặt giấy", "desc": "Tìm 5 mảnh nhật ký", "k": "logs", "n": 5, "cores": 1},
   {"id": "nk20", "name": "Ca đêm", "desc": "Tìm đủ 20 mảnh nhật ký", "k": "logs", "n": 20, "cores": 5},
   {"id": "vt15", "name": "Chưa buồn ngủ", "desc": "Giữ 15 đợt ở Phòng Tuyến Vô Tận", "k": "endless", "n": 15, "cores": 2},
-  {"id": "vt30", "name": "Thức trắng", "desc": "Giữ 30 đợt ở Phòng Tuyến Vô Tận", "k": "endless", "n": 30, "cores": 5}
+  {"id": "vt30", "name": "Thức trắng", "desc": "Giữ 30 đợt ở Phòng Tuyến Vô Tận", "k": "endless", "n": 30, "cores": 5},
+  {"id": "voi_an", "name": "Người đi trước", "desc": "Thắng một màn có Rây Mông ra trận", "k": "with", "n": 1, "cores": 1, "hero": "an"},
+  {"id": "voi_vy", "name": "Mắt tinh", "desc": "Thắng một màn có Meo Mi Nhon ra trận", "k": "with", "n": 1, "cores": 1, "hero": "vy"},
+  {"id": "voi_bao", "name": "Hết băng thì thay", "desc": "Thắng một màn có Đạt ra trận", "k": "with", "n": 1, "cores": 1, "hero": "bao"},
+  {"id": "voi_han", "name": "Lạnh mà ấm", "desc": "Thắng một màn có Chị Dung ra trận", "k": "with", "n": 1, "cores": 1, "hero": "han"},
+  {"id": "voi_loi", "name": "Trên trời rơi xuống", "desc": "Thắng một màn có Phong PUN ra trận", "k": "with", "n": 1, "cores": 1, "hero": "loi"},
+  {"id": "voi_ven", "name": "Bạn bốn chân", "desc": "Thắng một màn có Vện ra trận", "k": "with", "n": 1, "cores": 1, "hero": "ven"},
+  {"id": "voi_quang", "name": "Một nhát thôi", "desc": "Thắng một màn có Tuấn Miền Bắc ra trận", "k": "with", "n": 1, "cores": 1, "hero": "quang"},
+  {"id": "voi_chap", "name": "Sửa xong rồi", "desc": "Thắng một màn có Chập ra trận", "k": "with", "n": 1, "cores": 1, "hero": "chap"},
+  {"id": "dutchieu", "name": "Đủ tám chiêu", "desc": "Tung thử tuyệt chiêu của cả tám hero", "k": "casts", "n": 8, "cores": 8}
 ]

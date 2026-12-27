@@ -38,6 +38,8 @@ export interface Meta {
   stat: Record<string, number>; forms: string[];
   /** Từ v5: EXP và ba nhánh kỹ năng của từng hero; kho đồ, linh kiện, và số lần liền chưa gặp món tím, món cam. */
   exp: Record<string, number>; pick: Record<string, number[]>; gear: Item[]; parts: number; luck: number[];
+  /** Cấp tuyệt chiêu từng hero và Thả Dù ("drop"), 1 thì không ghi; số lần thắng lại từng màn thường để lấy món riêng. */
+  ult: Record<string, number>; farm: Record<string, number>;
 }
 export interface BattleSave { v: number; savedAt: number; world: World }
 

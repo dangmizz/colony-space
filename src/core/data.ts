@@ -102,7 +102,7 @@ export interface EnemyDef {
 export interface HeroDef {
   name: string; title: string; hp: number; speed: number; attack: 'melee' | 'ranged'; blurb?: string;
   damage: number; interval: number; range: number; group: DamageGroup; respawnSeconds: number; regenPerSecond: number;
-  ult?: { name: string; blurb: string; cooldown: number; kind: 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack' | 'line' | 'over'; seconds: number; haste?: number; strikes?: number; dogs?: number; damage?: number; half?: number; dps?: number; radius?: number };
+  ult?: { /** Không Độ: địch đang đóng băng chịu thêm chừng này sát thương. */ brittle?: number; name: string; blurb: string; cooldown: number; kind: 'wall' | 'strike' | 'rain' | 'zero' | 'storm' | 'pack' | 'line' | 'over'; seconds: number; haste?: number; strikes?: number; dogs?: number; damage?: number; half?: number; dps?: number; radius?: number };
   /** Kỹ năng tự chạy của Bảo: Cắm Chốt, Lựu Đạn, Xả Đạn, Đạn Nóng. */
   skills?: { steady: { after: number; haste: number }; grenade: { every: number; damage: number; radius: number }; burst: { every: number; seconds: number; haste: number }; burn: { dps: number; seconds: number } };
   /** Hiệu ứng từ cấp và trang bị; buildHero điền vào lúc mở trận. */
@@ -196,13 +196,13 @@ export const DATA = {
 export interface Mods {
   towerRange: number; buildDiscount: number; sellRefund: number; towerDamage: number; towerHaste: number; skillDiscount: number; upgradeDiscount: number;
   heroHp: number; heroSpeed: number; heroRespawn: number; heroSkill: number; ultHaste: number; ultHeal: number; heroRegen: number;
-  dropSoldiers: number; dropHp: number; dropCooldown: number; dropAir: number; dropExplode: number; dropStay: number; dropArmor: number;
+  dropSoldiers: number; dropHp: number; dropCooldown: number; dropAir: number; dropExplode: number; dropStay: number; dropArmor: number; dropDps: number;
   reactionPower: number; startGold: number; reactionQuick: number; reactionGold: number; reactionSpread: number; reactionHero: number;
 }
 export const NO_MODS: Mods = {
   towerRange: 0, buildDiscount: 0, sellRefund: 0, towerDamage: 0, towerHaste: 0, skillDiscount: 0, upgradeDiscount: 0,
   heroHp: 0, heroSpeed: 0, heroRespawn: 0, heroSkill: 0, ultHaste: 0, ultHeal: 0, heroRegen: 0,
-  dropSoldiers: 0, dropHp: 0, dropCooldown: 0, dropAir: 0, dropExplode: 0, dropStay: 0, dropArmor: 0,
+  dropSoldiers: 0, dropHp: 0, dropCooldown: 0, dropAir: 0, dropExplode: 0, dropStay: 0, dropArmor: 0, dropDps: 0,
   reactionPower: 0, startGold: 0, reactionQuick: 0, reactionGold: 0, reactionSpread: 0, reactionHero: 0,
 };
 

@@ -20,12 +20,16 @@ export interface GearDef { level: number; slot: GearSlot; for?: 'melee' | 'range
 /** Một món đang mặc: mẫu và bậc (0 xanh lá, 1 xanh dương, 2 tím, 3 cam). */
 export interface Worn { m: string; r: number }
 /** Hero lúc vào trận: cấp, nhánh đã chọn ở cấp 4, 7, 10 và đồ đang mặc. */
-export interface Build { lv: number; pick: number[]; gear: Worn[] }
+export interface Build { lv: number; pick: number[]; gear: Worn[]; /** Cấp tuyệt chiêu 1–5; bỏ trống là 1. */ ult?: number }
 
 export const GROWTH = raw as unknown as {
   exp: number[]; gain: { first: number; boss: number; again: number; lose: number; bench: number }; power: number; pickAt: number[]; cap: { ultHaste: number; stunRest: number };
   picks: Record<string, Pick[][]>; slots: Record<GearSlot, string>; stat: Record<GearSlot, string>;
-  rarity: { name: string; main: number; parts: number; cost?: number }[]; drop: { rate: number[][]; purpleIn: number; orangeIn: number }; gear: Record<string, GearDef>;
+  rarity: { name: string; main: number; parts: number; cost?: number }[]; drop: { rate: number[][]; purpleIn: number; orangeIn: number }; /** Chế món chưa có: giá linh kiện và bậc ra lò. */ craft: { cost: number; r: number };
+  /** Chơi lại màn: linh kiện mỗi lần thắng màn thường theo độ khó, số lần thắng để có món riêng, thưởng khi lần đầu thắng ở độ khó cao hơn. */
+  farm: { parts: number[]; wins: number; stepCores: number[]; stepParts: number[] };
+  /** Cấp tuyệt chiêu và Thả Dù, nâng bằng Lõi: giá từng cấp, số nào đổi và giá trị ở mỗi cấp. */
+  ult: { cost: number[]; hero: Record<string, { k: string; label: string; unit: string; v: number[] }>; drop: { hp: number[]; dps: number[] } }; gear: Record<string, GearDef>;
 };
 export const TOP = GROWTH.exp.length;
 export const SLOTS = Object.keys(GROWTH.slots) as GearSlot[];
@@ -44,6 +48,7 @@ function at(o: any, path: string, f: (v: number | undefined) => number | undefin
 export function buildHero(id: string, base: HeroDef, b: Build): HeroDef {
   const d: HeroDef = structuredClone(base), P: Perk = d.perk = {}, up = 1 + GROWTH.power * (b.lv - 1) / (TOP - 1), main = { vukhi: 1, non: 1, giap: 1, giay: 1 };
   const more = (q: Perk) => { for (const [k, v] of Object.entries(structuredClone(q))) (P as any)[k] = typeof v === 'number' ? ((P as any)[k] ?? 0) + v : v; };
+  const U = GROWTH.ult.hero[id]; if (U && d.ult && (b.ult ?? 1) > 1) (d.ult as any)[U.k] = U.v[Math.min(U.v.length, b.ult!) - 1];
   GROWTH.pickAt.forEach((lv, i) => {
     const f = b.lv >= lv ? GROWTH.picks[id]?.[i]?.[b.pick[i] ? 1 : 0]?.fx : undefined; if (!f) return;
     for (const [k, v] of Object.entries(f.add ?? {})) at(d, k, x => (x ?? 0) + v);

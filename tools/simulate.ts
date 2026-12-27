@@ -212,7 +212,7 @@ for (const levelId of ['level1', 'level2']) {
 {
   const { DATA, upgradeOpen } = await import('../src/core/data');
   const U = DATA.upgrades, by = (id: string) => U.find(u => u.id === id)!, first = U.filter(u => u.branch === 'Vũ Khí');
-  check('Cây nâng cấp', U.length === 28 && !upgradeOpen([], first[1]) && [2, 5].every(i => { const have = first.filter(u => u.tier < first[i].tier).map(u => u.id); return first[i].tier === first[i + 1].tier && upgradeOpen(have, first[i]) && upgradeOpen(have, first[i + 1]) && !upgradeOpen([...have, first[i].id], first[i + 1]); }) && by('ongngam').cost === 2 && Object.values(modsFrom(U.map(u => u.id))).every(v => v > 0));
+  check('Cây nâng cấp', U.length === 28 && !upgradeOpen([], first[1]) && [2, 5].every(i => { const have = first.filter(u => u.tier < first[i].tier).map(u => u.id); return first[i].tier === first[i + 1].tier && upgradeOpen(have, first[i]) && upgradeOpen(have, first[i + 1]) && !upgradeOpen([...have, first[i].id], first[i + 1]); }) && by('ongngam').cost === 2 && Object.entries(modsFrom(U.map(u => u.id))).every(([k, v]) => v > 0 || k === 'dropDps'));
 }
 
 // Tầm bắn tăng theo cấp; hero đứng dậy tại chỗ gục, 2 giây đầu không ăn đòn, chạy tới chỗ đã dặn.

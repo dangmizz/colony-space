@@ -54,6 +54,8 @@ export interface Hero {
   hackAt?: number;
   /** Từ v11: đồng hồ của các hiệu ứng từ cấp và đồ, và khiên đang bật. */
   t?: Record<string, number>; guard?: number;
+  /** Số lần đã tung tuyệt chiêu trong trận, để tính thành tựu. */
+  casts?: number;
 }
 export interface Projectile {
   id: number; kind: 'shell' | 'shard'; sx: number; sy: number; tx: number; ty: number;
@@ -462,7 +464,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
       w.events.push({ k: 'skill', slot: cmd.slot, i: cmd.i });
       return { ok: true };
     }
-    case 'ult': { tally.on = true; const r = castUlt(w, ctx, cmd.hero, cmd.x, cmd.y); tally.on = false; return r; }
+    case 'ult': { tally.on = true; const r = castUlt(w, ctx, cmd.hero, cmd.x, cmd.y); tally.on = false; const h = r.ok && w.heroes.find(q => q.id === cmd.hero); if (h) h.casts = (h.casts ?? 0) + 1; return r; }
     case 'item': return useItem(w, ctx, cmd.id, cmd.x ?? 0, cmd.y ?? 0);
     case 'sell': {
       const t = towerAt(w, cmd.slot);
@@ -798,7 +800,7 @@ function updateParas(w: World, ctx: Ctx, dt: number) {
   const D = ctx.rules.drop;
   for (const p of w.paras) {
     if (w.time < p.activeAt || p.hp <= 0) continue;
-    meleeUnit(w, ctx, p, { x: p.hx, y: p.hy }, D.dps, 'control', dt);
+    meleeUnit(w, ctx, p, { x: p.hx, y: p.hy }, D.dps * (1 + (ctx.mods.dropDps ?? 0)), 'control', dt);
     if (ctx.mods.dropAir && !p.target) { const e = w.enemies.find(e => e.hp > 0 && ctx.enemies[e.type].flying && Math.hypot(e.x - p.x, e.y - p.y) <= 110); if (e) hurtEnemy(w, ctx, e, 6 * dt, 'physical', false, false); }
   }
   const keep: Para[] = [];
@@ -1507,7 +1509,7 @@ function castUlt(w: World, ctx: Ctx, id: number, x: number, y: number): CmdResul
   }
   const n = nearestOnPaths(ctx, x, y), k = 1 + ctx.mods.heroSkill, free = U.kind === 'zero' || U.kind === 'storm' || U.kind === 'pack' || U.kind === 'over';
   if (free) {
-    if (U.kind === 'zero') for (const e of w.enemies) { if (e.boss) chill(w, ctx, e, 0.5, U.seconds + 1); else freeze(w, ctx, e, U.seconds, 0); }
+    if (U.kind === 'zero') for (const e of w.enemies) { if (e.boss) chill(w, ctx, e, 0.5, U.seconds + 1); else freeze(w, ctx, e, U.seconds, U.brittle ?? 0); }
     else if (U.kind === 'over') zone(w, { kind: 'over', x: h.x, y: h.y, dps: U.haste!, until: w.time + U.seconds });
     else if (U.kind === 'storm') zone(w, { kind: 'storm', x: h.x, y: h.y, dps: U.damage! * k, b: U.strikes!, until: w.time + U.seconds });
     else for (let i = 0; i < U.dogs!; i++) {

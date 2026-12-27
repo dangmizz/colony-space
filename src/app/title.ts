@@ -17,6 +17,10 @@ import { UiScene } from './ui-scene';
 import story from '../data/story.json';
 import { DATA } from '../core/data';
 
+/** Chế độ kiểm tra: hiện nút Nhảy màn. Ghi riêng ngoài bản lưu để gửi bản lưu cho người khác không kèm theo. */
+const TEST = 'db84.kiemtra';
+const testing = () => { try { return localStorage.getItem(TEST) === '1'; } catch { return false; } };
+
 declare const __APP_VERSION__: string;
 /** Vị trí con tàu trong ảnh (0..1), để máy quay và tia lửa bám theo. */
 const SHIP = { x: 0.62, y: 0.4 };
@@ -32,6 +36,8 @@ export class Title extends UiScene {
   private stamped = false;
   private buttonsShown = false;
   private cover = 1;
+  private taps = 0;
+  private tapAt = 0;
 
   constructor(screen: Screen, private go: { start: () => void; resume: () => void }) {
     super(screen);
@@ -92,7 +98,7 @@ export class Title extends UiScene {
     const shut = () => { this.overlay.close(); this.layout(); };
     const say = (title: string, text: string, then: () => void) => this.overlay.card({ title, text, buttons: [{ label: 'Rõ', onTap: then }], tapAnywhere: true });
     settingsCard(this.overlay, loadMeta(), shut, [
-      { label: 'Bản lưu', color: C.panelHi, onTap: () => { shut(); showBackup(() => { useSettings(loadMeta()); this.layout(); say('Đã nạp bản lưu', this.where(), shut); }, () => this.askJump()); } },
+      { label: 'Bản lưu', color: C.panelHi, onTap: () => { shut(); showBackup(() => { useSettings(loadMeta()); this.layout(); say('Đã nạp bản lưu', this.where(), shut); }, testing() ? () => this.askJump() : undefined); } },
       { label: 'Mời bạn chơi', color: C.panelHi, onTap: () => { void invite().then(t => { if (t) say('Mời bạn chơi', t, () => this.openSettings()); }); } },
     ]);
   }
@@ -141,8 +147,16 @@ export class Title extends UiScene {
     if (this.t > 2) updates.offer(this.overlay);
   }
 
-  protected tapEmpty() {
+  protected tapEmpty(x: number, y: number) {
     if (this.t < 1.3) this.t = 1.3; // chạm sớm: bỏ qua hoạt cảnh
+    // chạm liền 7 lần vào tên game: bật hoặc tắt chế độ kiểm tra
+    const k = this.screen.ui, on = this.stamped && Math.abs(x - this.titleC.x) < 135 * k && Math.abs(y - this.titleC.y) < 55 * k;
+    this.taps = on ? (this.t - this.tapAt < 1.5 ? this.taps + 1 : 1) : 0; this.tapAt = this.t;
+    if (this.taps >= 7) {
+      this.taps = 0; const now = !testing(); try { if (now) localStorage.setItem(TEST, '1'); else localStorage.removeItem(TEST); } catch { /* máy chặn lưu thì thôi */ }
+      const ok = testing() === now; audio.play('stamp');
+      this.overlay.card({ title: 'Chế độ kiểm tra', text: !ok ? 'Máy này không cho lưu cài đặt.' : now ? 'Đã bật. Nút Nhảy màn nằm trong Cài đặt, mục Bản lưu.' : 'Đã tắt. Nút Nhảy màn được giấu đi.', buttons: [{ label: 'Rõ', onTap: () => this.overlay.close() }], tapAnywhere: true });
+    }
     return true;
   }
 }

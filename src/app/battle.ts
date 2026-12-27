@@ -2,7 +2,7 @@
 // Không vẽ trực tiếp nhân vật hay tháp ở đây: mọi hình lấy qua Art, số đo lấy qua Art.unit / Art.towerSpec.
 
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
-import { Ctx, DATA, enemyPace, makeCtx, modsFrom, starsFor } from '../core/data';
+import { Ctx, DATA, enemyPace, makeCtx, starsFor } from '../core/data';
 import {
   applyCommand, buildCost, canCallWave, Command, createWorld, dropCooldown, dropReady, dropUnlocked, earlyBonus, GameEvent, sellValue, skillCost, slotPos, step, strikeAt,
   towerAt, ultCooldown, upgradeCost, World,
@@ -30,7 +30,7 @@ import { buzz, Scene, Screen, settings } from './screen';
 import { settingsCard } from './settings';
 import { Mode, MODES, Trial } from '../core/modes';
 import { addBattle, claim } from '../save/progress';
-import { buildsFor, Drop, FRESH, grant, heroLevel, joinedBy, roll, winExp } from '../save/growth';
+import { buildsFor, Drop, FRESH, NEW_GEAR, grant, heroLevel, joinedBy, modsFor, roll, Spoils, spoils, winExp } from '../save/growth';
 import { gearIcon, RARITY } from '../art/gear';
 import { GROWTH } from '../core/growth';
 import diary from '../data/diary.json';
@@ -209,7 +209,7 @@ export class Battle implements Scene {
     this.meta = loadMeta();
     const levelId = restored?.levelId ?? deps.levelId;
     const mode = restored ? restored.mode : deps.mode; this.mode = mode;
-    this.ctx = makeCtx(levelId, restored?.mods ?? modsFrom(this.meta.upgrades), mode, restored?.builds ?? buildsFor(this.meta, !!mode));
+    this.ctx = makeCtx(levelId, restored?.mods ?? modsFor(this.meta, !!mode), mode, restored?.builds ?? buildsFor(this.meta, !!mode));
     this.world = restored ?? createWorld(this.ctx, (Date.now() % 100000) | 0, { items: mode ? [] : this.meta.loadout.filter(id => (this.meta.items[id] ?? 0) > 0), team: teamFor(this.meta, levelId), kit: kitFor(this.meta, levelId), diff: mode ? 1 : this.meta.difficulty, aid: this.ctx.level.finale ? aidFrom(this.meta) : [] });
     this.world.events = [];
     this.lastPhase = this.world.wave.phase;
@@ -2253,7 +2253,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
 
   private cores = 0; private held = 0; private newBest = false;
   private fresh: { name: string; cores: number }[] = [];
-  private exp = 0; private ups: string[] = []; private loot: Drop | null = null;
+  private exp = 0; private ups: string[] = []; private loot: Drop | null = null; private got: Spoils | null = null;
   private finish(res: 'win' | 'lose') {
     if (this.ended) return;
     this.ended = true; perf.save(); this.radio.clear();
@@ -2288,8 +2288,10 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       this.exp = res === 'win' ? winExp(id, firstWin) : Math.floor(GROWTH.gain.lose * Math.max(0, this.world.wave.started - 1) / n);
       grant(m, this.exp, team, res === 'win' ? joinedBy(id) : []);
       let s = this.world.rng; if (res === 'win') this.loot = roll(m, id, diff, firstWin, () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; });
+      if (res === 'win') { const q = spoils(m, id, diff, prev.diff); this.got = q.got; this.loot ??= q.drop; }
       const up = ids.map((q, i) => ({ q, a: was[i], b: heroLevel(m, q) })).filter(u => u.b > u.a);
       this.ups = up.filter(u => team.includes(u.q)).map(u => `${this.ctx.heroes[u.q].name} lên cấp ${u.b}`);
+      if (this.loot && this.loot.out !== 'parts' && !m.seen.includes(NEW_GEAR + this.loot.m)) m.seen.push(NEW_GEAR + this.loot.m);
       if (!m.seen.includes(FRESH) && (this.loot && this.loot.out !== 'parts' || up.some(u => GROWTH.pickAt.some(p => p > u.a && p <= u.b)))) m.seen.push(FRESH);
     }
     if (!test) { m.cores += this.cores; addBattle(m, this.world, this.ctx.level); this.fresh = claim(m); }
@@ -2317,7 +2319,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     const box = new Container();
     box.scale.set(k); box.position.set(s.LW / 2, s.LH / 2);
     const sad = r.won ? undefined : this.tale.lose?.[0];
-    const deep = this.mode === 'endless', trial = this.mode && !deep, got = this.fresh.length, w = got ? 330 : 300, h = (deep ? 176 : trial && r.won ? 196 : r.won ? 232 : sad ? 240 : 190) + (got ? 24 : 0) + (r.won && this.exp ? 20 : 0) + (this.loot ? 50 : 0);
+    const deep = this.mode === 'endless', trial = this.mode && !deep, got = this.fresh.length, w = got ? 330 : 300, h = (deep ? 176 : trial && r.won ? 196 : r.won ? 232 : sad ? 240 : 190) + (got ? 24 : 0) + (r.won && this.exp ? 20 : 0) + (this.loot ? (this.ctx.level.boss ? 64 : 48) : r.won && this.got?.piece ? 22 : 0);
     box.addChild(panel(w, h, 0x1c1b1e, r.won ? C.accent : C.red));
     const title = txt(deep ? `Giữ được ${this.held} đợt` : r.won ? (trial ? 'Xong thử thách!' : 'Giữ được trạm!') : 'Mất trạm', 28, r.won ? C.gold : C.armor);
     title.position.set(0, -h / 2 + 30);
@@ -2341,12 +2343,17 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       const info = txt(`Còn ${this.world.lives}/${this.ctx.level.lives} mạng · hạ ${this.world.stats.kills} địch${this.world.stats.reactions ? ` · Phản Ứng ${this.world.stats.reactions}` : ''}`, 13, C.armor);
       info.position.set(0, -h / 2 + 126);
       box.addChild(info);
-      if (r.reclaim > 0 || this.cores) { const rc = txt([r.reclaim > 0 ? `+${r.reclaim}% có điện` : '', this.cores ? `+${this.cores} Lõi Năng Lượng` : ''].filter(Boolean).join(' · '), 15, C.ice); rc.position.set(0, -h / 2 + 147); box.addChild(rc); }
+      const lk = this.got?.parts ?? 0, loi = this.cores + (this.got?.cores ?? 0);
+      if (r.reclaim > 0 || loi || lk) { const rc = fit(txt([r.reclaim > 0 ? `+${r.reclaim}% có điện` : '', loi ? `+${loi} Lõi` : '', lk ? `+${lk} linh kiện` : ''].filter(Boolean).join(' · '), 15, C.ice), w - 24); rc.position.set(0, -h / 2 + 147); box.addChild(rc); }
       if (this.exp) { const e = fit(txt([`+${this.exp} EXP`, ...this.ups].join(' · '), 13, C.gold), w - 24); e.position.set(0, -h / 2 + 168); box.addChild(e); }
+      if (!this.loot && this.got?.piece) { const p = this.got.piece, t = fit(txt(`${GROWTH.gear[p.m].name}: ${p.n}/${GROWTH.farm.wins} lần thắng`, 13, C.armor), w - 24); t.position.set(0, -h / 2 + 188); box.addChild(t); }
       if (this.loot) {
         const q = this.loot, d = GROWTH.gear[q.m], y = -h / 2 + 202, ic = gearIcon(q.m, q.r, 42), nm = fit(txt(d.name, 15, RARITY[q.r]), 200);
         ic.position.set(-w / 2 + 44, y); nm.anchor.set(0, 0.5); nm.position.set(-w / 2 + 74, y - 9); box.addChild(ic, nm);
         const t = fit(plain(q.out === 'new' ? `Món mới · bậc ${GROWTH.rarity[q.r].name.toLowerCase()}` : q.out === 'up' ? `Lên bậc ${GROWTH.rarity[q.r].name.toLowerCase()} · +${q.parts} linh kiện` : `Đã có rồi, rã thành ${q.parts} linh kiện`, 12.5, C.armor), w - 90); t.anchor.set(0, 0.5); t.position.set(-w / 2 + 74, y + 10); box.addChild(t);
+        if (this.ctx.level.boss) {
+        const wait = (k: number, n: number) => Math.max(1, n - this.meta.luck[k]), sure = fit(plain(`Boss sau: chắc có tím trong ${wait(0, GROWTH.drop.purpleIn)} lần, cam trong ${wait(1, GROWTH.drop.orangeIn)} lần`, 11, C.muted), w - 28); sure.position.set(0, y + 32); box.addChild(sure);
+        }
       }
     } else {
       const info = txt(`Thua ở đợt ${this.world.wave.started}/${this.ctx.level.waves.length} · hạ ${this.world.stats.kills} địch${this.exp ? ` · +${this.exp} EXP` : ''}`, 14, C.armor);

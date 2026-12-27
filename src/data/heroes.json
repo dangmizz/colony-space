@@ -14,10 +14,11 @@
   "blurb": "Đỡ đòn, giữ chân địch bằng khiên.",
   "ult": {
    "name": "Tường Lửa",
-   "blurb": "Dựng vách năng lượng chặn đường 6 giây.",
+   "blurb": "Dựng vách lửa chặn đường, đốt địch đứng sát vách.",
    "cooldown": 60,
    "kind": "wall",
-   "seconds": 6
+   "seconds": 8,
+   "dps": 40
   }
  },
  "vy": {
@@ -108,7 +109,8 @@
   "blurb": "Bắn lạnh, ném bom tuyết 9 giây một quả, vá máu cho người đứng gần. Đứng cạnh drone hay Tesla là nổ Phản Ứng liên tục.",
   "ult": {
    "name": "Không Độ",
-   "blurb": "Đóng băng mọi địch 3 giây (boss chỉ bị chậm).",
+   "brittle": 0.5,
+   "blurb": "Đóng băng mọi địch, địch đông cứng chịu thêm 50% sát thương. Boss chỉ bị chậm.",
    "cooldown": 75,
    "kind": "zero",
    "seconds": 3
@@ -144,7 +146,7 @@
   "blurb": "Bay nhanh qua mọi địa hình nhưng không chặn đường. Giáng sét 8 giây một lần, tháp đứng gần bắn nhanh hơn.",
   "ult": {
    "name": "Mắt Bão",
-   "blurb": "Sét đánh 15 lần, ưu tiên địch có khiên.",
+   "blurb": "Sét đánh dồn dập, ưu tiên địch có khiên.",
    "cooldown": 65,
    "kind": "storm",
    "seconds": 3.6,
@@ -260,7 +262,7 @@
   "blurb": "Dựng Trụ Mini, sửa nóng tháp bị tắt, và cứ 16 giây lại hack một robot cho nó quay sang đánh đồng bọn.",
   "ult": {
    "name": "Ép Xung",
-   "blurb": "Mọi tháp bắn nhanh thêm 50% trong 8 giây.",
+   "blurb": "Mọi tháp bắn nhanh thêm 50%.",
    "cooldown": 65,
    "kind": "over",
    "seconds": 8,

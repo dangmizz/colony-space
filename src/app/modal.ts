@@ -14,20 +14,20 @@ function box(html: string) {
 }
 const sum = (m: Meta) => (topLevel(m) ? `màn ${topLevel(m)} · ${starsTotal(m)} sao` : 'chưa thắng màn nào');
 
-/** Bảng bản lưu: gửi đi, nạp vào, nhảy màn, và quay lại bản máy tự chép. */
-export function showBackup(onLoaded: () => void, onJump: () => void) {
+/** Bảng bản lưu: gửi đi, nạp vào, và quay lại bản máy tự chép. Có `onJump` (chế độ kiểm tra) thì thêm nút Nhảy màn. */
+export function showBackup(onLoaded: () => void, onJump?: () => void) {
   const { wrap, $ } = box(`<h2>Bản lưu</h2>
     <p class="hint">Game tự lưu, bạn không phải làm gì thêm. Gửi bản lưu khi đổi máy hoặc cho bạn bè.</p>
     <div class="row"><button class="primary" id="gui" disabled>Gửi bản lưu</button><button id="nap-luu">Nạp bản lưu</button></div>
     <p class="err"></p>
     <div class="cu" hidden><p class="hint">Quay lại bản máy tự chép:</p><div class="copies"></div></div>
-    <div class="row"><button id="nhay">Nhảy màn</button><button class="close">Đóng</button></div>`);
+    <div class="row">${onJump ? '<button id="nhay">Nhảy màn</button>' : ''}<button class="close">Đóng</button></div>`);
   prepareSend().then(o => {
     const b = $<HTMLButtonElement>('#gui'); b.disabled = false;
     b.onclick = async () => { b.disabled = true; $('.err').textContent = await send(o); b.disabled = false; };
   }, () => { $('.err').textContent = 'Máy này không soạn được bản lưu để gửi.'; });
   $('#nap-luu').onclick = () => { wrap.remove(); askLoad(onLoaded); };
-  $('#nhay').onclick = () => { wrap.remove(); onJump(); };
+  if (onJump) $('#nhay').onclick = () => { wrap.remove(); onJump(); };
   copies().then(list => {
     $('.cu').hidden = !list.length;
     for (const c of list.slice(0, 3)) {

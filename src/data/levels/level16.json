@@ -6,7 +6,7 @@
  "roadWidth": 42,
  "slotOffset": 58,
  "lives": 20,
- "legend": 0.92,
+ "legend": 0.85,
  "dropFromWave": 1,
  "id": "level16",
  "name": "Ga Cuối",
@@ -81,7 +81,7 @@
   "conduct",
   "overload"
  ],
- "hpMult": 1.01,
+ "hpMult": 1.12,
  "hpGrowth": { "from": 9, "rate": 0.05, "max": 1.5, "legend": 1.14 },
  "waves": [
   [

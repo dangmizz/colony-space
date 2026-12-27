@@ -10,8 +10,8 @@ const sum = (w: World) => ({ win: w.result === 'win', lives: w.lives, wave: w.wa
 if (process.send) {
   // tiến trình con: chơi trọn một màn với nhiều đội
   const level = +process.argv[2], rows: ({ t: Team } & ReturnType<typeof sum>)[] = [];
-  // cả 12 đội đầu đều thắng thì thử thêm, tới 24, để chắc là màn không quá dễ chứ không phải trúng đội tốt
-  for (let i = 0; i < TOP || (i < TOP * 2 && rows.every(r => r.win)); i++) { const t = randomTeam(level, i); rows.push({ t, ...sum(play(level, t)) }); }
+  // cả 12 đội đầu đều thắng thì thử thêm, tới 48, để chắc là màn không quá dễ chứ không phải trúng đội tốt
+  for (let i = 0; i < TOP || (i < TOP * 4 && rows.every(r => r.win)); i++) { const t = randomTeam(level, i); rows.push({ t, ...sum(play(level, t)) }); }
   const best = rows.filter(r => r.win).sort((a, b) => b.lives - a.lives)[0];
   // xây ba tháp rồi bỏ mặc, không nâng, thì phải thua; đội tốt nhất chạy lại phải ra đúng từng byte
   const poor: Team = { ...rows[0].t, slots: Object.fromEntries(Object.entries(rows[0].t.slots).slice(0, 3)) };
