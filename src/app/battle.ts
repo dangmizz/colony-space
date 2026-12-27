@@ -29,7 +29,8 @@ import { MapAct, MapFx } from './mapfx';
 import { buzz, Scene, Screen, settings } from './screen';
 import { settingsCard } from './settings';
 import { CA, Mode, MODES, Trial } from '../core/modes';
-import { caBuilds, CaResult, drawCaResult, scoreCa } from './ca-truc';
+import { caBuilds, drawCaResult } from './ca-truc';
+import { CaResult, scoreCa } from '../save/ca';
 import { addBattle, claim } from '../save/progress';
 import { buildsFor, Drop, FRESH, NEW_GEAR, grant, heroLevel, joinedBy, modsFor, roll, Spoils, spoils, winExp } from '../save/growth';
 import { gearIcon, RARITY } from '../art/gear';
@@ -2273,7 +2274,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       this.held = Math.max(0, this.world.wave.started - (res === 'win' ? 0 : 1)); this.newBest = this.held > (m.endless[id] ?? 0);
       if (this.newBest) m.endless[id] = this.held;
       this.cores = Math.floor(this.held / MODES.endless.coresEvery);
-    } else if (mode === 'ca') this.caRes = scoreCa(m, this.world);
+    } else if (mode === 'ca') { this.caRes = scoreCa(m, this.world); this.cores = this.caRes.cores; }
     else if (!test && mode && mode !== 'endless' && res === 'win') {
       const key = `${id}.${mode}`, fresh = !m.trials.includes(key);
       this.cores = fresh ? MODES[mode].cores : MODES[mode].again;
@@ -2322,7 +2323,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     const box = new Container();
     box.scale.set(k); box.position.set(s.LW / 2, s.LH / 2);
     const sad = r.won ? undefined : this.tale.lose?.[0];
-    const deep = this.mode === 'endless', shift = this.caRes, trial = this.mode && !deep && !shift, got = this.fresh.length, w = got ? 330 : 300, h = (shift ? 226 : deep ? 176 : trial && r.won ? 196 : r.won ? 232 : sad ? 240 : 190) + (got ? 24 : 0) + (r.won && this.exp ? 20 : 0) + (this.loot ? (this.ctx.level.boss ? 64 : 48) : r.won && this.got?.piece ? 22 : 0);
+    const deep = this.mode === 'endless', shift = this.caRes, trial = this.mode && !deep && !shift, got = this.fresh.length, w = got ? 330 : 300, h = (shift ? 244 : deep ? 176 : trial && r.won ? 196 : r.won ? 232 : sad ? 240 : 190) + (got ? 24 : 0) + (r.won && this.exp ? 20 : 0) + (this.loot ? (this.ctx.level.boss ? 64 : 48) : r.won && this.got?.piece ? 22 : 0);
     box.addChild(panel(w, h, 0x1c1b1e, r.won ? C.accent : C.red));
     const title = txt(deep ? `Giữ được ${this.held} đợt` : r.won ? (shift ? 'Xong ca!' : trial ? 'Xong thử thách!' : 'Giữ được trạm!') : 'Mất trạm', 28, r.won ? C.gold : C.armor);
     title.position.set(0, -h / 2 + 30);

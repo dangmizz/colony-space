@@ -11,7 +11,7 @@ import { heroesOwned, loadBattle, loadMeta, Meta, saveMeta, starsTotal, trueEndi
 import type { BattleResult } from './battle';
 import { Btn, C, fit, HEAD, panel, plain, txt, hitRect } from './draw';
 import { drawPrep, prepMode } from './prep';
-import { caOpen, drawCa } from './ca-truc';
+import { caOpen, caWaiting, drawCa } from './ca-truc';
 import { drawCodex, SHEET, SheetHost } from './sheets';
 import { drawHeroes, heroPage, newGear, newHeroes } from './hero-page';
 import { drawUpgrades, freeStars } from './upgrade-page';
@@ -197,7 +197,7 @@ export class WorldMap extends UiScene {
     if (this.endless) row.push(['Vô Tận', 0x3a1512, () => this.openEndless()]);
     if (caOpen(this.meta)) row.push(['Ca trực', 0x33261a, () => this.openCa()]);
     const tight = (s.LW - s.safe.l - s.safe.r) / k < 740; let bx = 4;
-    row.forEach(([label, color, tap], i) => { const w = tight ? (i ? 72 : 88) : i ? 100 : 120; this.button(left, label, bx + w / 2, -26, w, 44, color, tight ? 12 : 14, tap); bx += w + (tight ? 5 : 8); });
+    row.forEach(([label, color, tap], i) => { const w = tight ? (i ? 72 : 88) : i ? 100 : 120; const b = this.button(left, label, bx + w / 2, -26, w, 44, color, tight ? 12 : 14, tap); if (label === 'Ca trực' && caWaiting(this.meta)) b.view.addChild(new Graphics().circle(w / 2 - 8, -17, 7).fill(C.red).stroke({ width: 2, color: C.ink })); bx += w + (tight ? 5 : 8); });
     this.rowW = bx;
     const list = corner(s.safe.l + 10, s.safe.t + 10 + 62 * k), room = s.LH - s.safe.t - s.safe.b - (62 + 10 + 62) * k;
     if (this.region) this.regionTabs(list, room); else this.regionList(list, room);

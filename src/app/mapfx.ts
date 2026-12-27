@@ -62,7 +62,7 @@ export class MapFx {
       this.box = vt.sprite('thung', false, ents);
       this.craneT = txt('', 15); this.craneT.position.set(this.crane.x + 8, this.crane.y - 34); this.craneT.zIndex = 9000; ents.addChild(this.craneT);
     }
-    if (L.wind) { this.flag = vt.sprite('gio', false, ents); this.flag.position.set(500, 380); this.flag.zIndex = 380; }
+    if (L.wind && !L.ca?.mods.includes('gio')) { this.flag = vt.sprite('gio', false, ents); this.flag.position.set(500, 380); this.flag.zIndex = 380; }
     if (L.fog) {
       const tex = Texture.from(soft(128, 128, g => { for (const [x, y, r, a] of [[64, 64, 60, 0.75], [40, 56, 36, 0.4], [88, 60, 36, 0.4], [62, 84, 38, 0.4]]) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(205,226,222,${a})`); q.addColorStop(0.6, `rgba(190,214,212,${a * 0.6})`); q.addColorStop(1, 'rgba(180,206,206,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); } }));
       for (const c of L.fog.clouds) for (let i = 0; i < 2; i++) { const s = new Sprite(tex); s.anchor.set(0.5); s.width = c.r * (2.5 - i * 0.4); s.height = c.r * (1.7 - i * 0.2); this.sky.addChild(s); this.clouds.push({ s, x: c.x, y: c.y, a: i * 2.4 + c.x }); }

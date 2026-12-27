@@ -47,5 +47,8 @@
   {"id": "voi_ven", "name": "Bạn bốn chân", "desc": "Thắng một màn có Vện ra trận", "k": "with", "n": 1, "cores": 1, "hero": "ven"},
   {"id": "voi_quang", "name": "Một nhát thôi", "desc": "Thắng một màn có Tuấn Miền Bắc ra trận", "k": "with", "n": 1, "cores": 1, "hero": "quang"},
   {"id": "voi_chap", "name": "Sửa xong rồi", "desc": "Thắng một màn có Chập ra trận", "k": "with", "n": 1, "cores": 1, "hero": "chap"},
-  {"id": "dutchieu", "name": "Đủ tám chiêu", "desc": "Tung thử tuyệt chiêu của cả tám hero", "k": "casts", "n": 8, "cores": 8}
+  {"id": "dutchieu", "name": "Đủ tám chiêu", "desc": "Tung thử tuyệt chiêu của cả tám hero", "k": "casts", "n": 8, "cores": 8},
+  {"id": "ca1", "name": "Vào ca", "desc": "Đạt mức Đồng ở một ca trực", "k": "ca.1", "n": 1, "cores": 1},
+  {"id": "cabac", "name": "Trực quen tay", "desc": "Đạt mức Bạc ở 10 ca trực", "k": "ca.2", "n": 10, "cores": 4},
+  {"id": "cavang", "name": "Không sót một ai", "desc": "Đạt mức Vàng ở 10 ca trực", "k": "ca.3", "n": 10, "cores": 8}
 ]

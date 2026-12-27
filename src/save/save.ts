@@ -2,7 +2,7 @@
 // Có mã xuất để dán lại khi hệ thống dọn dữ liệu web.
 
 import { DATA } from '../core/data';
-import { CA, TRIALS } from '../core/modes';
+import { caMark, TRIALS } from '../core/modes';
 import { migrateWorld, World } from '../core/sim';
 import { catchUp, Item, readGrowth } from './growth';
 
@@ -40,8 +40,8 @@ export interface Meta {
   exp: Record<string, number>; pick: Record<string, number[]>; gear: Item[]; parts: number; luck: number[];
   /** Cấp tuyệt chiêu từng hero và Thả Dù ("drop"), 1 thì không ghi; số lần thắng lại từng màn thường để lấy món riêng. */
   ult: Record<string, number>; farm: Record<string, number>;
-  /** Điểm cao nhất từng ca trực. */
-  ca: Record<string, number>;
+  /** Ca trực theo số thứ tự ngày: điểm cao nhất, và mức đã nhận thưởng (1 Đồng, 2 Bạc, 3 Vàng). Chỉ giữ 30 ngày gần nhất. */
+  ca: Record<string, number>; caWon: Record<string, number>;
 }
 export interface BattleSave { v: number; savedAt: number; world: World }
 
@@ -111,6 +111,7 @@ export function migrateMeta(m: any): Meta {
   const strs = (x: unknown) => (Array.isArray(x) ? x.filter(s => typeof s === 'string') : []);
   const items: Record<string, number> = {};
   const nums = (x: any) => { const o: Record<string, number> = {}; if (x && typeof x === 'object') for (const [k, n] of Object.entries<any>(x)) if (num(n, 0) > 0) o[k] = Math.floor(n); return o; };
+  const days = (x: unknown, top: number) => Object.fromEntries(Object.entries(nums(x)).filter(([d]) => /^\d{5}$/.test(d)).sort((a, b) => +a[0] - +b[0]).slice(-30).map(([d, n]) => [d, Math.min(top, n)]));
   const once = (x: unknown) => [...new Set(strs(x))];
   if (cur.items && typeof cur.items === 'object') for (const [id, n] of Object.entries<any>(cur.items)) if (num(n, 0) > 0) items[id] = Math.min(99, Math.floor(n));
   const out: Meta = {
@@ -127,7 +128,7 @@ export function migrateMeta(m: any): Meta {
     team: strs(cur.team).filter(id => DATA.heroes[id]).slice(0, 2),
     kit: strs(cur.kit).filter(id => DATA.towers[id]).slice(0, DATA.rules.towerSlots),
     trials: once(cur.trials).filter(t => TRIALS.some(k => t.endsWith('.' + k)) && !!DATA.levels[t.split('.')[0]]), done: once(cur.done), logs: once(cur.logs).filter(id => !!DATA.levels[id]),
-    endless: nums(cur.endless), ca: Object.fromEntries(Object.entries(nums(cur.ca)).filter(([id]) => CA.list.some(c => c.id === id))), stat: nums(cur.stat), forms: once(cur.forms), ...readGrowth(cur),
+    endless: nums(cur.endless), ca: days(cur.ca, 99999), caWon: days(cur.caWon, 3), stat: nums(cur.stat), forms: once(cur.forms), ...readGrowth(cur),
   };
   if (old) catchUp(out, DATA.levelOrder.filter(id => out.levels[id]?.wins));
   return out;
@@ -183,6 +184,8 @@ export function loadBattle(): BattleSave | null {
   const b = readPair<BattleSave>(KEY + '.battle');
   if (!b || !b.world || b.world.result) return null;
   if (b.v > SAVE_VERSION) return null;
+  // ca trực đã soạn lại đề (hoặc ca của bản mẫu): trận dở không khớp nữa thì bỏ
+  if (b.world.mode === 'ca') { const c = DATA.levels[b.world.levelId]?.ca; if (!c || b.world.ca !== caMark(c)) return null; }
   try { return { ...b, v: SAVE_VERSION, world: migrateWorld(b.world) }; } catch { return null; }
 }
 export function saveBattle(world: World) {
