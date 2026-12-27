@@ -65,15 +65,15 @@ if (process.send) {
     check('Bản lưu méo vẫn mở', migrateMeta({ v: 4, trials: 5, logs: [1, 'xx'], endless: 'a', stat: { kills: 'nhiều' }, settings: 3 }).logs.length === 0);
   }
   { // thành tựu
-    const ids = new Set(ACHIEVEMENTS.map(a => a.id)); check('Đủ 49 thành tựu, không trùng mã', ACHIEVEMENTS.length === 49 && ids.size === 49);
+    const ids = new Set(ACHIEVEMENTS.map(a => a.id)); check('Đủ 52 thành tựu, không trùng mã', ACHIEVEMENTS.length === 52 && ids.size === 52);
     const m = migrateMeta(null); check('Bản lưu trắng chưa nhận thành tựu nào', claim(m).length === 0);
     const ctx = makeCtx('level1'), w = createWorld(ctx, 3); w.result = 'win'; w.stats.kills = 520; m.levels.level1 = { stars: 3, bestLives: 20, wins: 1, diff: 1 }; addBattle(m, w, ctx.level);
     const got = claim(m).map(a => a.id).sort(), cores = m.cores; check(`Thắng màn 1 sạch bóng: ${got.join(', ')}`, got.join() === 'ha500,nguyen,tram,voi_an' && cores === 4 && claim(m).length === 0);
     // người chơi làm hết mọi thứ thì phải nhận đủ
     for (const id of DATA.levelOrder) { m.levels[id] = { stars: 3, bestLives: 20, wins: 1, diff: 3 }; for (const t of TRIALS as Trial[]) m.trials.push(`${id}.${t}`); m.logs.push(id); }
-    m.endless.level4 = 30; for (const t of Object.keys(DATA.towers)) for (const f of ['a', 'b']) m.forms.push(`${t}.${f}`);
+    m.endless.level4 = 30; Object.assign(m.stat, { 'ca.1': 1, 'ca.2': 10, 'ca.3': 10 }); for (const t of Object.keys(DATA.towers)) for (const f of ['a', 'b']) m.forms.push(`${t}.${f}`);
     const c9 = makeCtx('level9'), w9 = createWorld(c9, 3); w9.result = 'win'; Object.assign(w9.stats, { kills: 20000, reactions: 1000, ults: 100, earlyCalls: 50, jams: 5, trains: 10, built: 300, bosses: 10, most: 5 }); addBattle(m, w9, c9.level); w9.stats.drops = 50; addBattle(m, w9, c9.level); for (const id of Object.keys(DATA.heroes)) { w9.heroes[0].type = id; w9.heroes[0].casts = 1; addBattle(m, w9, c9.level); } claim(m);
-    check(`Làm hết thì nhận đủ 49 (${ACHIEVEMENTS.filter(a => progressOf(m, a) < a.n).map(a => a.id).join() || 'không thiếu'})`, m.done.length === 49);
+    check(`Làm hết thì nhận đủ 52 (${ACHIEVEMENTS.filter(a => progressOf(m, a) < a.n).map(a => a.id).join() || 'không thiếu'})`, m.done.length === 52);
   }
   { // nhật ký
     const bad = diary.pages.filter(p => { const c = makeCtx(p.level), [x, y] = p.at; return c.paths.some(q => q.nearest(x, y).dist < 30) || [...c.slots, ...c.heroStarts].some(s => Math.hypot(s.x - x, s.y - y) < 34); });

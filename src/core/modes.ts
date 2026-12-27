@@ -20,7 +20,7 @@ export const tuneOf = (id: string, mode: Trial): Tune => ({ ...modes[mode].base,
 const earned = (L: LevelDef, waves: WaveGroup[][]) => waves.reduce((a, w) => a + L.waveBonus + w.reduce((b, g) => b + g.count * foe(g.enemy).gold, 0), 0);
 const span = (w: WaveGroup[]) => Math.max(...w.map(g => (g.delay ?? 0) + g.count * (g.interval ?? foe(g.enemy).spacing)));
 
-export interface CaMod { name: string; text: string; night?: number; count?: number; hp?: number; pace?: number; rain?: { every: number; jumps: number; laser: number } }
+export interface CaMod { name: string; text: string; night?: number; count?: number; hp?: number; pace?: number; gold?: number; maxTowers?: number; wind?: { every: number; speed: number; drift: number }; rain?: { every: number; jumps: number; laser: number } }
 export interface CaDef { id: string; level: string; mods: string[]; heroes: string[]; towers: string[]; hp: number }
 export const CA = ca as Omit<typeof ca, 'mods' | 'list'> & { mods: Record<string, CaMod>; list: CaDef[] };
 /** Mã màn của một ca, nằm chung kho với các màn thường nhưng không có trong levelOrder. */
@@ -32,13 +32,15 @@ export function caVariant(src: LevelDef, c: CaDef): LevelDef {
   const many = all(m => m.count), quick = all(m => m.pace), night = all(m => m.night), rain = M.find(m => m.rain)?.rain;
   const waves = src.waves.slice(cut).map(w => w.map(g => (g.count > 1 && many !== 1 ? { ...g, count: Math.max(1, Math.round(g.count * many)), interval: (g.interval ?? foe(g.enemy).spacing) / many } : { ...g })));
   const L: LevelDef = {
-    ...src, id: caLevel(c.id), mode: 'ca', ca: c, waves, lives: CA.lives, towers: c.towers, joined: undefined, finale: undefined, hpGrowth: undefined, legend: undefined, dropFromWave: 1,
+    // màn đầu game còn khoá cấp tháp, tuyệt chiêu và Phản Ứng: vào ca thì mở hết như nhau
+    ...src, id: caLevel(c.id), mode: 'ca', ca: c, waves, lives: CA.lives, towers: c.towers, maxTowerLevel: 4, ults: true, reactions: CA.reactions, joined: undefined, finale: undefined, hpGrowth: CA.growth, legend: undefined, dropFromWave: 1,
     heroes: src.heroes.slice(0, 2).map(({ joinWave: _, ...h }, i) => ({ ...h, id: c.heroes[i] })),
-    gold: Math.round((src.gold + earned(src, src.waves.slice(0, cut))) * CA.gold / 10) * 10, hpMult: (src.hpMult ?? 1) * c.hp * all(m => m.hp),
+    gold: Math.round((src.gold + earned(src, src.waves.slice(0, cut))) * CA.gold * all(m => m.gold) / 10) * 10, hpMult: (src.hpMult ?? 1) * c.hp * all(m => m.hp),
     stages: src.stages?.map(s => ({ ...s, wave: Math.max(1, s.wave - cut) })),
   };
   if (night !== 1) L.night = { mult: night * (src.night?.mult ?? 1) };
   if (rain) L.rain = rain;
+  const wind = M.find(m => m.wind)?.wind, most = M.find(m => m.maxTowers)?.maxTowers; if (wind) L.wind = wind; if (most) L.maxTowers = most;
   if (quick !== 1) {
     // màn có nhịp riêng thì lõi thôi nhân máu theo nhịp chung (rules.pace.hp): phải bù lại, không thì địch yếu đi
     if (!src.pace) L.hpMult! *= rules.pace.hp;
@@ -46,6 +48,20 @@ export function caVariant(src: LevelDef, c: CaDef): LevelDef {
   }
   return L;
 }
+/** Dấu nhận đề: trận lưu dở mà đề đã soạn lại thì không mở tiếp được. */
+export const caMark = (c: CaDef) => [c.level, c.mods, c.heroes, c.towers, c.hp].join('|');
+
+// ---- lịch: mỗi ngày một ca, tính theo giờ Việt Nam cho mọi máy ----
+const DAY = 86400000;
+/** Số thứ tự ngày theo giờ Việt Nam. */
+export const caToday = (now = Date.now()) => Math.floor((now + 7 * 3600000) / DAY);
+/** Lịch bắt đầu từ một thứ hai và dài chẵn tuần, nên quay vòng thì cuối tuần vẫn là ca hai biến động. */
+const START = Date.parse(CA.start + 'T00:00:00Z') / DAY, wrap = (i: number) => ((i % CA.list.length) + CA.list.length) % CA.list.length;
+export const caOf = (day: number) => CA.list[wrap(day - START)];
+/** Ngày gần nhất (không quá hôm nay) mang ca này: trận để dở qua nửa đêm vẫn tính cho đúng ngày. */
+export const caDay = (id: string, today = caToday()) => today - wrap(today - START - CA.list.findIndex(c => c.id === id));
+export const caDate = (day: number) => { const d = new Date(day * DAY); return { dow: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.getUTCDay()], d: d.getUTCDate(), m: d.getUTCMonth() + 1 }; };
+
 /** Điểm một ca: đợt đã dọn, mạng còn lại khi giữ được, và số giây gọi đợt sớm. */
 export function caScore(won: boolean, started: number, lives: number, early: number) {
   const S = CA.score, held = won ? CA.waves : Math.max(0, started - 1);
