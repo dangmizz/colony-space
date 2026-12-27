@@ -20,6 +20,7 @@
     "again": 1,
     "base": { "hp": 1, "gold": 1, "towers": 6 }
   },
+  "ca": { "name": "Ca trực", "short": "8 đợt, 10 mạng" },
   "levels": {
     "level1": {
       "red": { "hp": 3.6, "gold": 0.9 },

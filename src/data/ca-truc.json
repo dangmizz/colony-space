@@ -1,0 +1,21 @@
+{
+  "_note": "Ca trực: trận ngắn cùng một đề cho mọi người. Mỗi ca dựng từ các đợt cuối của một màn, hero cấp 10 không đồ, bộ nâng cấp chung. hp nhân máu địch của màn, dò bằng npx tsx tools/can-ca.ts.",
+  "waves": 8,
+  "lives": 10,
+  "gold": 0.9,
+  "opens": "level4",
+  "upgrades": ["ongngam", "giapday", "themghe", "conghuong", "muasi", "giaytu", "khauphan", "vondau", "nangre", "tiepmau"],
+  "score": { "wave": 100, "life": 40, "early": 1 },
+  "medal": { "bronze": 5 },
+  "mods": {
+    "dem": { "name": "Đêm", "text": "Trời tối, tầm bắn mọi tháp còn 85%.", "night": 0.85 },
+    "dong": { "name": "Đông mà yếu", "text": "Địch đông hơn một nửa, máu mỗi con còn 80%.", "count": 1.5, "hp": 0.8 },
+    "nhanh": { "name": "Địch nhanh", "text": "Địch đi nhanh hơn 15%.", "pace": 1.15 },
+    "mua": { "name": "Mưa axit", "text": "Cứ hai đợt đổi mưa, tạnh. Lúc mưa sét nhảy thêm, laser bắn gần hơn.", "rain": { "every": 2, "jumps": 1, "laser": 0.62 } }
+  },
+  "list": [
+    { "id": "ca1", "level": "level9", "mods": ["dem"], "heroes": ["bao", "han"], "towers": ["machinegun", "barrack", "frozen", "lasergun", "shockwave"], "hp": 1.3 },
+    { "id": "ca2", "level": "level13", "mods": ["dong"], "heroes": ["loi", "vy"], "towers": ["barrack", "drone", "frozen", "tesla", "shockwave"], "hp": 1.61 },
+    { "id": "ca3", "level": "level17", "mods": ["nhanh", "mua"], "heroes": ["quang", "chap"], "towers": ["machinegun", "barrack", "frozen", "laserbeam", "tesla"], "hp": 1.25 }
+  ]
+}

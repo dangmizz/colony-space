@@ -11,6 +11,7 @@ import { heroesOwned, loadBattle, loadMeta, Meta, saveMeta, starsTotal, trueEndi
 import type { BattleResult } from './battle';
 import { Btn, C, fit, HEAD, panel, plain, txt, hitRect } from './draw';
 import { drawPrep, prepMode } from './prep';
+import { caOpen, drawCa } from './ca-truc';
 import { drawCodex, SHEET, SheetHost } from './sheets';
 import { drawHeroes, heroPage, newGear, newHeroes } from './hero-page';
 import { drawUpgrades, freeStars } from './upgrade-page';
@@ -118,7 +119,8 @@ export class WorldMap extends UiScene {
     const r = reclaimOf(this.meta);
     this.reclaimShown = r;
     for (const i of RIDS) this.clear[i] = this.clearTo(i);
-    if (result) {
+    if (result?.mode === 'ca') { this.region = 0; this.after = () => this.openCa(); }
+    else if (result) {
       this.region = chapterOf(result.levelId);
       if (result.won && result.stars > result.prevStars) {
         // sương tan từ mức cũ tới mức mới
@@ -140,7 +142,7 @@ export class WorldMap extends UiScene {
     if (result?.won && !result.mode && DATA.levels[result.levelId].finale) this.after = () => this.epilogue();
   }
   /** Việc làm khi lớp phủ đã đóng hết (sau thẻ thành tựu). */
-  private after?: () => void;
+  private after?: () => void; private rowW = 236;
   /** Lần đầu về bản đồ sau cái kết: An điểm danh các tàu. Chưa đủ sao thì nhắc còn một cái kết nữa. */
   private epilogue() {
     const m = this.meta, first = !m.seen.includes('st.epilogue');
@@ -190,10 +192,13 @@ export class WorldMap extends UiScene {
       if (newHeroes(this.meta).length || this.meta.seen.includes(FRESH)) he.view.addChild(new Graphics().circle(42, -18, 9).fill(C.red).stroke({ width: 2, color: C.ink }));
     }
     const left = corner(s.safe.l + 10, s.LH - s.safe.b - 10);
-    if (this.region) this.button(left, '« Cả nước', 64, -26, 120, 44, C.panelHi, 14, () => this.goTo(0));
-    else this.button(left, 'Màn chính', 64, -26, 120, 44, C.panelHi, 14, () => this.go.title());
-    this.button(left, 'Sổ tay', 184, -26, 100, 44, C.panelHi, 14, () => this.openCodex());
-    if (this.endless) this.button(left, 'Vô Tận', 292, -26, 100, 44, 0x3a1512, 14, () => this.openEndless());
+    // hàng nút trái: máy hẹp thì thu nhỏ để không đè nút Hero bên phải
+    const row: [string, number, () => void][] = [this.region ? ['« Cả nước', C.panelHi, () => this.goTo(0)] : ['Màn chính', C.panelHi, () => this.go.title()], ['Sổ tay', C.panelHi, () => this.openCodex()]];
+    if (this.endless) row.push(['Vô Tận', 0x3a1512, () => this.openEndless()]);
+    if (caOpen(this.meta)) row.push(['Ca trực', 0x33261a, () => this.openCa()]);
+    const tight = (s.LW - s.safe.l - s.safe.r) / k < 740; let bx = 4;
+    row.forEach(([label, color, tap], i) => { const w = tight ? (i ? 72 : 88) : i ? 100 : 120; this.button(left, label, bx + w / 2, -26, w, 44, color, tight ? 12 : 14, tap); bx += w + (tight ? 5 : 8); });
+    this.rowW = bx;
     const list = corner(s.safe.l + 10, s.safe.t + 10 + 62 * k), room = s.LH - s.safe.t - s.safe.b - (62 + 10 + 62) * k;
     if (this.region) this.regionTabs(list, room); else this.regionList(list, room);
     this.updateHudValues();
@@ -277,7 +282,7 @@ export class WorldMap extends UiScene {
     }
     // chữ không nằm dưới khung điều khiển ở bốn góc
     const u = s.ui, R = s.LW - s.safe.r - 10, B = s.LH - s.safe.b - 10, L = s.safe.l + 10, T = s.safe.t + 10;
-    const taken = [{ x: L, y: T, w: 284 * u, h: 58 * u }, { x: R - 222 * u, y: T, w: 222 * u, h: 42 * u }, { x: R - 252 * u, y: B - 54 * u, w: 252 * u, h: 54 * u }, ...(this.region ? [{ x: L, y: T + 62 * u, w: 52 * u, h: 230 * u }] : []), { x: L, y: B - 50 * u, w: (this.endless ? 344 : 236) * u, h: 50 * u }];
+    const taken = [{ x: L, y: T, w: 284 * u, h: 58 * u }, { x: R - 222 * u, y: T, w: 222 * u, h: 42 * u }, { x: R - 252 * u, y: B - 54 * u, w: 252 * u, h: 54 * u }, ...(this.region ? [{ x: L, y: T + 62 * u, w: 52 * u, h: 230 * u }] : []), { x: L, y: B - 50 * u, w: this.rowW * u, h: 50 * u }];
     for (const m of this.ranked) {
       if (!m.c.visible) continue;
       const b = m.box!, r = { x: m.c.x + b.x, y: m.c.y + b.y, w: b.w, h: b.h };
@@ -447,6 +452,7 @@ export class WorldMap extends UiScene {
     this.openPrep(id);
   }
   private openPrep(id: string, mode?: Mode) { const b = loadBattle()?.world ?? null; prepMode(mode); const prep = (h: SheetHost) => drawPrep(h, id, b, (lv, resume, md) => this.go.play(lv, resume, md), hero => this.openHeroes(hero, () => this.openSheet(prep, [], true))); this.openSheet(prep, [], true); }
+  private openCa() { const b = loadBattle()?.world ?? null; this.openSheet(h => drawCa(h, b, (lv, resume, md) => this.go.play(lv, resume, md))); }
   private get endless() { return !!this.meta.levels[MODES.endless.opens]?.wins; }
   private openEndless() { const m = this.meta.endless, maps = MODES.endless.maps; this.openPrep([...maps].sort((a, b) => (m[b] ?? 0) - (m[a] ?? 0))[0], 'endless'); }
 

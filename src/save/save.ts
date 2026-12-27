@@ -2,7 +2,7 @@
 // Có mã xuất để dán lại khi hệ thống dọn dữ liệu web.
 
 import { DATA } from '../core/data';
-import { TRIALS } from '../core/modes';
+import { CA, TRIALS } from '../core/modes';
 import { migrateWorld, World } from '../core/sim';
 import { catchUp, Item, readGrowth } from './growth';
 
@@ -40,6 +40,8 @@ export interface Meta {
   exp: Record<string, number>; pick: Record<string, number[]>; gear: Item[]; parts: number; luck: number[];
   /** Cấp tuyệt chiêu từng hero và Thả Dù ("drop"), 1 thì không ghi; số lần thắng lại từng màn thường để lấy món riêng. */
   ult: Record<string, number>; farm: Record<string, number>;
+  /** Điểm cao nhất từng ca trực. */
+  ca: Record<string, number>;
 }
 export interface BattleSave { v: number; savedAt: number; world: World }
 
@@ -125,7 +127,7 @@ export function migrateMeta(m: any): Meta {
     team: strs(cur.team).filter(id => DATA.heroes[id]).slice(0, 2),
     kit: strs(cur.kit).filter(id => DATA.towers[id]).slice(0, DATA.rules.towerSlots),
     trials: once(cur.trials).filter(t => TRIALS.some(k => t.endsWith('.' + k)) && !!DATA.levels[t.split('.')[0]]), done: once(cur.done), logs: once(cur.logs).filter(id => !!DATA.levels[id]),
-    endless: nums(cur.endless), stat: nums(cur.stat), forms: once(cur.forms), ...readGrowth(cur),
+    endless: nums(cur.endless), ca: Object.fromEntries(Object.entries(nums(cur.ca)).filter(([id]) => CA.list.some(c => c.id === id))), stat: nums(cur.stat), forms: once(cur.forms), ...readGrowth(cur),
   };
   if (old) catchUp(out, DATA.levelOrder.filter(id => out.levels[id]?.wins));
   return out;
@@ -154,7 +156,7 @@ export function swapHero(m: Meta, out: string, id: string) {
 /** Đội hai hero người chơi chọn cho màn này; null khi chưa có ai để chọn, hoặc màn chưa thắng còn có người sắp nhập đội. */
 export function teamFor(m: Meta, levelId: string): string[] | null {
   const L = DATA.levels[levelId], own = heroesOwned(m);
-  if (!L || L.test || own.length < 3 || L.heroes.length < 2 || (!m.levels[levelId]?.wins && L.heroes.some(h => h.joinWave))) return null;
+  if (!L || L.test || L.ca || own.length < 3 || L.heroes.length < 2 || (!m.levels[levelId]?.wins && L.heroes.some(h => h.joinWave))) return null;
   return squad(m);
 }
 

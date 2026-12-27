@@ -28,7 +28,7 @@ import level18 from '../data/levels/level18.json';
 import level19 from '../data/levels/level19.json';
 import level20 from '../data/levels/level20.json';
 import { Path, Vec } from './path';
-import { Mode, variant } from './modes';
+import { CA, type CaDef, caLevel, caVariant, Mode, variant } from './modes';
 import { Build, buildHero, Perk } from './growth';
 
 export type DamageGroup = 'physical' | 'laser' | 'electric' | 'cold' | 'control';
@@ -136,6 +136,8 @@ export interface LevelDef {
   boss?: boolean;
   /** Hero dùng được tuyệt chiêu ở màn này (từ màn 3). */
   ults?: boolean;
+  /** Ca trực mà màn này được dựng cho. */
+  ca?: CaDef;
   /** Màn đang thử từ trình sửa màn: không ghi tiến trình. */
   test?: boolean;
   dropFromWave: number; bargeEvery?: number;
@@ -191,6 +193,8 @@ export const DATA = {
   levels: { level1: level1 as unknown as LevelDef, level2: level2 as unknown as LevelDef, level3: level3 as unknown as LevelDef, level4: level4 as unknown as LevelDef, level5: level5 as unknown as LevelDef, level6: level6 as unknown as LevelDef, level7: level7 as unknown as LevelDef, level8: level8 as unknown as LevelDef, level9: level9 as unknown as LevelDef, level10: level10 as unknown as LevelDef, level11: level11 as unknown as LevelDef, level12: level12 as unknown as LevelDef, level13: level13 as unknown as LevelDef, level14: level14 as unknown as LevelDef, level15: level15 as unknown as LevelDef, level16: level16 as unknown as LevelDef, level17: level17 as unknown as LevelDef, level18: level18 as unknown as LevelDef, level19: level19 as unknown as LevelDef, level20: level20 as unknown as LevelDef } as Record<string, LevelDef>,
   levelOrder: ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level8', 'level9', 'level10', 'level11', 'level12', 'level13', 'level14', 'level15', 'level16', 'level17', 'level18', 'level19', 'level20'],
 };
+
+for (const c of CA.list) DATA.levels[caLevel(c.id)] = caVariant(DATA.levels[c.level], c);
 
 /** Tác động gộp của các nâng cấp ngoài trận đã mua. */
 export interface Mods {

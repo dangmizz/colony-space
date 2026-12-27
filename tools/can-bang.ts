@@ -5,7 +5,7 @@ import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { makeCtx, modsFrom, nearestOnPaths } from '../src/core/data';
 import { Build, expectedLevel, fixedBuild } from '../src/core/growth';
-import type { Mode } from '../src/core/modes';
+import { CA, type Mode } from '../src/core/modes';
 import { alleyHeld, applyCommand, createWorld, dropReady, gateReady, slotLock, slotStage, step, towerAt, World } from '../src/core/sim';
 
 export interface Team { kit: string[]; slots: Record<number, string>; forms: Record<string, string>; heroes: string[]; /** Cấp và đồ riêng; bỏ trống là cấp thường thấy ở màn đó, không đồ. */ builds?: Record<string, Build> }
@@ -30,8 +30,8 @@ export function buildsAt(level: number, team: Team, mode?: Mode): Record<string,
   return Object.fromEntries(team.heroes.map(id => [id, mode ? fixedBuild(pick) : { lv: expectedLevel(level), pick, gear: [] }]));
 }
 
-export function play(level: number, team: Team, diff = 1, seed = 84, lazy = false, mode?: Mode, look?: (w: World, ctx: ReturnType<typeof makeCtx>) => void): World {
-  const ctx = makeCtx(`level${level}`, modsFrom(upsFor(level)), mode, team.builds ?? buildsAt(level, team, mode)), w = createWorld(ctx, seed, { diff, team: team.heroes, aid: level === 20 && !mode ? [1, 2, 3] : [] });
+export function play(level: number | string, team: Team, diff = 1, seed = 84, lazy = false, mode?: Mode, look?: (w: World, ctx: ReturnType<typeof makeCtx>) => void): World {
+  const ctx = makeCtx(`level${level}`, modsFrom(typeof level === 'string' ? CA.upgrades : upsFor(level)), mode, team.builds ?? buildsAt(+level, team, mode)), w = createWorld(ctx, seed, { diff, team: team.heroes, aid: level === 20 && !mode ? [1, 2, 3] : [] });
   const order = Object.keys(team.slots).map(Number), L = ctx.level;
   while (!w.result && w.tick < 30 * 60 * (mode === 'endless' ? 90 : 40)) {
     const act = w.tick % 15 === 0;

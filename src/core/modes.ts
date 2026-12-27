@@ -3,9 +3,11 @@
 
 import modes from '../data/modes.json';
 import enemies from '../data/enemies.json';
+import rules from '../data/rules.json';
+import ca from '../data/ca-truc.json';
 import type { LevelDef, WaveGroup } from './data';
 
-export type Mode = 'red' | 'ration' | 'endless';
+export type Mode = 'red' | 'ration' | 'endless' | 'ca';
 export type Trial = 'red' | 'ration';
 export const TRIALS: Trial[] = ['red', 'ration'];
 export const MODES = modes;
@@ -18,8 +20,40 @@ export const tuneOf = (id: string, mode: Trial): Tune => ({ ...modes[mode].base,
 const earned = (L: LevelDef, waves: WaveGroup[][]) => waves.reduce((a, w) => a + L.waveBonus + w.reduce((b, g) => b + g.count * foe(g.enemy).gold, 0), 0);
 const span = (w: WaveGroup[]) => Math.max(...w.map(g => (g.delay ?? 0) + g.count * (g.interval ?? foe(g.enemy).spacing)));
 
+export interface CaMod { name: string; text: string; night?: number; count?: number; hp?: number; pace?: number; rain?: { every: number; jumps: number; laser: number } }
+export interface CaDef { id: string; level: string; mods: string[]; heroes: string[]; towers: string[]; hp: number }
+export const CA = ca as Omit<typeof ca, 'mods' | 'list'> & { mods: Record<string, CaMod>; list: CaDef[] };
+/** Mã màn của một ca, nằm chung kho với các màn thường nhưng không có trong levelOrder. */
+export const caLevel = (id: string) => `level${id}`;
+
+/** Dựng màn của một ca trực: các đợt cuối của màn gốc, hero và tháp do ca chỉ định, rồi áp từng biến động. */
+export function caVariant(src: LevelDef, c: CaDef): LevelDef {
+  const cut = src.waves.length - CA.waves, M = c.mods.map(k => CA.mods[k]), all = (f: (m: CaMod) => number | undefined) => M.reduce((a, m) => a * (f(m) ?? 1), 1);
+  const many = all(m => m.count), quick = all(m => m.pace), night = all(m => m.night), rain = M.find(m => m.rain)?.rain;
+  const waves = src.waves.slice(cut).map(w => w.map(g => (g.count > 1 && many !== 1 ? { ...g, count: Math.max(1, Math.round(g.count * many)), interval: (g.interval ?? foe(g.enemy).spacing) / many } : { ...g })));
+  const L: LevelDef = {
+    ...src, id: caLevel(c.id), mode: 'ca', ca: c, waves, lives: CA.lives, towers: c.towers, joined: undefined, finale: undefined, hpGrowth: undefined, legend: undefined, dropFromWave: 1,
+    heroes: src.heroes.slice(0, 2).map(({ joinWave: _, ...h }, i) => ({ ...h, id: c.heroes[i] })),
+    gold: Math.round((src.gold + earned(src, src.waves.slice(0, cut))) * CA.gold / 10) * 10, hpMult: (src.hpMult ?? 1) * c.hp * all(m => m.hp),
+    stages: src.stages?.map(s => ({ ...s, wave: Math.max(1, s.wave - cut) })),
+  };
+  if (night !== 1) L.night = { mult: night * (src.night?.mult ?? 1) };
+  if (rain) L.rain = rain;
+  if (quick !== 1) {
+    // màn có nhịp riêng thì lõi thôi nhân máu theo nhịp chung (rules.pace.hp): phải bù lại, không thì địch yếu đi
+    if (!src.pace) L.hpMult! *= rules.pace.hp;
+    L.pace = { hero: src.pace?.hero ?? rules.pace.hero, enemy: (src.pace?.enemy ?? rules.pace.enemy) * quick };
+  }
+  return L;
+}
+/** Điểm một ca: đợt đã dọn, mạng còn lại khi giữ được, và số giây gọi đợt sớm. */
+export function caScore(won: boolean, started: number, lives: number, early: number) {
+  const S = CA.score, held = won ? CA.waves : Math.max(0, started - 1);
+  return { held, total: held * S.wave + (won ? lives * S.life : 0) + Math.floor(early) * S.early, medal: won ? (lives >= CA.lives ? 3 : 2) : held >= CA.medal.bronze ? 1 : 0 };
+}
+
 export function variant(L: LevelDef, mode?: Mode): LevelDef {
-  if (!mode) return L;
+  if (!mode || mode === 'ca') return L; // màn của ca đã dựng sẵn
   // người vào giữa trận thì nay có mặt từ đầu; đội chỉ hai hero như mọi màn khác
   const heroes = L.heroes.slice(0, 2).map(({ joinWave: _, ...h }) => h), common = { ...L, heroes, mode, finale: undefined, hpGrowth: undefined, dropFromWave: 1 };
   if (mode === 'endless') {

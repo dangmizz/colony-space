@@ -45,7 +45,10 @@ export class MapFx {
     });
     if (L.night) {
       const cv = soft(250, 138, () => {}), s = new Sprite(Texture.from(cv)); s.position.set(-100, -50); s.width = 1000; s.height = 550;
-      this.night = { cv, s, key: '?' }; this.ground.addChild(s);
+      this.night = { cv, s, key: '?' };
+      // màn hình rộng hơn nền: phủ tối cả phần rìa, không thì hiện dải sáng hai bên
+      const rim = new Graphics(); for (const [x, y, w, h] of [[-700, -400, 600, 1250], [900, -400, 600, 1250], [-100, -400, 1000, 350], [-100, 500, 1000, 350]]) rim.rect(x, y, w, h).fill({ color: 0x040614, alpha: 0.52 });
+      this.ground.addChild(s, rim);
     }
     this.ground.addChild(this.rails, this.road, this.shutG, this.g, this.signs);
     if (!vt) return;

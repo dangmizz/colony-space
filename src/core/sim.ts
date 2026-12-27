@@ -174,7 +174,7 @@ export interface World {
   zones: Zone[]; items: string[]; hpMult: number;
   paras: Para[]; drop: { readyAt: number }; barge: number; /** Lúc xà lan rời bến lần gần nhất. */ bargeAt?: number; turbine: { readyAt: number; sweepAt: number };
   result: null | 'win' | 'lose';
-  stats: { kills: number; leaked: number; built: number; earlyCalls: number; reactions: number; drops: number; /** Từ v9, để tính thành tựu. */ ults: number; sold: number; bosses: number; heroDeaths: number; jams: number; trains: number; most: number; forms: string[] };
+  stats: { kills: number; leaked: number; built: number; earlyCalls: number; /** Tổng số giây gọi đợt sớm, để tính điểm ca trực. */ early?: number; reactions: number; drops: number; /** Từ v9, để tính thành tựu. */ ults: number; sold: number; bosses: number; heroDeaths: number; jams: number; trains: number; most: number; forms: string[] };
   events: GameEvent[];
 }
 
@@ -583,7 +583,7 @@ export function applyCommand(w: World, ctx: Ctx, cmd: Command): CmdResult {
     case 'callWave': {
       if (!canCallWave(w)) return { ok: false, reason: 'Chưa gọi được' };
       const bonus = earlyBonus(ctx, w);
-      if (bonus > 0) w.stats.earlyCalls++;
+      if (bonus > 0) { w.stats.earlyCalls++; w.stats.early = (w.stats.early ?? 0) + Math.floor(w.wave.countdown); }
       w.gold += bonus;
       startWave(w, ctx, bonus);
       return { ok: true };

@@ -2,7 +2,7 @@
 // Không vẽ trực tiếp nhân vật hay tháp ở đây: mọi hình lấy qua Art, số đo lấy qua Art.unit / Art.towerSpec.
 
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
-import { Ctx, DATA, enemyPace, makeCtx, starsFor } from '../core/data';
+import { Ctx, DATA, enemyPace, makeCtx, starsFor, modsFrom } from '../core/data';
 import {
   applyCommand, bargePose, buildCost, canCallWave, Command, createWorld, dropCooldown, dropReady, dropUnlocked, earlyBonus, GameEvent, sellValue, skillCost, slotPos, step, strikeAt,
   towerAt, ultCooldown, upgradeCost, World,
@@ -28,7 +28,8 @@ import { LESSONS, LessonView } from './lessons';
 import { MapAct, MapFx } from './mapfx';
 import { buzz, Scene, Screen, settings } from './screen';
 import { settingsCard } from './settings';
-import { Mode, MODES, Trial } from '../core/modes';
+import { CA, Mode, MODES, Trial } from '../core/modes';
+import { caBuilds, CaResult, drawCaResult, scoreCa } from './ca-truc';
 import { addBattle, claim } from '../save/progress';
 import { buildsFor, Drop, FRESH, NEW_GEAR, grant, heroLevel, joinedBy, modsFor, roll, Spoils, spoils, winExp } from '../save/growth';
 import { gearIcon, RARITY } from '../art/gear';
@@ -209,8 +210,8 @@ export class Battle implements Scene {
     this.meta = loadMeta();
     const levelId = restored?.levelId ?? deps.levelId;
     const mode = restored ? restored.mode : deps.mode; this.mode = mode;
-    this.ctx = makeCtx(levelId, restored?.mods ?? modsFor(this.meta, !!mode), mode, restored?.builds ?? buildsFor(this.meta, !!mode));
-    this.world = restored ?? createWorld(this.ctx, (Date.now() % 100000) | 0, { items: mode ? [] : this.meta.loadout.filter(id => (this.meta.items[id] ?? 0) > 0), team: teamFor(this.meta, levelId), kit: kitFor(this.meta, levelId), diff: mode ? 1 : this.meta.difficulty, aid: this.ctx.level.finale ? aidFrom(this.meta) : [] });
+    this.ctx = makeCtx(levelId, restored?.mods ?? (mode === 'ca' ? modsFrom(CA.upgrades) : modsFor(this.meta, !!mode)), mode, restored?.builds ?? (mode === 'ca' ? caBuilds() : buildsFor(this.meta, !!mode)));
+    this.world = restored ?? createWorld(this.ctx, mode === 'ca' ? 84 : (Date.now() % 100000) | 0, { items: mode ? [] : this.meta.loadout.filter(id => (this.meta.items[id] ?? 0) > 0), team: teamFor(this.meta, levelId), kit: kitFor(this.meta, levelId), diff: mode ? 1 : this.meta.difficulty, aid: this.ctx.level.finale ? aidFrom(this.meta) : [] });
     this.world.events = [];
     this.lastPhase = this.world.wave.phase;
     this.camX = this.ctx.level.world.width / 2; this.camY = this.ctx.level.world.height / 2;
@@ -249,7 +250,7 @@ export class Battle implements Scene {
       // thoại trước trận, rồi mới cho chơi
       const lines = this.once('before');
       this.banner(mode ? MODES[mode].name : L.name);
-      if (mode && mode !== 'endless') setTimeout(() => { if (!this.dead) this.toast(MODES[mode].short.replace('ít tháp', `${L.maxTowers} tháp`)); }, 1700);
+      if (mode && mode !== 'endless') setTimeout(() => { if (!this.dead) this.toast(L.ca ? L.ca.mods.map(k => CA.mods[k].text).join(' ') : MODES[mode].short.replace('ít tháp', `${L.maxTowers} tháp`)); }, 1700);
       setTimeout(() => {
         if (this.ended || this.dead) return;
         if (lines.length) this.told('before');
@@ -2252,7 +2253,7 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
   private resultSpec: { won: boolean; stars: number; t: number; shown: number; btns: Btn[]; root: Container; starViews: Container[]; reclaim: number } | null = null;
   private result: BattleResult | null = null;
 
-  private cores = 0; private held = 0; private newBest = false;
+  private caRes?: CaResult; private cores = 0; private held = 0; private newBest = false;
   private fresh: { name: string; cores: number }[] = [];
   private exp = 0; private ups: string[] = []; private loot: Drop | null = null; private got: Spoils | null = null;
   private finish(res: 'win' | 'lose') {
@@ -2272,7 +2273,8 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       this.held = Math.max(0, this.world.wave.started - (res === 'win' ? 0 : 1)); this.newBest = this.held > (m.endless[id] ?? 0);
       if (this.newBest) m.endless[id] = this.held;
       this.cores = Math.floor(this.held / MODES.endless.coresEvery);
-    } else if (!test && mode && mode !== 'endless' && res === 'win') {
+    } else if (mode === 'ca') this.caRes = scoreCa(m, this.world);
+    else if (!test && mode && mode !== 'endless' && res === 'win') {
       const key = `${id}.${mode}`, fresh = !m.trials.includes(key);
       this.cores = fresh ? MODES[mode].cores : MODES[mode].again;
       if (fresh) m.trials.push(key);
@@ -2320,12 +2322,13 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     const box = new Container();
     box.scale.set(k); box.position.set(s.LW / 2, s.LH / 2);
     const sad = r.won ? undefined : this.tale.lose?.[0];
-    const deep = this.mode === 'endless', trial = this.mode && !deep, got = this.fresh.length, w = got ? 330 : 300, h = (deep ? 176 : trial && r.won ? 196 : r.won ? 232 : sad ? 240 : 190) + (got ? 24 : 0) + (r.won && this.exp ? 20 : 0) + (this.loot ? (this.ctx.level.boss ? 64 : 48) : r.won && this.got?.piece ? 22 : 0);
+    const deep = this.mode === 'endless', shift = this.caRes, trial = this.mode && !deep && !shift, got = this.fresh.length, w = got ? 330 : 300, h = (shift ? 226 : deep ? 176 : trial && r.won ? 196 : r.won ? 232 : sad ? 240 : 190) + (got ? 24 : 0) + (r.won && this.exp ? 20 : 0) + (this.loot ? (this.ctx.level.boss ? 64 : 48) : r.won && this.got?.piece ? 22 : 0);
     box.addChild(panel(w, h, 0x1c1b1e, r.won ? C.accent : C.red));
-    const title = txt(deep ? `Giữ được ${this.held} đợt` : r.won ? (trial ? 'Xong thử thách!' : 'Giữ được trạm!') : 'Mất trạm', 28, r.won ? C.gold : C.armor);
+    const title = txt(deep ? `Giữ được ${this.held} đợt` : r.won ? (shift ? 'Xong ca!' : trial ? 'Xong thử thách!' : 'Giữ được trạm!') : 'Mất trạm', 28, r.won ? C.gold : C.armor);
     title.position.set(0, -h / 2 + 30);
     box.addChild(title);
-    if (deep || trial && r.won) {
+    if (shift) drawCaResult(box, shift, this.ctx.level.name, w, -h / 2);
+    else if (deep || trial && r.won) {
       const best = this.meta.endless[this.ctx.level.id] ?? 0;
       const a = txt(deep ? `Hạ ${this.world.stats.kills} địch · ${this.newBest ? 'kỷ lục mới' : `kỷ lục ${best} đợt`}` : `${MODES[this.mode as Trial].name} · ${this.ctx.level.name}`, 14, deep && this.newBest ? C.gold : C.armor); a.position.set(0, -h / 2 + 66); box.addChild(a);
       if (!deep) { const bd = Art.icon(this.mode as Trial, 44); bd.position.set(0, -h / 2 + 98); box.addChild(bd); }
