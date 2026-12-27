@@ -10,7 +10,9 @@ import { DATA } from '../core/data';
 import { heroesOwned, loadBattle, loadMeta, Meta, saveMeta, starsTotal, trueEnding } from '../save/save';
 import type { BattleResult } from './battle';
 import { Btn, C, HEAD, panel, plain, txt, hitRect } from './draw';
-import { drawCodex, drawHeroes, drawPrep, heroPage, newHeroes, prepMode, drawUpgrades, freeStars, SHEET, SheetHost } from './sheets';
+import { drawCodex, drawPrep, prepMode, SHEET, SheetHost } from './sheets';
+import { drawHeroes, heroPage, newHeroes } from './hero-page';
+import { drawUpgrades, freeStars } from './upgrade-page';
 import { Mode, MODES, TRIALS } from '../core/modes';
 import { MAP_FILES } from './needs';
 import { updates } from './updates';
@@ -413,7 +415,7 @@ export class WorldMap extends UiScene {
     heroPage(id);
     const fresh = newHeroes(this.meta); if (this.meta.seen.includes(FRESH)) { this.meta.seen = this.meta.seen.filter(q => q !== FRESH); saveMeta(this.meta); }
     if (fresh.length) { this.meta.seen.push(...fresh.map(q => 'gap.' + q)); saveMeta(this.meta); }
-    this.openSheet(h => drawHeroes(back ? { ...h, close: back } : h, this.actor, back), back ? this.sheet?.files : []);
+    this.openSheet(h => drawHeroes(back ? { ...h, close: back } : h, back), back ? this.sheet?.files : []);
   }
 
   /** `hold`: ảnh của bảng phía sau, giữ lại để lúc quay về khỏi nạp lần nữa. */
@@ -436,7 +438,7 @@ export class WorldMap extends UiScene {
       art: ids => {
         const f = Art.sheetsOf(ids); files.push(...f);
         if (Art.ready(f)) return true;
-        Art.need(f).then(() => { if (this.sheet?.c === c) this.openSheet(draw, hold); }, () => {});
+        Art.need(f).then(() => { if (this.sheet?.c === c) this.openSheet(draw, hold); else if (!this.sheet && !this.root.destroyed) Art.keep(MAP_FILES); }, () => {}); // bảng đóng trước khi ảnh về thì trả ảnh luôn
         return false;
       },
     });

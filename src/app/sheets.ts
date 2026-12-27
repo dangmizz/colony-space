@@ -1,15 +1,14 @@
-// Ba bảng lớn mở từ bản đồ vùng: cây nâng cấp, chuẩn bị trận (độ khó, vật phẩm), sổ tay.
+// Hai bảng lớn mở từ bản đồ vùng: chuẩn bị trận (độ khó, vật phẩm), sổ tay. Trang Hero và cây nâng cấp ở hero-page.ts, upgrade-page.ts.
 // Mỗi bảng chỉ là một hàm vẽ vào khung 600×332; bản đồ vùng lo nền tối, nút đóng và vẽ lại sau mỗi lần chạm.
 
 import { Container, Graphics } from 'pixi.js';
 import { Art } from '../art/registry';
 import { cut, IconId } from '../art/icons';
 import { audio } from '../audio/audio';
-import { DATA, diffOf, UpgradeDef, upgradeOpen } from '../core/data';
-import { gearIcon, RARITY } from '../art/gear';
-import { buildHero, fits, GearSlot, GROWTH, SLOTS, TOP } from '../core/growth';
-import { buildsFor, heroLevel, inSlot, upCost, upgradeItem, wear } from '../save/growth';
-import { chapterOf, heroesOwned, kitFor, Meta, saveMeta, squad, starsTotal, swapHero, teamFor } from '../save/save';
+import { DATA, diffOf } from '../core/data';
+import { TOP } from '../core/growth';
+import { heroLevel } from '../save/growth';
+import { chapterOf, kitFor, Meta, saveMeta, teamFor } from '../save/save';
 import { Mode, MODES, TRIALS, tuneOf } from '../core/modes';
 import type { World } from '../core/sim';
 import { ACHIEVEMENTS, progressOf } from '../save/progress';
@@ -26,67 +25,23 @@ export interface SheetHost {
   art(ids: string[]): boolean;
 }
 
-function button(h: SheetHost, label: string, x: number, y: number, w: number, hgt: number, color: number, size: number, onTap: () => void, on = true) {
+export function button(h: SheetHost, label: string, x: number, y: number, w: number, hgt: number, color: number, size: number, onTap: () => void, on = true) {
   const b = makeButton(label, w, hgt, on ? color : 0x232225, size);
   b.view.position.set(x, y); b.view.alpha = on ? 1 : 0.55;
   h.box.addChild(b.view); h.hit(b.view, w, Math.max(38, hgt), onTap);
 }
-function tile(h: SheetHost, x: number, y: number, w: number, hgt: number, line: number, fill: number, onTap?: () => void) {
+export function tile(h: SheetHost, x: number, y: number, w: number, hgt: number, line: number, fill: number, onTap?: () => void) {
   const c = new Container(); c.position.set(x, y);
   c.addChild(new Graphics().poly(cut(w, hgt, 8)).fill(fill).stroke({ width: 2, color: line }));
   h.box.addChild(c);
   if (onTap) h.hit(c, w, hgt, onTap);
   return c;
 }
-const L = -SHEET.w / 2, T = -SHEET.h / 2;
-const left = (h: SheetHost, s: string, x: number, y: number, size: number, color: number = C.armor, wrap = 0, bold = false) => {
+export const L = -SHEET.w / 2, T = -SHEET.h / 2;
+export const left = (h: SheetHost, s: string, x: number, y: number, size: number, color: number = C.armor, wrap = 0, bold = false) => {
   const t = plain(s, size, color, { ...(wrap ? { wordWrap: true, wordWrapWidth: wrap, lineHeight: size * 1.4 } : {}), ...(bold ? { fontWeight: '700' as const } : {}) });
   t.anchor.set(0, wrap ? 0 : 0.5); t.position.set(x, y); h.box.addChild(t); return t;
 };
-
-// ---------------- cây nâng cấp ----------------
-
-export const freeStars = (m: Meta) => starsTotal(m) - m.upgrades.reduce((a, id) => a + (DATA.upgrades.find(u => u.id === id)?.cost ?? 0), 0);
-const BRANCH: Record<string, IconId> = { 'Vũ Khí': 'ngam', Hero: 'khien', 'Đổ Bộ': 'nhom', 'Phản Ứng': 'no' };
-let picked = 'ongngam';
-
-export function drawUpgrades(h: SheetHost) {
-  const m = h.meta, free = freeStars(m);
-  const title = txt('Nâng cấp', 22); title.position.set(0, T + 24); h.box.addChild(title);
-  const st = Art.icon('star', 22); st.position.set(-L - 96, T + 24); h.box.addChild(st);
-  left(h, `rảnh ${free}`, -L - 82, T + 24, 14, C.gold, 0, true);
-  Object.keys(BRANCH).forEach((b, r) => {
-    const y = T + 74 + r * 50, list = DATA.upgrades.filter(u => u.branch === b);
-    const ic = Art.icon(BRANCH[b], 26, C.gold); ic.position.set(L + 30, y - 6); h.box.addChild(ic);
-    const nm = plain(b, 11, C.muted, { fontWeight: '700' }); nm.position.set(L + 30, y + 13); h.box.addChild(nm);
-    list.forEach((u, i) => {
-      const pair = i > 0 && list[i - 1].tier === u.tier, x = L + 100 + i * 77, owned = m.upgrades.includes(u.id), open = upgradeOpen(m.upgrades, u), can = !owned && open && free >= u.cost;
-      if (i) {
-        const on = owned || open;
-        if (pair) { const o = plain('hoặc', 9, C.muted); o.position.set(x - 38.5, y - 25); h.box.addChild(o); }
-        else h.box.addChildAt(new Graphics().rect(x - 45, y - 1, 13, 3).fill(on ? C.accent : C.line), 1);
-      }
-      const c = tile(h, x, y, 70, 39, picked === u.id ? 0xffffff : owned ? C.ice : can ? C.accent : C.line, owned ? 0x1d3136 : 0x262528, () => { picked = u.id; audio.play('tap'); h.redraw(); });
-      const t = fit(plain(u.name, 10.5, owned ? C.ice : open ? C.armor : C.muted, { fontWeight: '700' }), 59); t.y = -8; c.addChild(t);
-      const p = plain(owned ? 'Đã có' : `${u.cost} sao`, 10.5, owned ? C.ice : can ? C.gold : C.muted); p.y = 8; c.addChild(p);
-    });
-  });
-  const u = DATA.upgrades.find(u => u.id === picked)!, y = T + 270;
-  const owned = m.upgrades.includes(u.id), open = upgradeOpen(m.upgrades, u);
-  left(h, u.name, L + 20, y - 8, 15, C.gold, 0, true);
-  left(h, u.desc + (owned ? '' : !open ? ` · ${blocked(m.upgrades, u)}` : ''), L + 20, y + 11, 12);
-  const can = !owned && open && free >= u.cost;
-  button(h, owned ? 'Đã có' : can || !open ? `Mua · ${u.cost} sao` : `Thiếu ${u.cost - free} sao`, -L - 80, y, 130, 36, C.accent, 14, () => {
-    if (!can) return;
-    m.upgrades.push(u.id); saveMeta(m); audio.play('upgrade'); h.redraw();
-  }, can);
-  button(h, 'Chia lại', -70, -T - 24, 120, 34, C.panelHi, 13, () => { m.upgrades = []; saveMeta(m); audio.play('sell'); h.redraw(); });
-  button(h, 'Xong', 70, -T - 24, 120, 34, C.accent, 14, () => h.close());
-}
-function blocked(owned: string[], u: UpgradeDef) {
-  const rival = DATA.upgrades.find(o => o.branch === u.branch && o.tier === u.tier && o.id !== u.id && owned.includes(o.id));
-  return rival ? `đã chọn ${rival.name}` : 'mua nút bên trái trước';
-}
 
 // ---------------- chuẩn bị trận ----------------
 
@@ -228,98 +183,6 @@ function roads(lv: (typeof DATA.levels)[string]) {
 }
 let gear: 'thap' | 'vat' = 'thap', kitPicked = 'laserbeam', kitNote = '';
 let itemPicked = 'bomlanh';
-
-// ---------------- hero ----------------
-
-let heroPicked = '';
-/** Mở trang Hero ở đúng người này; để trống thì là người đầu đội. */
-export function heroPage(id = '') { heroPicked = id; }
-/** Có người mới nhập đội mà chưa mở trang Hero xem. */
-export const newHeroes = (m: Meta) => heroesOwned(m).filter(id => !m.seen.includes('gap.' + id));
-/** Màn mà thắng xong thì hero này vào đội. */
-const joinAt = (id: string) => DATA.levelOrder.findIndex(l => DATA.levels[l].heroes.some(x => x.id === id) || (DATA.levels[l].joined ?? []).includes(id)) + 1;
-
-/** Trang Hero: cả đội bên trái, người đang xem bên phải, và nút thay từng người đang ra trận. `swapped` chạy sau khi đổi. */
-export function drawHeroes(h: SheetHost, stage: (id: string, scale: number) => Container, swapped?: () => void) {
-  const m = h.meta, own = heroesOwned(m), team = squad(m), all = Object.keys(DATA.heroes), id = DATA.heroes[heroPicked] ? heroPicked : team[0] ?? all[0], d = DATA.heroes[id], has = own.includes(id);
-  const title = txt('Hero', 22); title.anchor.set(0, 0.5); title.position.set(L + 22, T + 26); h.box.addChild(title);
-  const wait = (k: number, n: number) => Math.max(1, n - m.luck[k]);
-  if (htab === 'do' && has) fit(left(h, `${m.parts} linh kiện (LK) · chắc chắn có tím trong ${wait(0, GROWTH.drop.purpleIn)} lần hạ boss, cam trong ${wait(1, GROWTH.drop.orangeIn)} lần`, L + 86, T + 27, 11.5, C.muted), 404);
-  else left(h, own.length > 2 ? 'Chọn hai người ra trận' : 'Đủ ba người thì chọn được ai ra trận', L + 86, T + 27, 12, C.muted);
-  button(h, swapped ? 'Quay lại' : 'Xong', -L - 62, T + 26, 90, 32, C.panelHi, 13, () => h.close());
-  all.forEach((q, i) => {
-    const got = own.includes(q), on = team.includes(q), c = tile(h, L + 52 + (i % 4) * 68, T + 114 + Math.floor(i / 4) * 126, 64, 118, q === id ? 0xffffff : on ? C.accent : C.line, on ? 0x4a3210 : 0x262528, () => { heroPicked = q; audio.play('tap'); h.redraw(); });
-    if (got) { const p = Art.portrait('hero.' + q, 50, on ? C.accent : C.line); p.y = -24; c.addChild(p); } else { const t = txt('?', 28, C.muted); t.y = -24; c.addChild(t); }
-    const nm = fit(plain(got ? DATA.heroes[q].name : 'Chưa gặp', 11, got ? C.armor : C.muted, { fontWeight: '700' }), 58); nm.y = 12; c.addChild(nm);
-    if (got) { const l = plain(`Cấp ${heroLevel(m, q)}`, 10.5, C.ice, { fontWeight: '700' }); l.y = 28; c.addChild(l); }
-    const st = plain(on ? 'Ra trận' : got ? 'Dự bị' : `Màn ${joinAt(q)}`, 10.5, on ? C.gold : C.muted); st.y = 44; c.addChild(st);
-  });
-  const x = L + 300, w = -L - x - 16;
-  h.box.addChild(new Graphics().poly(cut(w, 264, 10, x + w / 2, T + 188)).fill({ color: 0x151417, alpha: 0.8 }).stroke({ width: 1.5, color: C.line }));
-  if (!has) { left(h, 'Chưa gặp', x + 14, T + 76, 19, C.muted, 0, true); left(h, `Thắng màn ${joinAt(id)} thì người này vào đội.`, x + 14, T + 96, 13, C.armor, w - 28); return; }
-  HTABS.forEach(([t, n], i) => button(h, n, x + 49 + i * 92, T + 74, 88, 26, htab === t ? C.accent : C.panelHi, 12, () => { htab = t; audio.play('tap'); h.redraw(); }));
-  if (htab === 'nhanh') return drawPicks(h, id, x, w);
-  if (htab === 'do') return drawGear(h, id, x, w);
-  const lv = heroLevel(m, id), exp = m.exp[id] ?? 0, now = buildHero(id, d, buildsFor(m, false)[id]);
-  fit(left(h, d.name, x + 14, T + 102, 17, C.gold, 0, true), w - 112);
-  left(h, `"${d.title}"`, x + 14, T + 119, 11.5, C.muted);
-  left(h, `${d.flies ? 'Bay' : d.attack === 'melee' ? 'Cận chiến' : 'Bắn xa'} · ${Math.round(now.hp)} máu`, x + 14, T + 135, 12, C.ice, 0, true);
-  const a0 = GROWTH.exp[lv - 1], a1 = GROWTH.exp[lv], g = new Graphics().rect(x + 14, T + 146, 100, 7).fill(0x0f0e10);
-  g.rect(x + 14, T + 146, 100 * (a1 ? Math.min(1, Math.max(0, exp - a0) / (a1 - a0)) : 1), 7).fill(C.accent); h.box.addChild(g);
-  left(h, a1 ? `còn ${a1 - Math.max(a0, exp)} EXP` : 'cấp cao nhất', x + 120, T + 149.5, 10.5, C.muted);
-  if (h.art(['hero.' + id])) { const a = stage('hero.' + id, d.flies ? 1 : 1.35); a.position.set(x + w - 40, T + 142); h.box.addChild(a); } // người bay cao hơn chỗ đứng nên vẽ nhỏ lại
-  const bl = left(h, d.blurb ?? '', x + 14, T + 159, 11.5, C.armor, w - 28);
-  if (d.ult) { const u = left(h, `Tuyệt chiêu: ${d.ult.name}`, x + 14, bl.y + bl.height + 11, 12, C.gold, 0, true); left(h, `${d.ult.blurb} Hồi ${d.ult.cooldown} giây.`, x + 14, u.y + 8, 11.5, C.armor, w - 28); }
-  const by = T + 300;
-  if (own.length < 3) return;
-  if (team.includes(id)) { const t = plain('Đang ra trận', 13, C.gold, { fontWeight: '700' }); t.position.set(x + w / 2, by); h.box.addChild(t); return; }
-  team.forEach((q, i) => button(h, `Thay ${DATA.heroes[q].name}`, x + w / 2 + (i - 0.5) * 134, by, 128, 30, C.accent, 12, () => { swapHero(m, q, id); saveMeta(m); audio.play('upgrade'); if (swapped) swapped(); else h.redraw(); }));
-}
-
-type HTab = 'hoso' | 'nhanh' | 'do';
-const HTABS: [HTab, string][] = [['hoso', 'Hồ sơ'], ['nhanh', 'Kỹ năng'], ['do', 'Đồ']];
-let htab: HTab = 'hoso', pickSeen = '', slotSeen: GearSlot = 'vukhi', gearSeen = '';
-
-/** Ba bậc kỹ năng ở cấp 4, 7, 10; mỗi bậc chọn một trong hai, đổi lúc nào cũng được. */
-function drawPicks(h: SheetHost, id: string, x: number, w: number) {
-  const m = h.meta, lv = heroLevel(m, id), mine = m.pick[id] ?? [0, 0, 0]; let note = '';
-  GROWTH.pickAt.forEach((need, i) => {
-    const y = T + 118 + i * 50, open = lv >= need; fit(left(h, `Cấp ${need}`, x + 12, y, 11, open ? C.gold : C.muted, 0, true), 40);
-    GROWTH.picks[id][i].forEach((p, k) => {
-      const on = open && (mine[i] ?? 0) === k, key = `${id}.${i}.${k}`, tw = (w - 66) / 2, c = tile(h, x + 56 + tw / 2 + k * (tw + 4), y, tw, 44, pickSeen === key ? 0xffffff : on ? C.accent : C.line, on ? 0x4a3210 : 0x262528, () => {
-        pickSeen = key; if (open) { m.pick[id] = GROWTH.pickAt.map((_, q) => (q === i ? k : mine[q] ?? 0)); saveMeta(m); } audio.play(open && !on ? 'upgrade' : 'tap'); h.redraw();
-      });
-      c.addChild(fit(plain(p.name, 12, on ? C.gold : open ? C.armor : C.muted, { fontWeight: '700' }), tw - 12));
-      if (pickSeen === key) note = p.desc + (open ? '' : ` Mở ở cấp ${need}.`);
-    });
-  });
-  left(h, note || (lv < GROWTH.pickAt[0] ? `Đang cấp ${lv}. Lên cấp ${GROWTH.pickAt[0]} thì chọn được nhánh đầu tiên.` : 'Mỗi bậc chọn một. Đổi lại lúc nào cũng được, trận sau mới tính.'), x + 14, T + 252, 12, note ? C.armor : C.muted, w - 28);
-}
-
-/** Bốn ô đồ, ba mẫu của ô đang xem, và chi tiết món đang chọn. */
-function drawGear(h: SheetHost, id: string, x: number, w: number) {
-  const m = h.meta, d = DATA.heroes[id], G = GROWTH.gear;
-  SLOTS.forEach((s, i) => {
-    const q = inSlot(m, id, s), c = tile(h, x + 41 + i * 68, T + 119, 64, 54, slotSeen === s ? 0xffffff : C.line, 0x262528, () => { slotSeen = s; gearSeen = q?.m ?? ''; audio.play('tap'); h.redraw(); });
-    if (q) { const a = gearIcon(q.m, q.r, 32); a.y = -8; c.addChild(a); } else { const t = plain('trống', 10.5, C.muted); t.y = -8; c.addChild(t); }
-    const n = plain(GROWTH.slots[s], 10, C.armor, { fontWeight: '700' }); n.y = 18; c.addChild(n);
-  });
-  const models = Object.keys(G).filter(k => G[k].slot === slotSeen && fits(G[k], d));
-  if (!models.includes(gearSeen)) gearSeen = inSlot(m, id, slotSeen)?.m ?? models.find(k => m.gear.some(q => q.m === k)) ?? models[0];
-  models.forEach((k, i) => {
-    const q = m.gear.find(o => o.m === k), c = tile(h, x + 51 + i * 91, T + 181, 87, 58, gearSeen === k ? 0xffffff : q?.by === id ? C.accent : C.line, q?.by === id ? 0x4a3210 : 0x262528, () => { gearSeen = k; audio.play('tap'); h.redraw(); });
-    const a = gearIcon(k, q ? q.r : -1, 32); a.y = -8; c.addChild(a);
-    const n = fit(plain(q ? G[k].name : `Boss màn ${G[k].level}`, 10, q ? C.armor : C.muted, { fontWeight: '700' }), 79); n.y = 19; c.addChild(n);
-    if (q?.by && q.by !== id) { const p = Art.portrait('hero.' + q.by, 20, C.line); p.position.set(31, -16); c.addChild(p); }
-  });
-  const g = G[gearSeen], q = m.gear.find(o => o.m === gearSeen), R = GROWTH.rarity;
-  left(h, q ? `${g.name} · ${R[q.r].name.toLowerCase()} · +${Math.round(R[q.r].main * 100)}% ${GROWTH.stat[g.slot]}` : `${g.name} · rơi khi hạ boss màn ${g.level}`, x + 14, T + 221, 11.5, q ? RARITY[q.r] : C.muted, 0, true);
-  left(h, q && q.r >= 2 ? g.desc[q.r - 2] : `Từ bậc tím: ${g.desc[0]}`, x + 14, T + 230, 11.5, q && q.r >= 2 ? C.armor : C.muted, w - 28);
-  if (!q) return;
-  const cost = upCost(q), mine = q.by === id;
-  button(h, mine ? 'Cởi ra' : q.by ? `Lấy từ ${DATA.heroes[q.by].name}` : 'Mặc', x + (cost ? 74 : w / 2), T + 299, 120, 30, mine ? C.panelHi : C.accent, 12, () => { wear(m, id, q); saveMeta(m); audio.play(mine ? 'sell' : 'upgrade'); h.redraw(); });
-  if (cost) button(h, m.parts >= cost ? `Lên ${R[q.r + 1].name.toLowerCase()} · ${cost} LK` : `Thiếu ${cost - m.parts} linh kiện`, x + 208, T + 299, 138, 30, C.accent, 12, () => { if (upgradeItem(m, q)) { saveMeta(m); audio.play('upgrade'); h.redraw(); } }, m.parts >= cost);
-}
 
 // ---------------- sổ tay ----------------
 

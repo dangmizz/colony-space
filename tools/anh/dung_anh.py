@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 from scipy.signal import fftconvolve
-import ban_do, mon_1b, mon_2, mon_3
+import ban_do, mon_1b, mon_2, mon_3, mon_4
 from tach import Atlas, cat, den_nen, hsv, khoi, lop_den, tach_nen, thu
 
 O = Path(__file__).resolve().parent
@@ -347,7 +347,7 @@ def ve_nen(san, cac_duong, R, rong_duong, cac_be, be, tram, mat_duong, ten_ra, l
 D = {**C, 'tam': tam, 'ghi': ghi, 'dat_khop': dat_khop, 'SRC': SRC, 'RA': RA}
 PHAN = {'sungmay': lambda: thap('sungmay'), 'bogi': bogi, 'fx': fx, 'nen': nen, 'frozen': lambda: thap('frozen'), **{f'nen_man{i}': (lambda i=i: nen_man(i)) for i in range(1, 21)}, 'laserbeam': lambda: thap('laserbeam'), 'shockwave': lambda: thap('shockwave'), 'tesla': lambda: thap('tesla'), 'laser': lambda: thap('laser'),
         **{t: (lambda t=t: getattr(mon_1b, t)(D)) for t in ('nguoi', 'dich', 'drone', 'barrack', 'tram', 'fx2', 'bieu_tuong', 'chan_dung', 'ket', 'man_hinh')},
-        **{t: (lambda t=t: getattr(mon_2, t)(D)) for t in ('ruoiquet', 'fx3', 'dich2', 'tuabin')}, **{t: (lambda t=t: getattr(mon_3, t)(D)) for t in ('dich3', 'dich4', 'khung', 'vatthe', 'vatthe4', 'fx4')}, 'vietnam': lambda: ban_do.ban_do(D)}
+        **{t: (lambda t=t: getattr(mon_2, t)(D)) for t in ('ruoiquet', 'fx3', 'dich2', 'tuabin')}, **{t: (lambda t=t: getattr(mon_3, t)(D)) for t in ('dich3', 'dich4', 'khung', 'vatthe', 'vatthe4', 'fx4')}, **{t: (lambda t=t: getattr(mon_4, t)(D)) for t in ('do', 'menu', 'kynang', 'heroto')}, 'vietnam': lambda: ban_do.ban_do(D)}
 if __name__ == '__main__':
     t0 = time.time(); chon = sys.argv[1:]
     if len(chon) == 1: PHAN[chon[0]]()

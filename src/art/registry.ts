@@ -116,10 +116,10 @@ const CORE = ['ui', 'fx', 'fx2', 'fx3', 'fx4', 'chandung', 'nguoi', 'tram', 'bog
 const TOWER_SHEET: Record<string, string> = { machinegun: 'sungmay', drone: 'drone', barrack: 'barrack', frozen: 'frozen', lasergun: 'laser', laserbeam: 'laserbeam', shockwave: 'shockwave', tesla: 'tesla' };
 /** Hero vẽ theo khung nằm ở tấm riêng; người còn lại nằm trong tấm 'nguoi'. */
 const FRAMED = ['hero.loi', 'hero.ven', 'hero.quang', 'hero.chap'];
-/** Tấm ảnh của một tên hình ('tower.tesla', 'enemy.menam', 'hero.ven'). */
-const sheetOf = (id: string) => (id.startsWith('tower.') ? TOWER_SHEET[id.slice(6)] : FRAMED.includes(id) ? 'khung' : BREAK[id]?.sheet) ?? 'nguoi';
+/** Tấm ảnh của một tên hình ('tower.tesla', 'enemy.menam', 'hero.ven'); 'menu:x' là gọi thẳng tấm hay ảnh trọn khổ x. */
+const sheetOf = (id: string) => (id.startsWith('menu:') ? id.slice(5) : id.startsWith('tower.') ? TOWER_SHEET[id.slice(6)] : FRAMED.includes(id) ? 'khung' : BREAK[id]?.sheet) ?? 'nguoi';
 const isPicture = (f: string) => f.endsWith('.webp');
-const dropping = new Map<string, Promise<unknown>>();
+const dropping = new Map<string, Promise<unknown>>(), loading = new Map<string, Promise<unknown>>();
 /** Ảnh trọn khổ mỗi tấm 20–40 MB khi giải nén, nên chỉ giữ tấm của cảnh đang mở (xem Art.scene). */
 const pictures = new Map<string, Texture>();
 
@@ -128,7 +128,7 @@ export type TowerSpec = { height: number; aimY: number; aimSquash: number };
 
 export const Art = {
   /** Mọi tấm ghép, cho bảng xem hình và bài kiểm. */
-  get all(): string[] { return [...new Set([...CORE, ...Object.values(TOWER_SHEET), ...Object.values(BREAK).map(b => b.sheet), 'khung', 'vatthe', 'vatthe4', 'tuabin'])]; },
+  get all(): string[] { return [...new Set([...CORE, ...Object.values(TOWER_SHEET), ...Object.values(BREAK).map(b => b.sheet), 'khung', 'do', 'menu', 'kynang', 'heroto', 'vatthe', 'vatthe4', 'tuabin'])]; },
   /** Các tấm ghép cần cho một danh sách tên hình. */
   sheetsOf(ids: string[]): string[] { return [...new Set(ids.map(sheetOf))]; },
   /** Bộ nhớ ảnh đang giữ, MB, gồm cả các bản thu nhỏ (mipmap). */
@@ -139,7 +139,10 @@ export const Art = {
     await Promise.all(files.map(async f => {
       await dropping.get(f);
       if (Art.ready([f])) return;
-      if (isPicture(f)) pictures.set(f, await loadTexture(f)); else await loadAtlas(f);
+      // hai nơi cùng gọi một tấm thì chung một lượt nạp; tách riêng thì lượt về sau có thể giữ phải ảnh vừa bị bỏ
+      let p = loading.get(f);
+      if (!p) { p = (isPicture(f) ? loadTexture(f).then(t => pictures.set(f, t)) : loadAtlas(f)).finally(() => loading.delete(f)); loading.set(f, p); }
+      await p;
     }));
   },
   /** Bỏ mọi ảnh không thuộc cảnh đang mở (trừ tấm dùng chung). Gọi sau khi cảnh cũ đã huỷ. */
