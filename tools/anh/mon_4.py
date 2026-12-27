@@ -10,7 +10,7 @@ NC = {'nc1': 'ongngam muasi thaolap nangre loimanh nhiptoc thoday giapday giaytu
       'nc2': 'themghe khauphan tausan giapdu sungtruong quacuoi khonglui conghuong vondau daychuyen duam thuhoi lanrong nhiptim'.split()}
 # mỗi hero một tấm kn_<id>.png: sáu nhánh theo bậc 4, 7, 10 rồi tới tuyệt chiêu
 KY_NANG = ['0.0', '0.1', '1.0', '1.1', '2.0', '2.1', 'ult']
-LON = {'an': ('nhanvat_01', 0), 'vy': ('nhanvat_01', 1), 'bao': ('nhanvat_02', 0), 'han': ('nhanvat_02', 1), 'loi': ('nhanvat_02', 2), 'ven': ('nhanvat_03', 0), 'quang': ('nhanvat_03', 1), 'chap': ('nhanvat_03', 2)}
+LON = {'an': ('nhanvat_01_an', 0), 'vy': ('nhanvat_01_vy', 1), 'bao': ('nhanvat_02_bao', 0), 'han': ('nhanvat_02_han', 1), 'loi': ('nhanvat_02_loi', 2), 'ven': ('nhanvat_03', 0), 'quang': ('nhanvat_03_quang', 1), 'chap': ('nhanvat_03', 2)}
 
 
 def tach_toi(im):

@@ -161,10 +161,16 @@ def bieu_tuong(D):
     D['ghi']('ui', at, {'px': 3})
 
 
+# hero lộ mặt: chân dung cắt từ tranh riêng (tệp, x, y, cạnh)
+MAT = {'bao': ('heroes/bao_mat.png', 295, 75, 880), 'an': ('heroes/an_mat.png', 295, 75, 880), 'vy': ('heroes/vy_mat.png', 835, 0, 640), 'han': ('heroes/han_mat.png', 295, 75, 880), 'loi': ('heroes/loi_mat.png', 270, 60, 900), 'quang': ('heroes/quang_mat.png', 275, 60, 900)}
+
+
 def chan_dung(D):
     """Chân dung vuông của An và Vy cho nút hero, thoại bộ đàm: cắt từ hình đủ trong tấm nhân vật."""
     at = Atlas(512); S = 176
     for ten, (dx, dy, c) in D['chan_dung'].items():
+        if ten in MAT:
+            tep, x, y, c = MAT[ten]; r, _ = D['tam'](tep); at.them(ten, thu(r[y:y + c, x:x + c].copy(), S / c), (S / 2, S / 2)); continue
         r, v = D['tam'](D['nguoi'][ten]['tep'] if ten in D['nguoi'] else f'heroes/{ten}.png'); r = bo_hong(r); nh, ks = khoi(v, 12); ds = [x for x in ks if x[1][0].start < r.shape[0] / 2 - 12]
         m, x0, y0 = cat(r, nh, *ds[0]); w = m.shape[1]; o = np.zeros((c, c, 4), np.float32); x = int(w * dx - c / 2); h = min(c, m.shape[0] - dy)
         a, b = max(0, x), min(w, x + c); y = max(0, -dy); o[y:y + h, a - x:b - x] = m[max(0, dy):max(0, dy) + min(h, c - y), a:b]
