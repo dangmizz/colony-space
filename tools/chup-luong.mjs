@@ -78,7 +78,7 @@ try {
     await ev(`__db84.toMap()`);
     await sleep(900); await shot('nhan_thanh_tuu'); await ev(`${S}.overlay.btns[0].onTap()`); await sleep(300); await shot('ca_nuoc');
     await ev(`${S}.goTo(1)`); await sleep(1300); await shot('vung1'); await ev(`${S}.goTo(5)`); await sleep(1300); await shot('vung5');
-    const chon = i => ev(`(()=>{const s=${S},b=s.sheetBtns.filter(q=>q.hit().h/s.screen.ui<34&&q.hit().w/s.screen.ui>136&&q.hit().w/s.screen.ui<140);b[${i}].onTap()})()`), dong = () => ev(`(()=>{const s=${S};s.sheet.c.destroy({children:true});s.sheet=null;s.layout()})()`);
+    const chon = i => ev(`(()=>{const s=${S},b=s.sheetBtns.filter(q=>q.hit().h/s.screen.ui<34&&Math.abs(q.hit().w/q.hit().h-120/32)<.02);b[${i}].onTap()})()`), dong = () => ev(`(()=>{const s=${S};s.sheet.c.destroy({children:true});s.sheet=null;s.layout()})()`);
     await ev(`${S}.openLevel('level3')`); await sleep(300); await shot('hai_sao'); await dong(); await ev(`${S}.openLevel('level2')`); await sleep(300); await shot('ba_sao'); await chon(1); await sleep(200); await shot('bao_dong_do'); await dong();
     await ev(`${S}.openLevel('level18')`); await sleep(200); await chon(2); await sleep(200); await shot('khau_phan'); await dong();
     await ev(`${S}.openEndless()`); await sleep(300); await shot('vo_tan'); await dong();

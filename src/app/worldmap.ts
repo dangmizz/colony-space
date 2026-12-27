@@ -10,7 +10,8 @@ import { DATA } from '../core/data';
 import { heroesOwned, loadBattle, loadMeta, Meta, saveMeta, starsTotal, trueEnding } from '../save/save';
 import type { BattleResult } from './battle';
 import { Btn, C, fit, HEAD, panel, plain, txt, hitRect } from './draw';
-import { drawCodex, drawPrep, prepMode, SHEET, SheetHost } from './sheets';
+import { drawPrep, prepMode } from './prep';
+import { drawCodex, SHEET, SheetHost } from './sheets';
 import { drawHeroes, heroPage, newGear, newHeroes } from './hero-page';
 import { drawUpgrades, freeStars } from './upgrade-page';
 import { Mode, MODES, TRIALS } from '../core/modes';
@@ -100,7 +101,7 @@ export class WorldMap extends UiScene {
   private reclaimShown = 0;
   private time = 0;
   private meta: Meta;
-  private sheet: { c: Container; draw: (h: SheetHost) => void; hold: string[]; files: string[] } | null = null;
+  private sheet: { c: Container; draw: (h: SheetHost) => void; hold: string[]; files: string[]; full: boolean; ticks: ((dt: number) => void)[] } | null = null;
   private sheetBtns: Btn[] = [];
 
   constructor(screen: Screen, private go: { play: (levelId: string, resume: boolean, mode?: Mode) => void; title: () => void }, result?: BattleResult) {
@@ -199,7 +200,7 @@ export class WorldMap extends UiScene {
     if (this.panT < 0) this.cam = this.view(this.region);
     this.applyCam();
     this.overlay.layout();
-    if (this.sheet) this.openSheet(this.sheet.draw, this.sheet.hold);
+    if (this.sheet) this.openSheet(this.sheet.draw, this.sheet.hold, this.sheet.full);
   }
 
   /** Dải năm vùng sát mép trái (xếp dọc để không che tên màn): đang ở vùng nào cũng sang thẳng vùng khác được. */
@@ -255,7 +256,7 @@ export class WorldMap extends UiScene {
     return { x: (x0 + x1) / 2 - (cx - s.LW / 2) / sc, y: MH * 0.497, h: s.LH / sc };
   }
 
-  get busy() { return this.panT >= 0; }
+  get busy() { return this.panT >= 0 || !!this.sheet?.ticks.length; }
 
   goTo(r: number) {
     if (this.region === r && this.panT < 0) return;
@@ -445,7 +446,7 @@ export class WorldMap extends UiScene {
     }
     this.openPrep(id);
   }
-  private openPrep(id: string, mode?: Mode) { const b = loadBattle()?.world ?? null; prepMode(mode); const prep = (h: SheetHost) => drawPrep(h, id, b, (lv, resume, md) => this.go.play(lv, resume, md), hero => this.openHeroes(hero, () => this.openSheet(prep))); this.openSheet(prep); }
+  private openPrep(id: string, mode?: Mode) { const b = loadBattle()?.world ?? null; prepMode(mode); const prep = (h: SheetHost) => drawPrep(h, id, b, (lv, resume, md) => this.go.play(lv, resume, md), hero => this.openHeroes(hero, () => this.openSheet(prep, [], true))); this.openSheet(prep, [], true); }
   private get endless() { return !!this.meta.levels[MODES.endless.opens]?.wins; }
   private openEndless() { const m = this.meta.endless, maps = MODES.endless.maps; this.openPrep([...maps].sort((a, b) => (m[b] ?? 0) - (m[a] ?? 0))[0], 'endless'); }
 
@@ -462,27 +463,28 @@ export class WorldMap extends UiScene {
     this.openSheet(h => drawHeroes(back ? { ...h, close: back } : h, back), back ? this.sheet?.files : []);
   }
 
-  /** `hold`: ảnh của bảng phía sau, giữ lại để lúc quay về khỏi nạp lần nữa. */
-  private openSheet(draw: (h: SheetHost) => void, hold: string[] = []) {
+  /** `hold`: ảnh của bảng phía sau, giữ lại để lúc quay về khỏi nạp lần nữa. `full`: bảng trọn màn hình, tự vẽ nền (rộng ít nhất 632×352). */
+  private openSheet(draw: (h: SheetHost) => void, hold: string[] = [], full = false) {
     this.sheet?.c.destroy({ children: true });
     // bỏ vùng chạm cũ của bảng
     this.sheetBtns = [];
-    const s = this.screen, k = Math.min(s.ui, (s.LW - s.safe.l - s.safe.r - 8) / SHEET.w, (s.LH - 8) / SHEET.h);
+    const s = this.screen, room = { w: s.LW - s.safe.l - s.safe.r - 8, h: s.LH - (full ? s.safe.b * 0.6 : 0) - 8 }, k = full ? Math.min(room.w / 632, room.h / 352) : Math.min(s.ui, room.w / SHEET.w, room.h / SHEET.h);
+    const size = full ? { w: Math.min(room.w / k, 780), h: Math.min(room.h / k, 420) } : SHEET, ticks: ((dt: number) => void)[] = [];
     const c = new Container(), box = new Container(), files = [...MAP_FILES, ...hold];
-    this.sheet = { c, draw, hold, files };
+    this.sheet = { c, draw, hold, files, full, ticks };
     c.addChild(new Graphics().rect(0, 0, s.LW, s.LH).fill({ color: 0x000000, alpha: 0.65 }), box);
-    box.scale.set(k); box.position.set((s.LW + s.safe.l - s.safe.r) / 2, s.LH / 2);
-    box.addChild(panel(SHEET.w, SHEET.h));
+    box.scale.set(k); box.position.set((s.LW + s.safe.l - s.safe.r) / 2, s.LH / 2 - (full ? s.safe.b * 0.3 : 0));
+    if (!full) box.addChild(panel(SHEET.w, SHEET.h));
     this.root.addChildAt(c, this.root.children.indexOf(this.overlay.root));
     draw({
-      meta: this.meta, box,
+      meta: this.meta, box, size, tick: f => { ticks.push(f); },
       hit: (v, w, h, onTap) => { this.sheetBtns.push({ view: v, hit: () => hitRect(s, v, w, h, k), onTap }); },
-      redraw: () => { if (this.sheet) this.openSheet(this.sheet.draw, this.sheet.hold); },
+      redraw: () => { if (this.sheet) this.openSheet(this.sheet.draw, this.sheet.hold, this.sheet.full); },
       close: () => { this.sheet?.c.destroy({ children: true }); this.sheet = null; this.sheetBtns = []; Art.keep(MAP_FILES); this.layout(); },
       art: ids => {
         const f = Art.sheetsOf(ids); files.push(...f);
         if (Art.ready(f)) return true;
-        Art.need(f).then(() => { if (this.sheet?.c === c) this.openSheet(draw, hold); else if (!this.sheet && !this.root.destroyed) Art.keep(MAP_FILES); }, () => {}); // bảng đóng trước khi ảnh về thì trả ảnh luôn
+        Art.need(f).then(() => { if (this.sheet?.c === c) this.openSheet(draw, hold, full); else if (!this.sheet && !this.root.destroyed) Art.keep(MAP_FILES); }, () => {}); // bảng đóng trước khi ảnh về thì trả ảnh luôn
         return false;
       },
     });
@@ -527,6 +529,7 @@ export class WorldMap extends UiScene {
       if (m.level && this.unlocked(m.level) && !this.meta.levels[m.level]?.wins || (m.c as any).__here) m.c.scale.set(1 + Math.sin(this.time * 4) * 0.045);
       if (m.boss && still && m.c.visible) m.c.alpha = 0.75 + Math.sin(this.time * 2) * 0.25;
     }
+    this.sheet?.ticks.forEach(f => f(dt));
     this.overlay.update(dt);
     if (still && !this.sheet) updates.offer(this.overlay);
   }

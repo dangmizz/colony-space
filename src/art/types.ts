@@ -76,8 +76,8 @@ export interface MapArt {
   readonly standing?: { view: Container; y: number }[];
   /** Bật cột tín hiệu ở trạm khi thắng. */
   lightBeacon(): void;
-  /** Vị trí xà lan (0 hoặc 1), cho màn có ô tháp di động. */
-  setBarge?(state: number, instant?: boolean): void;
+  /** Đặt xà lan theo luật chơi mỗi khung hình (màn có ô tháp di động): vị trí, hướng dòng kênh, đang trôi về đâu. */
+  setBarge?(at: { x: number; y: number; dir: number; go: number }, instant?: boolean): void;
   /** Vị trí hiện tại của xà lan (đang trôi), để tháp trên xà lan đi theo. */
   bargePos?(): { x: number; y: number };
   /** Tuabin gãy: quay và quét. ready: phần đã hồi (1 = dùng được). */

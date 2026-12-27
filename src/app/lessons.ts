@@ -181,8 +181,8 @@ export const LESSONS: Record<string, () => LessonView> = {
   },
   banks() {
     const m = new Mini(); m.road([[-200, -46], [200, -46]]).road([[-200, 52], [200, 52]]); m.pave(); const w = new Graphics().rect(-190, -20, 380, 46).fill(0x123038); m.view.addChildAt(w, 0); m.loop = 8;
-    const raft = m.prop('be', -90, 6, 0.8, 'vatthe4'), g = m.gun('machinegun', -90, 0, 78); raft.zIndex = -50; for (let i = 0; i < 4; i++) { m.foe('bogi', 0, 70 - i * 52, 44); m.foe('chuotmay', 1, 40 - i * 60, 50, 1.2); } const tag = m.label('', 0, 6, 0xffffff, 12);
-    m.tick = () => { const u = Math.min(1, Math.max(0, (m.t - 3.4) / 1.4)), x = -90 + 180 * (0.5 - Math.cos(u * Math.PI) / 2); raft.x = g.x = x; g.t.root.x = x; tag.text = u ? '' : 'sau 3 đợt trôi sang →'; }; return m;
+    const raft = m.prop('g12', -90, 0, 0.8, 'xalan'), g = m.gun('machinegun', -90, 0, 78); raft.zIndex = -50; for (let i = 0; i < 4; i++) { m.foe('bogi', 0, 70 - i * 52, 44); m.foe('chuotmay', 1, 40 - i * 60, 50, 1.2); } const tag = m.label('', 0, 6, 0xffffff, 12);
+    m.tick = () => { const u = Math.min(1, Math.max(0, (m.t - 3) / 3.2)), x = -90 + 180 * (0.5 - Math.cos(u * Math.PI) / 2); raft.x = g.x = x; g.t.root.x = x; tag.text = u ? '' : 'sau 3 đợt trôi sang →'; }; return m;
   },
   tower3() {
     const m = new Mini(); m.road([[-200, 58], [200, 58]]); m.pave(); m.loop = 9; const b = m.actor('enemy.tongquan', 0, 58, 0.76) as ActorArt & { setPhase?: (n: number) => void }; let p = 0; const tag = m.label('', -110, -46, 0xffffff, 13);

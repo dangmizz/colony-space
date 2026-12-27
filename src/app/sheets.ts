@@ -1,20 +1,17 @@
-// Hai bảng lớn mở từ bản đồ vùng: chuẩn bị trận (độ khó, vật phẩm), sổ tay. Trang Hero và cây nâng cấp ở hero-page.ts, upgrade-page.ts.
+// Khung chung của các bảng lớn mở từ bản đồ vùng, và sổ tay. Chuẩn bị trận ở prep.ts, trang Hero ở hero-page.ts, cây nâng cấp ở upgrade-page.ts.
 // Mỗi bảng chỉ là một hàm vẽ vào khung 600×332; bản đồ vùng lo nền tối, nút đóng và vẽ lại sau mỗi lần chạm.
 
 import { Container, Graphics } from 'pixi.js';
 import { Art } from '../art/registry';
 import { cut, IconId } from '../art/icons';
 import { audio } from '../audio/audio';
-import { DATA, diffOf } from '../core/data';
-import { gearIcon, RARITY } from '../art/gear';
-import { GROWTH, TOP } from '../core/growth';
-import { gearOf, heroLevel, pieceOf, stepBonus, ultLevel } from '../save/growth';
-import { chapterOf, heroesOwned, kitFor, Meta, saveMeta, teamFor } from '../save/save';
-import { Mode, MODES, TRIALS, tuneOf } from '../core/modes';
-import type { World } from '../core/sim';
+import { DATA } from '../core/data';
+import { heroesOwned, Meta } from '../save/save';
 import { ACHIEVEMENTS, progressOf } from '../save/progress';
+import counter from '../data/counter.json';
 import diary from '../data/diary.json';
 import { C, fit, makeButton, plain, txt } from './draw';
+import { foesIn } from './needs';
 
 export const SHEET = { w: 604, h: 336 };
 export interface SheetHost {
@@ -22,6 +19,10 @@ export interface SheetHost {
   /** Vùng chạm chữ nhật quanh (x, y) trong hệ toạ độ của bảng. */
   hit(v: Container, w: number, h: number, onTap: () => void): void;
   redraw(): void; close(): void;
+  /** Khung đang vẽ: bảng thường là SHEET, bảng trọn màn hình thì rộng theo máy. */
+  size: { w: number; h: number };
+  /** Chạy mỗi khung hình khi bảng còn mở (hình cử động). */
+  tick(f: (dt: number) => void): void;
   /** Ảnh cho hình trong bảng: đủ thì trả về true; chưa thì đi nạp rồi tự vẽ lại bảng. */
   art(ids: string[]): boolean;
 }
@@ -43,167 +44,6 @@ export const left = (h: SheetHost, s: string, x: number, y: number, size: number
   const t = plain(s, size, color, { ...(wrap ? { wordWrap: true, wordWrapWidth: wrap, lineHeight: size * 1.4 } : {}), ...(bold ? { fontWeight: '700' as const } : {}) });
   t.anchor.set(0, wrap ? 0 : 0.5); t.position.set(x, y); h.box.addChild(t); return t;
 };
-
-// ---------------- chuẩn bị trận ----------------
-
-/** Kiểu trận đang chọn trong bảng: thường, hai thử thách, hoặc Vô Tận (kèm bản đồ đang chọn). */
-let mode: Mode | undefined, arena = '';
-export function prepMode(m?: Mode) { mode = m; arena = ''; }
-
-export function drawPrep(h: SheetHost, first: string, saved: World | null, start: (levelId: string, resume: boolean, mode?: Mode) => void, pickHero: (id: string) => void) {
-  const m = h.meta, deep = mode === 'endless', levelId = deep && arena ? arena : first, lv = DATA.levels[levelId], prog = m.levels[levelId], n = DATA.levelOrder.indexOf(levelId) + 1;
-  const play = (resume: boolean) => start(levelId, resume, mode), resumeWave = saved?.levelId === levelId && saved.mode === mode ? Math.max(1, saved.wave.started) : null;
-  const k = plain(deep ? 'SAU TRẬN CUỐI' : `MÀN ${n}${lv.boss ? ' · BOSS VÙNG' : ''}`, 12, C.accent, { letterSpacing: 1.5, fontWeight: '700' }); k.position.set(0, T + 17); h.box.addChild(k);
-  const title = txt(deep ? MODES.endless.name : lv.name, 22); title.position.set(0, T + 37); h.box.addChild(title);
-  const team = teamFor(m, levelId), heroes = team ? '' : ' · ' + lv.heroes.map(x => DATA.heroes[x.id].name + (x.joinWave ? ` (đợt ${x.joinWave})` : '')).join(', ');
-  const info = plain(deep ? 'Địch không dừng. Trụ được mấy đợt?' : `${lv.waves.length} đợt · ${roads(lv)}${heroes}${prog ? (team ? ` · ${prog.stars} sao` : ` · kỷ lục ${prog.stars} sao, còn ${prog.bestLives} mạng`) : ''}`, 12, C.muted); info.position.set(0, T + 60); h.box.addChild(info);
-  if (team) { const w = SHEET.w - 312; for (const c of [k, title, info]) { fit(c, w); c.x = L + 14 + w / 2; } }
-  // hai ô "Ra trận": chạm vào ô nào thì mở trang Hero để đổi người đó
-  if (team) {
-    left(h, 'Ra trận', -L - 274, T + 14, 12, C.gold, 0, true); const hint = plain('chạm để đổi', 11, C.muted); hint.anchor.set(1, 0.5); hint.position.set(-L - 18, T + 14); h.box.addChild(hint);
-    team.forEach((id, i) => {
-      const c = tile(h, -L - 212 + i * 131, T + 45, 126, 42, C.accent, 0x4a3210, () => { audio.play('tap'); pickHero(id); });
-      const p = Art.portrait('hero.' + id, 34, C.accent); p.x = -43; c.addChild(p);
-      const nm = fit(plain(DATA.heroes[id].name, 12, C.armor, { fontWeight: '700' }), 78); nm.anchor.set(0, 0.5); nm.position.set(-21, -8); c.addChild(nm);
-        const lvT = plain(mode ? `cấp ${TOP}, không đồ` : `cấp ${heroLevel(m, id)}`, 10.5, C.ice); lvT.anchor.set(0, 0.5); lvT.position.set(-21, 9); c.addChild(fit(lvT, lv.ults ? 56 : 80));
-        // tuyệt chiêu người này mang theo
-        const U = DATA.heroes[id].ult; if (U && lv.ults) { const ic = Art.icon(U.kind, 20); ic.position.set(48, 8); c.addChild(ic); if (!mode) { const n = plain(`${ultLevel(m, id)}`, 9.5, C.gold, { fontWeight: '700' }); n.position.set(35, 10); c.addChild(n); } }
-    });
-  }
-  // lần đầu vào game: chỉ nói phải làm gì, độ khó và vật phẩm để sau khi thắng màn 1
-  if (!mode && levelId === 'level1' && !Object.values(m.levels).some(l => l.wins)) {
-    const steps: [string, string][] = [['Giữ trạm phát sóng', `Đừng để địch chạy tới trạm. Mất hết ${lv.lives} mạng là thua.`], ['Dựng tháp trên bãi đáp', 'Chạm bãi trống rồi chọn tháp. Hạ địch thì có thêm vàng.'], ['Đưa Rây Mông ra chặn đường', 'Kéo Rây Mông tới chỗ địch đi qua. Anh gục thì nửa phút sau quay lại.']];
-    const ready = h.art(lv.towers.map(t => 'tower.' + t));
-    steps.forEach(([a, b], i) => {
-      const c = tile(h, 0, T + 112 + i * 54, 556, 48, C.line, 0x262528), p = i === 0 ? Art.icon('lives', 28) : i === 2 ? Art.portrait('hero.an', 36, C.accent) : ready ? Art.towerIcon(lv.towers[0], 42) : null;
-      if (p) { p.x = -246; c.addChild(p); }
-      const t = plain(a, 14, C.gold, { fontWeight: '700' }), d = plain(b, 12, C.armor);
-      t.anchor.set(0, 0.5); t.position.set(-212, -10); d.anchor.set(0, 0.5); d.position.set(-212, 10); c.addChild(t, d);
-    });
-    left(h, 'Thắng màn này thì được chọn độ khó và mang vật phẩm.', L + 22, T + 272, 12, C.muted);
-    const by = -T - 26;
-    button(h, 'Đóng', -90, by, 130, 38, C.panelHi, 14, () => h.close());
-    button(h, resumeWave !== null ? `Tiếp tục · đợt ${resumeWave}` : 'Vào trận', 80, by, 180, 38, C.accent, resumeWave !== null ? 15 : 17, () => play(resumeWave !== null));
-    return;
-  }
-  left(h, deep ? 'Bản đồ' : mode ? 'Luật chơi' : 'Độ khó', L + 22, T + 82, 13, C.gold, 0, true);
-  if (deep) MODES.endless.maps.forEach((id, i) => {
-    const on = id === levelId, c = tile(h, L + 76 + i * 113, T + 114, 108, 40, on ? 0xffdc9a : C.line, on ? 0xf09a1e : 0x262528, () => { arena = id; audio.play('tap'); h.redraw(); });
-    const a = plain(DATA.levels[id].name, 12, on ? 0x1d140a : C.armor, { fontWeight: '700' }); a.scale.set(Math.min(1, 100 / a.width)); a.y = -7; c.addChild(a);
-    const b = plain(m.endless[id] ? `kỷ lục ${m.endless[id]} đợt` : 'chưa thử', 10.5, on ? 0x3a2408 : C.muted); b.y = 10; c.addChild(b);
-  });
-  else {
-    // ba sao thì mở hai thử thách, chọn ngay trên hàng này
-    if ((prog?.stars ?? 0) >= 3) [undefined, ...TRIALS].forEach((md, i) => {
-      const on = mode === md, c = tile(h, L + 218 + i * 144, T + 81, 138, 24, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528), won = md && m.trials.includes(`${levelId}.${md}`);
-      h.hit(c, 138, 32, () => { mode = md; audio.play('tap'); h.redraw(); });
-      if (md) { const ic = Art.icon(md, 16); ic.x = -56; ic.alpha = won ? 1 : 0.55; c.addChild(ic); }
-      const t = fit(plain(md ? MODES[md].name : 'Trận thường', 12, on ? C.gold : C.armor, { fontWeight: '700' }), md ? 92 : 126); t.x = md ? 2 : 0; c.addChild(t);
-      if (won) { const ck = Art.icon('check', 13); ck.x = 58; c.addChild(ck); }
-    });
-    else { const t = left(h, prog ? 'Đạt 3 sao để mở hai thử thách' : '', 0, T + 82, 12, C.muted); t.anchor.set(1, 0.5); t.x = -L - 22; }
-    if (mode) {
-      const md = mode as 'red' | 'ration', won = m.trials.includes(`${levelId}.${md}`), M = MODES[md], c = tile(h, 0, T + 114, 560, 40, C.line, 0x262528), tw = tuneOf(levelId, md).towers;
-      const ic = Art.icon(md, 30); ic.x = -256; c.addChild(ic);
-      const t = plain(`${M.rule}${tw ? ` Tối đa ${tw} tháp.` : ''} ${won ? `Đã xong, chơi lại được ${M.again} Lõi.` : `Thưởng ${M.cores} Lõi và huy hiệu.`}`, 12, C.armor, { wordWrap: true, wordWrapWidth: 500, lineHeight: 16 }); t.anchor.set(0, 0.5); t.x = -230; c.addChild(t);
-    } else DATA.rules.difficulty.forEach((_, i) => {
-      const d = diffOf(lv, i);
-      const on = m.difficulty === i, c = tile(h, L + 90 + i * 141, T + 114, 134, 40, on ? 0xffdc9a : C.line, on ? 0xf09a1e : 0x262528, () => { m.difficulty = i; saveMeta(m); h.redraw(); });
-      const a = plain(d.name, 14, on ? 0x1d140a : C.armor, { fontWeight: '700' }); a.y = -7; c.addChild(a);
-      const plus = stepBonus(i, prog?.diff ?? -1).cores, b = fit(plain(`máu ${Math.round(d.hp * 100)}%${(prog?.diff ?? -1) >= i ? ' · đã thắng' : plus ? ` · thưởng ${plus} Lõi` : ''}`, 10.5, on ? 0x3a2408 : C.muted), 122); b.y = 10; c.addChild(b);
-    });
-  }
-  const kit = kitFor(m, levelId), ch = chapterOf(m), slots = DATA.rules.towerSlots, picked = m.kit.filter(id => lv.towers.includes(id)).slice(0, slots), none = !!kit && !picked.length;
-  // chưa tích tháp nào thì chưa vào được, mở lại ngăn tháp cho thấy
-  const enter = () => { if (none) { gear = 'thap'; kitNote = 'Chạm để chọn ít nhất một tháp'; audio.play('tap', 0.5); h.redraw(); } else play(false); };
-  const byes = () => {
-  const by = -T - 26, go = !mode && prog?.wins ? 'Chơi lại' : 'Vào trận';
-  if (resumeWave !== null) {
-    button(h, 'Đóng', mode ? -190 : -108, by, mode ? 110 : 58, 38, C.panelHi, 14, () => h.close());
-    button(h, `Tiếp tục · đợt ${resumeWave}`, mode ? -20 : -5, by, mode ? 190 : 138, 38, C.panelHi, 15, () => play(true));
-    button(h, go, mode ? 170 : 112, by, mode ? 150 : 86, 38, C.accent, 16, () => enter(), !none);
-  } else {
-    button(h, 'Đóng', mode ? -90 : -80, by, mode ? 130 : 104, 38, C.panelHi, 14, () => h.close());
-    button(h, go, mode ? 80 : 65, by, 170, 38, C.accent, 17, () => enter(), !none);
-  }
-  if (!mode) spoilsRow(h, levelId, by);
-  };
-  // thử thách và Vô Tận không mang vật phẩm
-  const pics = (mode || (kit && gear === 'thap')) && h.art(lv.towers.map(t => 'tower.' + t));
-  if (mode && !kit) {
-    left(h, 'Tháp dùng được', L + 22, T + 149, 12, C.muted);
-    lv.towers.forEach((id, i) => { const c = tile(h, L + 50 + i * 72, T + 207, 67, 80, C.line, 0x262528), nm = fit(plain(DATA.towers[id].name, 9.5, C.armor, { fontWeight: '700' }), 61); nm.y = 27; c.addChild(nm); if (pics) { const a = Art.towerIcon(id, 50); a.y = -10; c.addChild(a); } });
-    byes(); return;
-  }
-  if (kit && !mode) (['thap', 'vat'] as const).forEach((q, i) => button(h, q === 'thap' ? `Tháp ${picked.length}/${slots}` : 'Vật phẩm', L + 74 + i * 112, T + 149, 104, 26, gear === q ? C.accent : C.panelHi, 12, () => { gear = q; audio.play('tap'); h.redraw(); }));
-  if (kit && (mode || gear === 'thap')) {
-    // chạm để tích, chạm lại để bỏ; bộ vừa mang trận trước còn nguyên tích
-    const room = slots - picked.length, note = kitNote || (room ? `Chạm để chọn, còn ${room} chỗ` : `Đủ ${slots} tháp, chạm lại để bỏ`), x0 = L + (mode ? 22 : 250);
-    left(h, note, x0, T + 149, 12, kitNote ? C.gold : C.muted); kitNote = '';
-    const keep = (ids: string[]) => { m.kit = [...ids, ...m.kit.filter(id => !lv.towers.includes(id))].slice(0, slots); saveMeta(m); };
-    button(h, 'Bỏ hết', -L - 58, T + 149, 84, 26, C.panelHi, 12, () => { keep([]); audio.play('tap'); h.redraw(); }, picked.length > 0);
-    lv.towers.forEach((id, i) => {
-      const on = picked.includes(id), c = tile(h, L + 50 + i * 72, T + 207, 67, 80, on ? 0x6fd36a : 0x3a3733, on ? 0x2c3a26 : 0x1f1e21, () => {
-        if (on) keep(picked.filter(q => q !== id)); else if (room) { kitPicked = id; keep([...picked, id]); } else { kitPicked = id; kitNote = `Đã đủ ${slots}, bỏ bớt một tháp đã`; }
-        audio.play('tap'); h.redraw();
-      });
-      if (pics) { const a = Art.towerIcon(id, 50); a.y = -10; a.alpha = on ? 1 : 0.35; c.addChild(a); }
-      const nm = fit(plain(DATA.towers[id].name, 9.5, on ? C.armor : C.muted, { fontWeight: '700' }), 61); nm.y = 27; c.addChild(nm);
-      if (on) c.addChild(new Graphics().circle(24, -30, 9).fill(0x3fae49).stroke({ width: 1.5, color: 0x16301a }).moveTo(19.5, -30).lineTo(23, -26.5).lineTo(28.8, -33.5).stroke({ width: 2.4, color: 0xffffff, cap: 'round', join: 'round' }));
-      if (kitPicked === id) c.addChild(new Graphics().rect(-24, 37, 48, 2.5).fill(C.accent));
-    });
-    const t = DATA.towers[lv.towers.includes(kitPicked) ? kitPicked : picked[0] ?? lv.towers[0]]; left(h, `${t.name}: ${t.blurb}`, L + 22, T + 256, 12, C.armor, 556);
-    byes(); return;
-  }
-  left(h, kit ? `Mang tối đa ${DATA.rules.itemSlots}` : `Vật phẩm: mang tối đa ${DATA.rules.itemSlots}, dùng rồi mới mất`, kit ? L + 250 : L + 22, T + 150, 13, kit ? C.muted : C.gold, 0, !kit);
-  const lo = Art.icon('loi', 20); lo.position.set(-L - 70, T + 150); h.box.addChild(lo); left(h, `${m.cores} Lõi`, -L - 57, T + 150, 13, C.ice, 0, true);
-  DATA.items.forEach((it, i) => {
-    const x = L + 62 + i * 96, y = T + 206, have = m.items[it.id] ?? 0, on = m.loadout.includes(it.id) && have > 0, locked = (it.fromChapter ?? 1) > ch;
-    const c = tile(h, x, y, 90, 88, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => {
-      itemPicked = it.id;
-      if (!locked && have) { if (on) m.loadout = m.loadout.filter(q => q !== it.id); else { const cur = m.loadout.filter(q => (m.items[q] ?? 0) > 0); m.loadout = [...cur.slice(-DATA.rules.itemSlots + 1), it.id]; } saveMeta(m); }
-      h.redraw();
-    });
-    const ic = Art.icon(it.id as IconId, 32); ic.y = -20; ic.alpha = locked ? 0.35 : 1; c.addChild(ic);
-    const nm = fit(plain(it.name, 10.5, locked ? C.muted : C.armor, { fontWeight: '700' }), 82); nm.y = 7; c.addChild(nm);
-    const q = plain(locked ? 'Mở ở chương 2' : on ? `Mang theo · ${have}` : have ? `Có ${have}` : 'Chưa có', 10, on ? C.gold : C.muted); q.y = 22; c.addChild(q);
-    if (itemPicked === it.id) c.addChild(new Graphics().rect(-30, 37, 60, 2.5).fill(C.accent));
-  });
-  const it = DATA.items.find(i => i.id === itemPicked)!, locked = (it.fromChapter ?? 1) > ch;
-  left(h, `${it.name}: ${it.desc}`, L + 22, T + 270, 12);
-  if (!locked) button(h, `Đổi ${it.cost} Lõi`, -L - 76, T + 270, 116, 30, C.panelHi, 12, () => {
-    if (m.cores < it.cost) return;
-    m.cores -= it.cost; m.items[it.id] = (m.items[it.id] ?? 0) + 1;
-    if (!m.loadout.includes(it.id) && m.loadout.filter(q => (m.items[q] ?? 0) > 0).length < DATA.rules.itemSlots) m.loadout = [...m.loadout.filter(q => (m.items[q] ?? 0) > 0), it.id];
-    saveMeta(m); audio.play('coin'); h.redraw();
-  }, m.cores >= it.cost);
-  byes();
-}
-/** Thắng thì được gì: đồ boss kèm tỉ lệ theo độ khó, hoặc linh kiện và món riêng của màn thường. Chạm vào món để xem tên. */
-let spoilSeen = '';
-function spoilsRow(h: SheetHost, levelId: string, y: number) {
-  const m = h.meta, boss = gearOf(levelId), p = pieceOf(levelId), list = boss.length ? boss : p ? [p.m] : [], own = (k: string) => m.gear.find(q => q.m === k), F = GROWTH.farm;
-  if (!list.length) return;
-  const say = (a: string, b: string, col: number = C.gold) => { fit(left(h, a, L + 20, y - 8, 11, col, 0, true), 142); fit(left(h, b, L + 20, y + 9, 10.5, C.armor), 142); };
-  if (list.includes(spoilSeen)) { const q = own(spoilSeen); say(GROWTH.gear[spoilSeen].name, q ? `Đang có bậc ${GROWTH.rarity[q.r].name.toLowerCase()}` : 'Chưa có món này', q ? RARITY[q.r] : C.gold); }
-  else if (boss.length) { const r = GROWTH.drop.rate[m.difficulty]; say('Boss rơi 1 trong 3 món', `Tím ${r[2]}% · Cam ${r[3]}%`); }
-  else say(`Thắng: +${F.parts[m.difficulty]} linh kiện`, own(p!.m) ? 'Đã có món riêng của màn' : m.levels[p!.boss]?.wins ? `Món riêng: ${m.farm[levelId] ?? 0}/${F.wins} lần thắng` : `Món riêng: hạ boss màn ${DATA.levelOrder.indexOf(p!.boss) + 1} trước`);
-  if (!h.art(['menu:do'])) return;
-  list.forEach((k, i) => {
-    const q = own(k), c = new Container(); c.position.set(-L - 38 - (list.length - 1 - i) * 39, y); c.addChild(gearIcon(k, q ? q.r : -1, 34, true));
-    if (q) { const ck = Art.icon('check', 13); ck.position.set(12, -12); c.addChild(ck); }
-    if (spoilSeen === k) c.addChild(new Graphics().poly(cut(37, 37, 7)).stroke({ width: 2, color: 0xffffff }));
-    h.box.addChild(c); h.hit(c, 38, 42, () => { spoilSeen = spoilSeen === k ? '' : k; audio.play('tap'); h.redraw(); });
-  });
-}
-/** Mô tả lối đi: số lối vào, số lối ra. */
-function roads(lv: (typeof DATA.levels)[string]) {
-  const n = (f: (p: number[][]) => number[]) => new Set(lv.paths.map(p => { const q = f((p as unknown as { points: number[][] }).points); return `${Math.round(q[0] / 30)},${Math.round(q[1] / 30)}`; })).size, so = ['', 'một', 'hai', 'ba'];
-  const a = n(p => p[0]), b = n(p => p[p.length - 1]);
-  return `${so[a]} lối vào${b > 1 ? `, ${so[b]} lối ra` : ''}`;
-}
-let gear: 'thap' | 'vat' = 'thap', kitPicked = 'laserbeam', kitNote = '';
-let itemPicked = 'bomlanh';
 
 // ---------------- sổ tay ----------------
 
@@ -229,26 +69,18 @@ export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Co
     const pg = plain(`${foePage + 1}/${pages}`, 12, C.muted); pg.position.set(L + 86, -T - 26); h.box.addChild(pg);
     button(h, '»', L + 130, -T - 26, 52, 30, C.panelHi, 15, () => { foePage = Math.min(pages - 1, foePage + 1); h.redraw(); }, foePage < pages - 1);
   }
-  const pics = h.art(ids.filter(id => known.has(id)).map(id => (tab === 'dich' ? 'enemy.' : 'tower.') + id));
+  const pics = h.art([...ids, page[tab]].filter(id => known.has(id)).map(id => (tab === 'dich' ? 'enemy.' : 'tower.') + id));
   ids.forEach((id, i) => {
     const dich = tab === 'dich', on = page[tab] === id, c = tile(h, dich ? L + 38 + (i % 3) * 48 : L + 52 + (i % 2) * 70, dich ? T + 66 + Math.floor(i / 3) * 40 : T + 86 + Math.floor(i / 2) * 64, dich ? 45 : 64, dich ? 37 : 58, on ? 0xffdc9a : C.line, on ? 0x4a3210 : 0x262528, () => { page[tab] = id; form = ''; h.redraw(); });
     if (!known.has(id)) { const q = txt('?', 26, C.muted); c.addChild(q); return; }
     if (!pics) return;
     if (tab === 'thap') { const a = Art.towerIcon(id, 48); c.addChild(a); }
-    else { const u = Art.unit('enemy.' + id), z = 29 / Math.max(28, u.height), a = stage('enemy.' + id, z); a.y = 14 + (DATA.enemies[id].flying ? 30 * z : 0); c.addChild(a); }
+    else { const u = Art.unit('enemy.' + id), z = Math.min(29 / Math.max(28, u.height), 40 / Art.body('enemy.' + id).w), a = stage('enemy.' + id, z), k = new Graphics().poly(cut(43, 35, 7)).fill(0xffffff); a.y = DATA.enemies[id].flying ? 2 + 30 * z : 14; a.mask = k; c.addChild(a, k); }
   });
   const id = page[tab], x = L + 172, w = -L - x - 22;
   h.box.addChild(new Graphics().poly(cut(w + 16, 268, 10, x + w / 2 - 2, T + 190)).fill({ color: 0x151417, alpha: 0.8 }).stroke({ width: 1.5, color: C.line }));
   if (!known.has(id)) { left(h, tab === 'thap' ? 'Chưa mở tháp này. Thắng thêm màn để nhận.' : 'Chưa gặp. Ra trận rồi quay lại đây.', x + 8, T + 90, 14, C.muted, w - 16); return; }
-  if (tab === 'dich') {
-    const e = DATA.enemies[id];
-    left(h, e.name, x + 8, T + 78, 19, C.gold, 0, true);
-    left(h, e.blurb ?? '', x + 8, T + 98, 13, C.armor, w - 16);
-    const rows: [string, string][] = [['Máu', `${e.hp}`], ['Giáp', (e.armor ? `${Math.round(e.armor * 100)}%` : 'không') + (e.shield ? ` · khiên ${e.shield}` : '')], ['Tốc độ', e.speed > 60 ? 'rất nhanh' : e.speed >= 45 ? 'nhanh' : e.speed >= 35 ? 'vừa' : 'chậm'], ['Lọt thì mất', `${e.lives} mạng`], ['Vàng', `${e.gold}`],
-      ['Kiểu', [e.flying ? 'bay' : 'đi bộ', e.insulated ? 'Dị Thể, cách điện' : 'robot', e.regen ? `hồi ${e.regen} máu/giây` : '', e.heal ? 'sửa đồng bọn' : '', e.leap ? 'nhảy qua người chặn' : '', e.burrow ? 'chui cát' : '', e.burst ? 'chết là nổ' : '', e.ward ? 'cấp khiên' : ''].filter(Boolean).join(', ')]];
-    rows.forEach(([a, b], i) => { left(h, a, x + 8, T + 158 + i * 24, 13, C.muted); left(h, b, x + 110, T + 158 + i * 24, 13, C.armor, 0, true); });
-    return;
-  }
+  if (tab === 'dich') { drawFoe(h, id, x, w, known.has(id) && pics, open); return; }
   const t = DATA.towers[id], f = form && t.forms?.[form];
   left(h, f ? f.name : t.name, x + 8, T + 78, 19, C.gold, 0, true);
   left(h, f ? f.blurb : t.blurb ?? '', x + 8, T + 96, 12.5, C.armor, w - 110);
@@ -271,6 +103,47 @@ export function drawCodex(h: SheetHost, stage: (id: string, scale: number) => Co
     left(h, 'Cấp 4:', x + 8, T + 294, 12, C.muted);
     Object.entries(t.forms).forEach(([k, o], i) => button(h, o.name, x + 138 + i * 174, T + 294, 166, 30, form === k ? C.accent : C.panelHi, 12, () => { form = form === k ? '' : k; h.redraw(); }));
   }
+}
+
+const levelsWith = new Map<string, number[]>();
+/** Các màn có con địch này trong đợt (kể cả con do boss gọi ra). */
+function metAt(id: string): number[] {
+  if (!levelsWith.size) DATA.levelOrder.forEach((l, i) => { const s = new Set<string>(); foesIn(DATA.levels[l].waves, s); for (const e of s) levelsWith.set(e, [...(levelsWith.get(e) ?? []), i + 1]); });
+  return levelsWith.get(id) ?? [];
+}
+/** Trang của một con địch: chữ và số bên trái, con địch đang đi bên phải, hàng dưới là tháp khắc chế và màn sẽ gặp. */
+function drawFoe(h: SheetHost, id: string, x: number, w: number, pics: boolean, open: string[]) {
+  const e = DATA.enemies[id], tw = w - 172, col = new Container(), put = (s: string, cx: number, y: number, size: number, color: number, wrap = 0, bold = false) => {
+    const t = plain(s, size, color, { ...(wrap ? { wordWrap: true, wordWrapWidth: wrap, lineHeight: size * 1.4 } : {}), ...(bold ? { fontWeight: '700' as const } : {}) }); t.anchor.set(0, 0); t.position.set(cx, y); col.addChild(t); return t;
+  };
+  fit(put(e.name, 0, 0, 19, C.gold, 0, true), tw);
+  const about = put(e.blurb ?? '', 0, 25, 12.5, C.armor, tw), y0 = 25 + about.height + 9;
+  const cells: [string, string][] = [['Máu', e.hp.toLocaleString('vi-VN')], ['Giáp', e.armor ? `${Math.round(e.armor * 100)}%` : 'không'], ['Tốc độ', e.speed > 60 ? 'rất nhanh' : e.speed >= 45 ? 'nhanh' : e.speed >= 35 ? 'vừa' : 'chậm'], ['Lọt mất', `${e.lives} mạng`], ['Vàng', `${e.gold}`], ...(e.shield ? [['Khiên', e.shield.toLocaleString('vi-VN')] as [string, string]] : [])];
+  cells.forEach(([a, b], i) => { const cx = i % 2 * (tw / 2), y = y0 + Math.floor(i / 2) * 19; put(a, cx, y, 12, C.muted); fit(put(b, cx + 52, y, 12, C.armor, 0, true), tw / 2 - 56); });
+  const kind = [e.flying ? 'bay' : 'đi bộ', e.insulated ? 'Dị Thể, cách điện' : 'robot', e.regen ? `hồi ${e.regen} máu/giây` : '', e.heal ? 'sửa đồng bọn' : '', e.leap ? 'nhảy qua người chặn' : '', e.burrow ? 'chui cát' : '', e.burst ? 'chết là nổ' : '', e.ward ? 'cấp khiên' : '', e.coldproof ? 'không sợ lạnh' : ''].filter(Boolean).join(', ');
+  put(kind[0].toUpperCase() + kind.slice(1), 0, y0 + Math.ceil(cells.length / 2) * 19 + 1, 12, C.ice, tw);
+  col.position.set(x + 8, T + 66); col.scale.set(Math.min(1, 186 / col.height)); h.box.addChild(col);
+  // bệ đứng và con địch; con nhỏ vẫn vẽ nhỏ hơn con to, và không phóng quá độ nét của ảnh
+  const cx = x + w - 78, gy = T + 214, base = new Graphics();
+  base.ellipse(cx, gy, 74, 24).fill({ color: 0x000000, alpha: 0.45 }).ellipse(cx, gy, 70, 21).fill(0x29282c).stroke({ width: 1.5, color: C.line }).ellipse(cx, gy, 56, 16).stroke({ width: 1.5, color: e.boss ? C.red : C.accent, alpha: 0.7 });
+  h.box.addChild(base);
+  if (pics) {
+    const a = Art.actor('enemy.' + id), B = Art.body('enemy.' + id); a.facing = -1; a.moving = true; a.update(0);
+    const z = Math.min(2.2, 140 / B.h, 146 / B.w);
+    a.root.scale.set(z); a.root.position.set(cx, gy + 6); h.box.addChild(a.root); h.tick(dt => a.update(dt));
+  }
+  // hàng dưới
+  const y = T + 298, foes = (counter as Record<string, string[]>)[id] ?? [], has = new Set(open.flatMap(l => DATA.levels[l].towers)), ready = h.art(foes.filter(t => has.has(t)).map(t => 'tower.' + t));
+  h.box.addChild(new Graphics().rect(x + 6, T + 258, w - 8, 1).fill({ color: C.line, alpha: 0.7 }));
+  left(h, 'Khắc chế bằng', x + 8, T + 269, 11.5, C.muted);
+  foes.forEach((t, i) => {
+    const c = tile(h, x + 8 + 46 + i * 97, y, 92, 38, C.line, 0x262528);
+    if (!has.has(t)) { c.addChild(plain('Tháp chưa mở', 10, C.muted)); return; }
+    if (ready) { const a = Art.towerIcon(t, 32); a.x = -28; c.addChild(a); }
+    const n = fit(plain(DATA.towers[t].name, 10.5, C.armor, { fontWeight: '700' }), 54); n.anchor.set(0, 0.5); n.x = -10; c.addChild(n);
+  });
+  const at = metAt(id), list = at.length > 6 ? `${at.slice(0, 5).join(', ')}… ${at[at.length - 1]}` : at.join(', '), mx = x + 8 + 3 * 97 + 6;
+  left(h, 'Gặp ở màn', mx, T + 269, 11.5, C.muted); fit(left(h, list || 'Vô Tận', mx, y, 13, C.armor, 0, true), x + w - mx);
 }
 
 /** Nhật ký năm 2084: hai mươi trang, trang nào nhặt được thì đọc lại ở đây. */

@@ -48,7 +48,7 @@ export class SpriteMap implements MapArt {
   private station = new Container(); private stationLight: Sprite;
   private mast = new Container(); private mastGlow: Sprite; private lit = false;
   private barge: Container | null = null; private slot: number;
-  private from = { x: 0, y: 0 }; private to = { x: 0, y: 0 }; private bargeT = 1; private state = 0;
+  private hull!: Sprite; private hullGlow!: Sprite; private at = { x: 0, y: 0, dir: 0, go: 0 }; private turn = 0; private frame = -1; private foamT = 0;
   private rotor?: Container; private lamp?: Sprite; private blade?: Sprite; private spin = 0; private sweep = -1; private ready = 1;
   private t = 0; private wink = 0; private rippleT = 0;
 
@@ -67,10 +67,8 @@ export class SpriteMap implements MapArt {
     this.slot = o.slotAlt.findIndex(s => s);
     if (this.slot >= 0) {
       const b = this.barge = new Container();
-      const sh = fx.sprite('bong', false, b); sh.scale.set(2.4, 1.1); sh.alpha = 0.5; sh.position.set(0, 12); sh.rotation = -0.4;
-      a.sprite('xalan', false, b);
-      const l = a.sprite('xalan.den', true, b); l.blendMode = 'add'; l.alpha = 0.4;
-      b.position.copyFrom(o.slots[this.slot]); this.from = this.to = { ...o.slots[this.slot] };
+      this.hull = new Sprite(); this.hullGlow = new Sprite(); this.hullGlow.blendMode = 'add'; this.hullGlow.alpha = 0.4; b.addChild(this.hull, this.hullGlow);
+      this.setBarge({ ...o.slots[this.slot], dir: 0, go: 0 }, true);
       this.root.addChild(b);
     }
     this.root.addChild(this.bits.normal, this.bits.add);
@@ -124,12 +122,17 @@ export class SpriteMap implements MapArt {
     if (u > 0.3 && u < 0.9) smoke(this.bits, T.x + Math.cos(a) * len * 52, T.y + Math.sin(a) * len * 52, { size: 10, light: true, spread: 10, up: 8 });
     if (u >= 1) this.sweep = -1;
   }
-  setBarge(state: number, instant = false) {
-    if (!this.barge || (state === this.state && !instant)) return;
-    this.state = state;
-    const p = state ? this.o.slotAlt[this.slot]! : this.o.slots[this.slot];
-    this.from = { x: this.barge.x, y: this.barge.y }; this.to = { x: p.x, y: p.y }; this.bargeT = instant ? 1 : 0;
-    if (instant) this.barge.position.copyFrom(p);
+  setBarge(at: { x: number; y: number; dir: number; go: number }, instant = false) {
+    if (!this.barge) return;
+    this.at = at;
+    if (instant) { this.barge.position.set(at.x, at.y); this.turn = at.dir; this.steer(); }
+  }
+  /** Mũi xà lan quay từ từ theo dòng kênh: chọn ảnh dựng sẵn gần góc nhất. */
+  private steer() {
+    const X = atlas('xalan'), G = X.meta.goc as number[], d = this.turn * 180 / Math.PI; let k = 0;
+    for (let i = 1; i < G.length; i++) if (Math.abs(G[i] - d) < Math.abs(G[k] - d)) k = i;
+    if (k === this.frame) return;
+    this.frame = k; X.set(this.hull, `g${k}`); X.set(this.hullGlow, `g${k}.den`, true);
   }
   bargePos() { return this.barge ? { x: this.barge.x, y: this.barge.y } : { x: 0, y: 0 }; }
   /** Chạm trạm: đèn chớp. Chạm khóm mạ: đom đóm bay lên. */
@@ -145,10 +148,21 @@ export class SpriteMap implements MapArt {
     this.stationLight.alpha = 0.35 + 0.15 * Math.sin(this.t * 1.7) + (this.wink > 0 ? 0.5 * Math.abs(Math.sin(this.t * 18)) : 0);
     if (this.lit) { const p = 0.6 + 0.4 * Math.sin(this.t * 3); this.mastGlow.alpha = p; this.mastGlow.scale.set(0.4 + p * 0.3); }
     if (this.barge) {
-      this.bargeT = Math.min(1, this.bargeT + dt / 1.6);
-      const e = this.bargeT < 1 ? 0.5 - Math.cos(this.bargeT * Math.PI) / 2 : 1;
-      this.barge.position.set(this.from.x + (this.to.x - this.from.x) * e, this.from.y + (this.to.y - this.from.y) * e + Math.sin(this.t * 1.5) * 0.8);
-      if (this.bargeT < 1 && Math.random() < dt * 14) smoke(this.bits, this.barge.x - 40 * Math.sign(this.to.x - this.from.x), this.barge.y + 20, { size: 6, light: true, up: 6 });
+      // bám sát chỗ luật chơi báo, dập dềnh nhẹ; đang trôi thì đuôi kéo vệt nước, mũi rẽ sóng
+      const b = this.barge, k = Math.min(1, dt * 10), q = this.at;
+      b.x += (q.x - b.x) * k; b.y += (q.y + Math.sin(this.t * 1.5) * 0.7 - b.y) * k;
+      this.turn += (q.dir - this.turn) * Math.min(1, dt * 2.5); this.steer();
+      this.foamT -= dt;
+      if (this.foamT <= 0 && dt > 0) {
+        this.foamT = q.go ? 0.07 : 0.6;
+        const c = Math.cos(this.turn), s = Math.sin(this.turn), r = Math.random, foam = (along: number, side: number, o: { life: number; push: number; from: number; to: number; alpha: number; rot?: number }) =>
+          this.bits.put('xalan', 'bot', b.x + c * along - s * side, b.y + s * along + side + 10, false, { life: o.life, vx: c * o.push, vy: s * o.push + Math.sign(side) * (q.go ? 5 : 2), rot: this.turn + (o.rot ?? 0), from: o.from, to: o.to, alpha: o.alpha, fadeIn: 0.25, ky: 1 });
+        if (q.go) {
+          foam(-q.go * (56 + r() * 10), (r() - 0.5) * 26, { life: 2.2, push: -q.go * 5, from: 0.5, to: 1.5, alpha: 0.75 });
+          this.bits.put('xalan', 'bot', b.x - q.go * c * 58, b.y - q.go * s * 58 + 10 + (r() - 0.5) * 14, false, { life: 1.4, vx: -q.go * c * 5, vy: -q.go * s * 5, rot: this.turn, from: 0.6, to: 1.8, alpha: 0.42, fadeIn: 0.2, ky: 1.5 });
+          const side = r() < 0.5 ? -15 : 17; foam(q.go * (48 + r() * 8), side, { life: 1, push: -q.go * 16, from: 0.35, to: 0.8, alpha: 0.85, rot: q.go * Math.sign(side) * -0.35 });
+        } else foam((r() - 0.5) * 90, 17, { life: 1.8, push: 0, from: 0.3, to: 0.6, alpha: 0.3 });
+      }
     }
     this.updateTurbine(dt);
     this.rippleT -= dt;

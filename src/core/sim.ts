@@ -172,7 +172,7 @@ export interface World {
   wave: { started: number; phase: 'idle' | 'running' | 'countdown' | 'finished'; countdown: number; spawns: Spawn[] };
   enemies: Enemy[]; towers: Tower[]; heroes: Hero[]; projectiles: Projectile[];
   zones: Zone[]; items: string[]; hpMult: number;
-  paras: Para[]; drop: { readyAt: number }; barge: number; turbine: { readyAt: number; sweepAt: number };
+  paras: Para[]; drop: { readyAt: number }; barge: number; /** Lúc xà lan rời bến lần gần nhất. */ bargeAt?: number; turbine: { readyAt: number; sweepAt: number };
   result: null | 'win' | 'lose';
   stats: { kills: number; leaked: number; built: number; earlyCalls: number; reactions: number; drops: number; /** Từ v9, để tính thành tựu. */ ults: number; sold: number; bosses: number; heroDeaths: number; jams: number; trains: number; most: number; forms: string[] };
   events: GameEvent[];
@@ -393,8 +393,17 @@ export function hidden(w: World, ctx: Ctx, e: Enemy) {
   return !!ctx.level.fog?.clouds.some(c => groundDist(ctx, e.x - c.x, e.y - c.y) <= c.r);
 }
 export function slotPos(w: World, ctx: Ctx, slot: number) {
-  const alt = ctx.slotAlt[slot];
-  return alt && w.barge ? alt : ctx.slots[slot];
+  return ctx.slotAlt[slot] ? bargePose(w, ctx) : ctx.slots[slot];
+}
+/** Xà lan trôi từ bến này sang bến kia trong chừng này giây. */
+export const BARGE_SECONDS = 6;
+/** Xà lan đang ở đâu trên kênh. dir: hướng dòng kênh tại đó (radian, tính theo chiều bến đầu sang bến cuối); go: 1 hoặc -1 khi đang trôi, 0 khi đậu. */
+export function bargePose(w: World, ctx: Ctx): { x: number; y: number; dir: number; go: number } {
+  const u = w.bargeAt === undefined ? 1 : Math.max(0, Math.min(1, (w.time - w.bargeAt) / BARGE_SECONDS)), e = u * u * (3 - 2 * u), W = ctx.bargeWay;
+  const len = W.slice(1).map((p, i) => Math.hypot(p.x - W[i].x, p.y - W[i].y)), all = len.reduce((a, b) => a + b, 0);
+  const at = (d: number) => { let i = 0; while (i < len.length - 1 && d > len[i]) d -= len[i++]; const k = Math.max(0, Math.min(1, d / len[i])); return { x: W[i].x + (W[i + 1].x - W[i].x) * k, y: W[i].y + (W[i + 1].y - W[i].y) * k }; };
+  const d = (w.barge ? e : 1 - e) * all, p = at(d), a = at(Math.max(0, d - 30)), b = at(Math.min(all, d + 30));
+  return { ...p, dir: Math.atan2(b.y - a.y, b.x - a.x), go: u < 1 ? (w.barge ? 1 : -1) : 0 };
 }
 export function dropUnlocked(w: World, ctx: Ctx) { return w.wave.started >= ctx.level.dropFromWave - 1; }
 export function dropReady(w: World, ctx: Ctx) { return dropUnlocked(w, ctx) && w.time >= w.drop.readyAt && !w.result; }
@@ -404,8 +413,7 @@ function formation(ctx: Ctx, cx: number, cy: number, n: number, i: number) {
   const r = ctx.rules.melee.formationRadius;
   return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
 }
-function defaultRally(w: World, ctx: Ctx, slot: number) {
-  const s = slotPos(w, ctx, slot);
+function defaultRally(w: World, ctx: Ctx, slot: number, s = slotPos(w, ctx, slot)) {
   const n = nearestOnPaths(ctx, s.x, s.y, ctx.level.stages ? i => pathOpen(w, ctx, i) : undefined);
   return { x: n.x, y: n.y };
 }
@@ -643,12 +651,12 @@ function startWave(w: World, ctx: Ctx, bonus: number) {
   w.events.push({ k: 'waveStart', wave: w.wave.started, bonus });
 }
 
-/** Xà lan đổi chỗ: tháp trên xà lan đi theo, lính Barrack tập kết lại ở đoạn đường gần nhất. */
+/** Xà lan đổi chỗ: tháp trên xà lan vừa trôi vừa bắn, lính Barrack tập kết lại ở đoạn đường gần bến tới. */
 function moveBarge(w: World, ctx: Ctx, slot: number) {
-  w.barge = w.barge ? 0 : 1;
+  w.barge = w.barge ? 0 : 1; w.bargeAt = w.time;
   const t = towerAt(w, slot);
   if (t) {
-    t.rally = defaultRally(w, ctx, slot);
+    t.rally = defaultRally(w, ctx, slot, w.barge ? ctx.slotAlt[slot]! : ctx.slots[slot]);
     for (const s of t.soldiers) { releaseBlocked(w, s.id); s.target = 0; }
   }
   w.events.push({ k: 'barge', slot });

@@ -122,7 +122,7 @@ export interface HeroDef {
 }
 export interface ItemDef { id: string; name: string; desc: string; cost: number; point?: boolean; fromChapter?: number }
 export interface WaveGroup { enemy: string; count: number; delay?: number; interval?: number; path?: number }
-export interface SlotDef { at?: number; side?: number; path?: number; x?: number; y?: number; barge?: { x: number; y: number }; /** Ô khoá: trả chừng này vàng mới dùng được. */ lock?: number; /** Thuộc mặt trận mở thêm thứ mấy (từ 1). */ stage?: number }
+export interface SlotDef { at?: number; side?: number; path?: number; x?: number; y?: number; barge?: { x: number; y: number; /** Các điểm trên tim kênh giữa hai bến. */ via?: number[][] }; /** Ô khoá: trả chừng này vàng mới dùng được. */ lock?: number; /** Thuộc mặt trận mở thêm thứ mấy (từ 1). */ stage?: number }
 export interface TipDef { wave: number; when: 'build' | 'before' | 'start'; id: string }
 export interface LevelDef {
   id: string; name: string; world: { width: number; height: number }; map: string;
@@ -238,6 +238,8 @@ export interface Ctx {
   /** Vị trí gốc của mỗi ô; ô xà lan có thêm vị trí thứ hai. */
   slots: Vec[];
   slotAlt: (Vec | null)[];
+  /** Đường trôi của xà lan, từ bến đầu tới bến cuối. */
+  bargeWay: Vec[];
   heroStarts: Vec[];
   dt: number;
 }
@@ -255,13 +257,14 @@ export function makeCtx(levelId: string, mods: Mods = NO_MODS, mode?: Mode, buil
     return { x: p.x + p.nx * side * level.slotOffset, y: p.y + p.ny * side * level.slotOffset };
   };
   const slots = level.slots.map(place);
-  const slotAlt = level.slots.map(s => (s.barge ? { ...s.barge } : null));
+  const slotAlt = level.slots.map(s => (s.barge ? { x: s.barge.x, y: s.barge.y } : null));
+  const bi = level.slots.findIndex(s => s.barge), bargeWay = bi < 0 ? [] : [{ x: slots[bi].x, y: slots[bi].y }, ...(level.slots[bi].barge!.via ?? []).map(([x, y]) => ({ x, y })), slotAlt[bi]!];
   const heroStarts = level.heroes.map(place);
   const pace = <T extends { speed: number }>(all: Record<string, T>, k?: number) => (k ? Object.fromEntries(Object.entries(all).map(([id, d]) => [id, { ...d, speed: d.speed * k }])) : all);
   const grown = Object.fromEntries(Object.entries(DATA.heroes).map(([id, d]) => [id, builds[id] ? buildHero(id, d, builds[id]) : d]));
   return {
     rules: DATA.rules, towers: DATA.towers, enemies: pace(DATA.enemies, enemyPace(level)), heroes: pace(grown, level.pace?.hero ?? DATA.rules.pace.hero),
-    level, mods, builds, paths, path: paths[0], slots, slotAlt, heroStarts, dt: 1 / DATA.rules.tickRate,
+    level, mods, builds, paths, path: paths[0], slots, slotAlt, bargeWay, heroStarts, dt: 1 / DATA.rules.tickRate,
   };
 }
 

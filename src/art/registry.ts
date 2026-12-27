@@ -128,7 +128,7 @@ export type TowerSpec = { height: number; aimY: number; aimSquash: number };
 
 export const Art = {
   /** Mọi tấm ghép, cho bảng xem hình và bài kiểm. */
-  get all(): string[] { return [...new Set([...CORE, ...Object.values(TOWER_SHEET), ...Object.values(BREAK).map(b => b.sheet), 'khung', 'do', 'menu', 'kynang', 'heroto', 'vatthe', 'vatthe4', 'tuabin'])]; },
+  get all(): string[] { return [...new Set([...CORE, ...Object.values(TOWER_SHEET), ...Object.values(BREAK).map(b => b.sheet), 'khung', 'do', 'menu', 'kynang', 'heroto', 'vatthe', 'vatthe4', 'tuabin', 'xalan'])]; },
   /** Các tấm ghép cần cho một danh sách tên hình. */
   sheetsOf(ids: string[]): string[] { return [...new Set(ids.map(sheetOf))]; },
   /** Bộ nhớ ảnh đang giữ, MB, gồm cả các bản thu nhỏ (mipmap). */
@@ -164,6 +164,8 @@ export const Art = {
   picture(name: string): Sprite { return new Sprite(pictures.get(`${name}.webp`) ?? Texture.WHITE); },
   tower(type: string, level: number, form = ''): TowerArt { return (has('tower.' + type) && TOWERS[type]?.(level, form)) || placeholderTower(type); },
   actor(id: string): ActorArt { return (has(id) && ACTORS[id]?.()) || placeholderActor(id); },
+  /** Cỡ thân của một con địch theo điểm bản đồ, không tính bóng và quầng sáng. Tấm ảnh phải nạp rồi. */
+  body(id: string): { w: number; h: number } { const b = BREAK[id], m = atlas(b.sheet).meta, f = m.frames[(b.pre ? b.pre + '.' : '') + 'F.than']; return f ? { w: f[2] / m.px, h: f[3] / m.px } : { w: 40, h: Art.unit(id).height }; },
   death(id: string): FxArt { const b = BREAK[id] ?? BREAK['enemy.bogi']; return new RobotBreakFx(b.sheet, b.size, b.pre, b.bio); },
   map(name: string, o: MapInput): MapArt { const p = PLANS[name] ?? PLANS.saltflat; return new SpriteMap(o, p, pictures.get(p.image) ?? Texture.WHITE); },
   icon(id: IconId, size = spec.icons.base, tint?: number): Container { const c = drawIcon(id, tint); c.scale.set(size / spec.icons.base); return c; },

@@ -79,7 +79,6 @@ async function boot() {
     const dt = Math.min(0.05, tk.deltaMS / 1000);
     clock += dt;
     maps.forEach(m => m.update(dt));
-    maps[1].setBarge?.(Math.floor(clock / 4) % 2);
     towers.forEach((t, i) => { t.aim = Math.sin(clock * 0.7 + i) * 2; if (Math.random() < 0.04) t.fire(); t.update(dt); });
     attackT -= dt;
     if (attackT <= 0) { attackT = 1; actors.forEach((a, i) => { if (i % 3 === 0) { a.attack(); a.hit(); } }); }

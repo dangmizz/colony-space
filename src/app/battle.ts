@@ -4,7 +4,7 @@
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { Ctx, DATA, enemyPace, makeCtx, starsFor } from '../core/data';
 import {
-  applyCommand, buildCost, canCallWave, Command, createWorld, dropCooldown, dropReady, dropUnlocked, earlyBonus, GameEvent, sellValue, skillCost, slotPos, step, strikeAt,
+  applyCommand, bargePose, buildCost, canCallWave, Command, createWorld, dropCooldown, dropReady, dropUnlocked, earlyBonus, GameEvent, sellValue, skillCost, slotPos, step, strikeAt,
   towerAt, ultCooldown, upgradeCost, World,
   hidden, netPoints, ReactionKind, towerKit, defenceOf } from '../core/sim';
 import { towerStats } from '../core/stats';
@@ -222,7 +222,7 @@ export class Battle implements Scene {
 
     const L = this.ctx.level;
     this.map = Art.map(L.map, { width: L.world.width, height: L.world.height, paths: this.ctx.paths, roadWidth: L.roadWidth, slots: this.ctx.slots, slotAlt: this.ctx.slotAlt, turbine: L.turbine });
-    this.map.setBarge?.(this.world.barge, true);
+    if (this.ctx.bargeWay.length) this.map.setBarge?.(bargePose(this.world, this.ctx), true);
     if (L.test) {
       // màn đang sửa: ảnh nền không khớp nữa, nên tô đường và bãi đáp theo dữ liệu
       const g = new Graphics();
@@ -854,6 +854,7 @@ export class Battle implements Scene {
     const fdt = blocked || this.freeze > 0 ? 0 : dt * this.speed;
     const alpha = blocked ? 1 : Math.min(1, this.acc / tick);
     this.drawPage(this.paused ? 0 : dt);
+    if (this.ctx.bargeWay.length) this.map.setBarge?.(bargePose(this.world, this.ctx));
     this.map.update(this.paused ? 0 : dt); this.live.update(this.world, this.paused ? 0 : dt);
     this.sync(alpha, fdt);
     this.updateFx(fdt, dt);
@@ -1194,7 +1195,7 @@ export class Battle implements Scene {
         if (!this.meta.seen.includes('barge')) { this.markSeen('barge'); this.notice(null, () => this.simpleCard('barge')); }
         this.say('barge'); break;
       }
-      case 'barge': this.map.setBarge?.(this.world.barge); audio.play('barge'); this.banner('Xà lan đổi chỗ'); this.say('bargeGo'); break;
+      case 'barge': audio.play('barge'); this.banner('Xà lan đổi chỗ'); this.say('bargeGo'); break;
       case 'drop': {
         audio.play('drop');
         ringBits(this.bits, e.x, e.y, 46, 0.6, C.accent, 0.8);
