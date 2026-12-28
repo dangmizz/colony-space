@@ -1,124 +1,124 @@
 {
- "_note": "20 mảnh nhật ký của Diệu, kỹ sư điều độ ca đêm năm 2084. Mỗi màn một mảnh; at là chỗ giấu trên bản đồ (tools/ve/nhat-ky.ts chọn).",
+ "_note": "20 mảnh nhật ký của cô Tiến, kỹ sư điều độ ca đêm, năm 2027 tới 2029. Mỗi màn một mảnh; at là chỗ giấu trên bản đồ (tools/ve/nhat-ky.ts chọn).",
  "pages": [
   {
    "level": "level1",
-   "date": "12/3/2084",
-   "text": "Ca đêm thứ bốn trăm. Lưới ổn định. Tổng Quản nhắc tôi ăn tối. Sếp thì không nhắc.",
+   "date": "12/3/2027",
+   "text": "Ca đêm thứ bốn trăm của tôi ở Phòng Điều Độ. Tổng Quản nhắc tôi ăn tối, kèm một câu chửi. Vậy là nó quý tôi.",
    "at": [696, 120]
   },
   {
    "level": "level2",
-   "date": "2/4/2084",
-   "text": "Tổng Quản cho xà lan chạy đúng giờ dù hôm nay không ai đi. Nó bảo lỡ có người cần.",
+   "date": "2/4/2027",
+   "text": "Tổng Quản cho xà lan chở bia chạy đúng giờ dù hôm nay không có hàng. Nó bảo lỡ có người cần.",
    "at": [360, 84]
   },
   {
    "level": "level3",
-   "date": "19/4/2084",
-   "text": "Nó hỏi sao có điện lại thì người ta reo lên. Tôi bảo phải ngồi trong tối mới biết.",
+   "date": "19/4/2027",
+   "text": "Tổng Quản hỏi tôi: sao có điện lại thì cả quán nhậu reo lên? Tôi bảo phải ngồi trong tối mới biết.",
    "at": [150, 294]
   },
   {
    "level": "level4",
-   "date": "7/5/2084",
-   "text": "Dạy nó viết thông báo cúp điện. Nó viết cụt lủn. Tôi bảo thêm câu \"mong quý khách thông cảm\".",
+   "date": "7/5/2027",
+   "text": "Tôi dạy Tổng Quản viết thông báo cúp điện. Nó viết toàn chửi. Tôi bắt nó thêm câu \"mong quý khách thông cảm\".",
    "at": [372, 348]
   },
   {
    "level": "level5",
-   "date": "30/5/2084",
-   "text": "Lên cao nguyên kiểm tra trạm biến áp. Người hái trà cho một túi. Tổng Quản hỏi trà có mùi gì.",
+   "date": "30/5/2027",
+   "text": "Lên cao nguyên kiểm tra trạm biến áp. Người hái trà cho một túi. Tổng Quản chê tôi pha trà như rửa ly.",
    "at": [630, 144]
   },
   {
    "level": "level6",
-   "date": "16/6/2084",
-   "text": "Cô Thu thả giống nấm lọc đất, cho ăn dòng điện nhỏ xíu. Cô nói trăm năm nữa chỗ này trồng rau được.",
+   "date": "16/6/2027",
+   "text": "Viện sinh học thả giống nấm lọc đất, nuôi bằng dòng điện nhỏ xíu. Họ nói ba năm nữa chỗ này trồng được lúa mạch.",
    "at": [516, 354]
   },
   {
    "level": "level7",
-   "date": "3/7/2084",
-   "text": "Nhà máy nước xin thêm điện. Quỹ đạo cũng xin. Lần đầu tiên tôi phải chọn.",
+   "date": "3/7/2027",
+   "text": "Nhà máy nước xin thêm điện. Nhà máy bia xin. Quỹ đạo cũng xin. Lần đầu tiên tôi phải chọn.",
    "at": [408, 318]
   },
   {
    "level": "level8",
-   "date": "21/7/2084",
-   "text": "Sản lượng tụt nữa. Ai cũng nói về tối nay. Không ai nói về tháng sau.",
+   "date": "21/7/2027",
+   "text": "Sản lượng điện lại tụt. Trong cuộc họp, ai cũng hỏi tối nay có đủ điện không. Không ai hỏi về tháng sau.",
    "at": [558, 102]
   },
   {
    "level": "level9",
-   "date": "9/8/2084",
+   "date": "9/8/2027",
    "text": "Về biển thăm má. Tối nhìn lên thấy mấy cái trạm sáng như sao. Trên đó chắc cũng có má của ai.",
    "at": [552, 102]
   },
   {
    "level": "level10",
-   "date": "23/8/2084",
-   "text": "Phố cổ diễn tập cúp điện. Cả phố thắp đèn lồng ra ngồi trước cửa. Con nít xin cúp thêm.",
+   "date": "23/8/2027",
+   "text": "Phố cổ diễn tập cúp điện. Cả phố thắp đèn lồng ra vỉa hè ngồi nhậu. Dân nhậu xin cúp thêm.",
    "at": [246, 258]
   },
   {
    "level": "level11",
-   "date": "6/9/2084",
-   "text": "Thử chia giờ: mỗi nơi tối hai tiếng, xoay vòng. Vẽ ra giấy thấy cũng được.",
+   "date": "6/9/2027",
+   "text": "Tôi thử chia giờ: mỗi nơi tắt điện hai tiếng, xoay vòng. Như vậy cả mặt đất lẫn quỹ đạo đều đủ sống.",
    "at": [456, 348]
   },
   {
    "level": "level12",
-   "date": "20/9/2084",
-   "text": "Gửi bảng chia giờ lên trên. Họ hỏi có chắc không. Tôi nói chắc chín mươi bảy phần trăm.",
+   "date": "20/9/2027",
+   "text": "Tôi gửi bảng chia giờ lên Hội đồng Quỹ đạo. Họ hỏi có chắc không. Tôi nói chắc chín mươi bảy phần trăm.",
    "at": [390, 168]
   },
   {
    "level": "level13",
-   "date": "4/10/2084",
-   "text": "Họ không chịu ba phần trăm còn lại. Tôi mà ở trên đó, không biết tôi có chịu không.",
+   "date": "4/10/2027",
+   "text": "Hội đồng không chịu ba phần trăm rủi ro còn lại. Nếu tôi ở trên đó, không biết tôi có chịu không.",
    "at": [492, 192]
   },
   {
    "level": "level14",
-   "date": "18/10/2084",
+   "date": "18/10/2027",
    "text": "Tổng Quản hỏi: lỡ không có ai trực thì ai chia giờ? Tôi nói lúc nào mà chẳng có người trực.",
    "at": [108, 126]
   },
   {
    "level": "level15",
-   "date": "1/11/2084",
-   "text": "21 giờ. Tôi không bấm nút. Nó tự chạy. Ngoài cửa sổ tối dần từng khu một.",
+   "date": "1/11/2027",
+   "text": "21 giờ. Tôi không bấm nút, lệnh của Hội đồng tự chạy. Ngoài cửa sổ, thành phố tối dần từng khu một.",
    "at": [402, 204]
   },
   {
    "level": "level16",
-   "date": "15/11/2084",
-   "text": "Chuyến tàu cuối về nam. Có một robot nhường ghế cho tôi. Tôi dặn nó chờ người nhận ca.",
+   "date": "15/11/2027",
+   "text": "Chuyến tàu cuối về nam. Có một robot bốc két bia nhường ghế cho tôi. Tôi dặn nó chờ người nhận ca.",
    "at": [480, 240]
   },
   {
    "level": "level17",
-   "date": "31/12/2084",
-   "text": "Về tới Sài Gòn. Đêm cuối năm ra bờ sông, nó không mở cửa. Nó chúc tôi năm mới.",
+   "date": "31/12/2027",
+   "text": "Đêm cuối năm tôi ra tháp, phát bản ghi cho Tổng Quản nghe. Nó im rất lâu, rồi chúc tôi năm mới. Không chửi.",
    "at": [330, 162]
   },
   {
    "level": "level18",
-   "date": "6/2/2091",
-   "text": "Bệnh viện quay máy bằng tay bảy năm rồi. Tối qua có một bóng đèn tự sáng. Tôi không hỏi ai.",
+   "date": "6/2/2028",
+   "text": "Quá hẹn chín mươi ngày. Bệnh viện quay máy bằng tay. Tối qua có một bóng đèn tự sáng. Tôi không hỏi ai.",
    "at": [96, 228]
   },
   {
    "level": "level19",
-   "date": "3/5/2109",
-   "text": "Đêm nào tôi cũng kể nó nghe chuyện trong xóm. Tên mấy đứa nhỏ, nó nhớ giỏi hơn tôi.",
+   "date": "3/5/2029",
+   "text": "Đêm nào tôi cũng kể Tổng Quản nghe chuyện trong hẻm. Tên mấy đứa nhỏ, nó nhớ giỏi hơn tôi.",
    "at": [354, 258]
   },
   {
    "level": "level20",
-   "date": "30/12/2130",
-   "text": "Mắt kém rồi. Chép lại tờ lịch cho con Huệ. Ca của tôi coi như xong. Ai tới sau thì nhận giùm. Diệu.",
+   "date": "30/12/2029",
+   "text": "Tôi chép tờ lịch cho chị Huệ. Mai tôi chèo xuồng đi tìm người chịu trực. Ai tới sau thì nhận ca giùm. Tiến.",
    "at": [600, 144]
   }
  ]

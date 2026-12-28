@@ -71,12 +71,12 @@ export class Comic extends UiScene {
   layout() {
     const s = this.screen, k = s.ui;
     this.bg.clear().rect(0, 0, s.LW, s.LH).fill(0x0d0c0e);
-    const avail = Math.min((s.LW - s.safe.l - s.safe.r - 20) / (PW * 2 + GAP), (s.LH - s.safe.t - s.safe.b - 66 * k) / (PH * 2 + GAP));
+    const avail = Math.min((s.LW - s.safe.l - s.safe.r - 20) / (PW * 2 + GAP), (s.LH - s.safe.t - s.safe.b - (this.boxH + 16) * k) / (PH * 2 + GAP));
     this.page.scale.set(avail);
     this.page.position.set(Math.min(s.LW / 2, s.LW - s.safe.r - 100 * k - (PW * 2 + GAP) * avail / 2) - (PW * 2 + GAP) * avail / 2, s.safe.t + 8);
     this.panels.forEach((p, i) => p.c.position.set((i % 2) * (PW + GAP), Math.floor(i / 2) * (PH + GAP)));
     this.fitLine();
-    this.lineT.position.set(s.LW / 2, s.LH - s.safe.b - 29 * k);
+    this.lineT.position.set(s.LW / 2, s.LH - s.safe.b - (this.boxH / 2 + 4) * k);
     this.hint.scale.set(k); this.hint.anchor.set(1, 0.5);
     this.hint.position.set(s.LW / 2 + (this.boxW / 2 - 12) * k, s.LH - s.safe.b - 13 * k); // trong góc khung lời
     this.btns = [];
@@ -84,16 +84,18 @@ export class Comic extends UiScene {
     this.skip.scale.set(k);
     this.skip.position.set(s.LW - s.safe.r - 52 * k, s.safe.t + 30 * k);
     this.button(this.skip, 'Bỏ qua', 0, 0, 88, 44, C.panelHi, 13, () => this.finish());
-    this.lineBg.clear().poly(cut(this.boxW * k, 50 * k, 10 * k, s.LW / 2, s.LH - s.safe.b - 29 * k)).fill({ color: 0x1c1b1e, alpha: 0.95 }).stroke({ width: 1.5, color: C.line });
+    this.lineBg.clear().poly(cut(this.boxW * k, this.boxH * k, 10 * k, s.LW / 2, s.LH - s.safe.b - (this.boxH / 2 + 4) * k)).fill({ color: 0x1c1b1e, alpha: 0.95 }).stroke({ width: 1.5, color: C.line });
     this.overlay.layout();
   }
 
+  /** Chiều cao khung lời, theo khung có nhiều dòng nhất. */
+  private get boxH() { return 8 + 21 * Math.max(2, ...this.pages.map(p => p.line.split('\n').length)); }
   /** Bề rộng khung lời, đơn vị thiết kế. */
   private get boxW() { const s = this.screen; return Math.min(660, (s.LW - s.safe.l - s.safe.r) / s.ui - 16); }
   /** Lời đã ngắt dòng sẵn trong dữ liệu; máy hẹp hoặc chữ lớn thì thu nhỏ cho vừa khung. */
   private fitLine() {
     const now = this.lineT.text; this.lineT.text = this.pages[this.idx].line; this.lineT.scale.set(1);
-    const f = Math.min(1, (this.boxW - 30) / this.lineT.width, 46 / this.lineT.height);
+    const f = Math.min(1, (this.boxW - 30) / this.lineT.width, (this.boxH - 4) / this.lineT.height);
     this.lineT.text = now; this.lineT.scale.set(this.screen.ui * f);
   }
 

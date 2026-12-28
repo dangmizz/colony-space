@@ -201,7 +201,7 @@ export class Battle implements Scene {
   private tipText = plain('', 15, C.armor, { wordWrap: true, wordWrapWidth: 330, align: 'center' });
   private tipBg = new Graphics();
   private notices: Notice[] = [];
-  private radio = new Radio();
+  private radio = new Radio(() => { const s = this.deps.screen; return (s.LW - s.safe.l - s.safe.r) / s.ui; });
 
   private onHidden = () => { if (document.hidden) this.pauseAndSave(); };
   private onPageHide = () => this.pauseAndSave();
@@ -2336,8 +2336,8 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
     const dim = new Graphics().rect(0, 0, s.LW, s.LH).fill({ color: 0x000000, alpha: 0.5 });
     const box = new Container();
     box.scale.set(k); box.position.set(s.LW / 2, s.LH / 2);
-    const sad = r.won ? undefined : this.tale.lose?.[0];
-    const deep = this.mode === 'endless', shift = this.caRes, trial = this.mode && !deep && !shift, got = this.fresh.length, w = got ? 330 : 300, h = (shift ? 244 : deep ? 176 : trial && r.won ? 196 : r.won ? 232 : sad ? 240 : 190) + (got ? 24 : 0) + (r.won && this.exp ? 20 : 0) + (this.loot ? (this.ctx.level.boss ? 64 : 48) : r.won && this.got?.piece ? 22 : 0);
+    const sad = r.won ? undefined : this.tale.lose?.[0], sadT = sad && plain(`${speakerName(sad.who)}: ${sad.text}`, 13, C.gold, { wordWrap: true, wordWrapWidth: 264, align: 'center' });
+    const deep = this.mode === 'endless', shift = this.caRes, trial = this.mode && !deep && !shift, got = this.fresh.length, w = got ? 330 : 300, h = (shift ? 244 : deep ? 176 : trial && r.won ? 196 : r.won ? 232 : sadT ? 206 + Math.max(34, Math.ceil(sadT.height)) : 190) + (got ? 24 : 0) + (r.won && this.exp ? 20 : 0) + (this.loot ? (this.ctx.level.boss ? 64 : 48) : r.won && this.got?.piece ? 22 : 0);
     box.addChild(panel(w, h, 0x1c1b1e, r.won ? C.accent : C.red));
     const title = txt(deep ? `Giữ được ${this.held} đợt` : r.won ? (shift ? 'Xong ca!' : trial ? 'Xong thử thách!' : 'Giữ được trạm!') : 'Mất trạm', 28, r.won ? C.gold : C.armor);
     title.position.set(0, -h / 2 + 30);
@@ -2379,9 +2379,9 @@ const sf = this.deps.screen.safe, z = 1 / this.worldC.scale.x, box = { l: a0.x +
       info.position.set(0, -h / 2 + 62);
       box.addChild(info);
       let under = 0;
-      if (sad) {
-        const line = plain(`${speakerName(sad.who)}: ${sad.text}`, 13, C.gold, { wordWrap: true, wordWrapWidth: 264, align: 'center' });
-        line.position.set(0, -h / 2 + 80 + line.height / 2); box.addChild(line); under = line.y + line.height / 2 + 8;
+      if (sadT) {
+        const line = sadT;
+        line.position.set(0, -h / 2 + 78 + line.height / 2); box.addChild(line); under = line.y + line.height / 2 + 8;
       }
       const hint = plain(this.loseTip ??= this.loseHint(), 13, C.muted, { wordWrap: true, wordWrapWidth: 264, align: 'center' });
       hint.position.set(0, sad ? under + hint.height / 2 : -h / 2 + 94);

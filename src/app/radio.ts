@@ -21,14 +21,15 @@ export function speakerFace(who: string, size: number): Container {
 }
 
 /** Chờ quá lâu thì bỏ: lời về một chuyện đã qua chỉ làm rối. */
-const STALE = 14;
+const STALE = 30;
 
 export class Radio {
   readonly root = new Container();
   private queue: { line: Line; at: number; keep: boolean }[] = [];
   private left = 0; private t = 0; private clock = 0;
 
-  constructor() { this.root.visible = false; }
+  /** maxW: bề rộng còn trống, đơn vị thiết kế; tên dài hoặc máy hẹp thì lời xuống dòng sớm hơn. */
+  constructor(private maxW: () => number = () => 560) { this.root.visible = false; }
 
   /** keep: lời cốt truyện, chờ lâu cũng không bỏ. */
   say(lines: Line[], keep = false) { for (const line of lines) this.queue.push({ line, at: this.clock, keep }); }
@@ -51,13 +52,13 @@ export class Radio {
 
   private show(line: Line) {
     this.root.removeChildren().forEach(c => c.destroy({ children: true }));
-    const name = plain(speakerName(line.who), 12, speakerColor(line.who), { fontWeight: '700' }), text = plain(line.text, 13, C.armor, { wordWrap: true, wordWrapWidth: 340 }), face = speakerFace(line.who, 24);
+    const name = plain(speakerName(line.who), 12, speakerColor(line.who), { fontWeight: '700' }), text = plain(line.text, 13, C.armor, { wordWrap: true, wordWrapWidth: Math.max(160, Math.min(400, this.maxW() - name.width - 74)) }), face = speakerFace(line.who, 24);
     name.anchor.set(0, 0.5); text.anchor.set(0, 0.5);
     const w = 40 + name.width + 8 + text.width + 14, h = Math.max(28, text.height + 8), x = -w / 2;
     face.position.set(x + 19, 0); name.position.set(x + 38, 0); text.position.set(x + 38 + name.width + 8, 0);
     this.root.addChild(new Graphics().poly(cut(w, h, 7)).fill({ color: 0x1c1b1e, alpha: 0.88 }).stroke({ width: 1.5, color: C.line }), face, name, text);
     this.root.visible = true; this.root.alpha = 0; this.t = 0;
-    this.left = Math.max(1.8, line.text.length / 16) + 0.3;
+    this.left = Math.max(1.8, line.text.length / 15) + 0.3;
     audio.play('tap', 0.4);
   }
 }

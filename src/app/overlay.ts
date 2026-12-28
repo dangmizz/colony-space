@@ -111,24 +111,25 @@ export class Overlay {
       const box = new Container();
       this.boxK = k; box.scale.set(k);
       const w = Math.min(560, (s.LW - s.safe.l - s.safe.r) / k - 20);
-      box.position.set(s.LW / 2, s.LH - s.safe.b - 70 * k);
-      box.addChild(panel(w, 104));
+      // khung cao theo lời: câu dài thì khung cao lên, mép dưới đứng yên
+      const tt = plain(line.text, 16, C.armor, { wordWrap: true, wordWrapWidth: w - 130, lineHeight: 22 }), th = tt.height, h = Math.max(104, th + 30); tt.text = '';
+      box.position.set(s.LW / 2, s.LH - s.safe.b - (h / 2 + 18) * k);
+      box.addChild(panel(w, h));
       const left = line.who === 'an';
       const px = left ? -w / 2 + 52 : w / 2 - 52;
       const por = speakerFace(line.who, 74);
       por.position.set(px, -4);
       box.addChild(por);
-      const nt = fit(txt(speakerName(line.who).toUpperCase(), 13, speakerColor(line.who)), 98);
+      const nt = fit(txt(speakerName(line.who).toUpperCase(), 13, speakerColor(line.who)), 84);
       nt.position.set(px, 41);
       box.addChild(nt);
       const tx = left ? -w / 2 + 100 : -w / 2 + 22;
-      const tt = plain('', 16, C.armor, { wordWrap: true, wordWrapWidth: w - 130, lineHeight: 22 });
-      tt.anchor.set(0, 0.5);
-      tt.position.set(tx, -6);
+      tt.anchor.set(0, 0);
+      tt.position.set(tx, -5 - th / 2);
       box.addChild(tt);
       this.typeText = tt; this.fullText = line.text; this.typeT = 0;
       const hint = plain('chạm để tiếp »', 11, C.gold);
-      hint.position.set(left ? w / 2 - 60 : -w / 2 + 160, 38);
+      hint.position.set(left ? w / 2 - 60 : -w / 2 + 160, h / 2 - 13);
       box.addChild(hint);
       // nút bỏ qua
       const skip = makeButton('Bỏ qua', 88, 44, C.panelHi, 13);

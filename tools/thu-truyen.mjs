@@ -26,8 +26,8 @@ await Promise.all([
     check('Lời đợt 1 hiện sau chữ lớn', await until(`${S}.radio.root.visible`)); await sleep(700); await shot('3_bo_dam');
     await ev(`${S}.finish('lose')`); await until(`${S}.resultSpec`); await sleep(200); await shot('4_thua'); await ev(`${S}.resultTap(0)`);
     await until(`${S}.ctx?.level.id==='level1'&&!${S}.ended`); await sleep(1300); check('Chơi lại không lặp thoại mở màn', !(await kind()).startsWith('thoai')); await quiet(); await until(`!${S}.intro`);
-    await ev(`${S}.cmd({c:'callWave'})`); await until(`${S}.radio.root.visible`); check('Chơi lại có câu nhắc', await ev(`${S}.radio.root.children.at(-1).text`) === 'Kính thông báo: lại có tải lạ.');
-    await win(); await ev(`${S}.resultTap(1)`); await sleep(300); check('Thắng rồi bấm Chơi lại vẫn có thoại sau trận', (await kind()).startsWith('thoai:Thấy đèn')); await skip(); await until(`${S}.overlay.active`);
+    await ev(`${S}.cmd({c:'callWave'})`); await until(`${S}.radio.root.visible`); check('Chơi lại có câu nhắc', await ev(`${S}.radio.root.children.at(-1).text`) === 'Lại là đội 84. Tôi tưởng các anh chị phải biết ngượng rồi chứ. Tôi cho máy tới cắt điện đây.');
+    await win(); await ev(`${S}.resultTap(1)`); await sleep(300); check('Thắng rồi bấm Chơi lại vẫn có thoại sau trận', (await kind()).startsWith('thoai:Sếp Rây ơi, em thấy đèn')); await skip(); await until(`${S}.overlay.active`);
     check('và thẻ mở khoá', (await kind()).startsWith('card:Mở khoá')); await sleep(300); await shot('5_phieu_kho'); await quiet(); check('rồi vào trận mới', await until(`${S}.ctx?.level.id==='level1'&&!${S}.ended`));
   }),
   run(9562, async c => {
@@ -38,22 +38,30 @@ await Promise.all([
   run(9563, async c => {
     const { ev, until, kind, skip, quiet, battle, win, shot } = c;
     for (const [n, name] of [[1, 'thuong'], [3, 'day_du']]) {
-      await ev(stars(n)); await battle('level20'); await sleep(1100); if (n === 1) { check('Màn 20 có thoại mở màn', (await kind()).startsWith('thoai:Điểm danh')); }
+      await ev(stars(n)); await battle('level20'); await sleep(1100); if (n === 1) { check('Màn 20 có thoại mở màn', (await kind()).startsWith('thoai:Tôi điểm danh')); }
       await quiet(); await until(`!${S}.intro`);
       if (n === 1) {
-        await ev(`(()=>{const s=${S},w=s.world;w.lives=999;w.wave.started=19;s.cmd({c:'callWave'})})()`); let got = [];
-        for (let i = 0; i < 420 && !got.some(g => g.includes('Nấm tràn')); i++) { const k = await kind() || await ev(`${S}.radio.root.visible?${S}.radio.root.children.at(-1).text:''`); if (k && k !== got.at(-1)) { got.push(k); if (k.includes('Bản ghi này')) { await ev(`${S}.radio.root.alpha=1`); await shot('6_ban_ghi'); } if (await kind()) await skip(); } await ev(`(()=>{const s=${S},w=s.world;w.lives=999;for(let i=0;i<10;i++)if(!s.overlay.active)s.update(33);const b=w.enemies.find(e=>e.type==='tongquan');if(b){b.shield=0;const p=b.boss.phase??0;if(${got.some(g => g.includes('Không còn máy')) || 'false'})b.hp=Math.min(b.hp,b.maxHp*(p?0.2:0.6))}})()`); await sleep(40); }
-        for (const [a, t] of [['Boss xuất hiện', 'Không còn máy'], ['Giai đoạn KHIÊN', 'Bản ghi này'], ['Giai đoạn DỊ THỂ', 'Nấm tràn']]) check(`${a} có lời bộ đàm`, got.some(g => g.includes(t)));
+        await ev(`(()=>{const s=${S},w=s.world;w.lives=999;w.wave.started=19;const show=s.radio.show.bind(s.radio);s.daNoi=[];s.radio.show=l=>{s.daNoi.push(l.text);show(l)};s.cmd({c:'callWave'})})()`); let got = [], chup = false;
+        for (let i = 0; i < 600 && !got.some(g => g.includes('nấm tràn')); i++) { got = await ev(`${S}.daNoi`); if (!chup && got.some(g => g.includes('Bản ghi này chị Tiến'))) { chup = true; await ev(`${S}.radio.root.alpha=1`); await shot('6_ban_ghi'); } if (await kind()) await skip(); await ev(`(()=>{const s=${S},w=s.world;w.lives=999;for(let i=0;i<20;i++)if(!s.overlay.active)s.update(33);const b=w.enemies.find(e=>e.type==='tongquan');if(b){b.shield=0;const p=b.boss.phase??0;if(${got.some(g => g.includes('máy móc của tôi hết')) || 'false'})b.hp=Math.min(b.hp,b.maxHp*(p?0.2:0.6))}})()`); await sleep(40); }
+        for (const [a, t] of [['Boss xuất hiện', 'máy móc của tôi hết'], ['Giai đoạn KHIÊN', 'Bản ghi này chị Tiến'], ['Giai đoạn DỊ THỂ', 'nấm tràn']]) check(`${a} có lời bộ đàm`, got.some(g => g.includes(t)));
       }
       await win(); await ev(`${S}.resultTap(0)`); for (let i = 0; i < 40 && !await ev(`!!(${comic})`); i++) { await quiet(); await sleep(150); }
       check(`Kết ${name} 4 khung`, await flip(c, 'ket_' + name) === 4); await until(`${S}.markL`); await sleep(400);
-      if (n === 1) { for (let i = 0; i < 6 && (await kind()).startsWith('card'); i++) { await skip(); await sleep(300); } check('Hậu truyện điểm danh', (await kind()).startsWith('thoai:Điểm danh. Tàu 1')); await shot('7_hau_truyen'); await skip(); await sleep(300); check('Nhắc còn một cái kết', (await kind()) === 'card:Còn một cái kết'); await quiet(); }
+      if (n === 1) { for (let i = 0; i < 6 && (await kind()).startsWith('card'); i++) { await skip(); await sleep(300); } check('Hậu truyện điểm danh', (await kind()).startsWith('thoai:Mọi người ơi, tối nay tôi điểm danh')); await shot('7_hau_truyen'); await skip(); await sleep(300); check('Nhắc còn một cái kết', (await kind()) === 'card:Còn một cái kết'); await quiet(); }
     }
+  }),
+  // màn 12: người tốt giấu tên bị lột mặt nạ
+  run(9565, async c => {
+    const { ev, until, quiet, battle, win, shot } = c, lines = () => ev(`${S}.overlay.spec?.k==='card'?[]:(${S}.overlay.spec?.lines??[]).map(l=>l.text)`);
+    const chup = async (moc, ten) => { await ev(`(()=>{const o=${S}.overlay,l=o.spec.lines.find(l=>l.text.includes('${moc}'));o.dialogue([l],()=>{});o.typeText.text=l.text})()`); await sleep(400); await shot(ten); };
+    await battle('level12'); await until(`${S}.overlay.active`); await chup('Ôi, đội 84', '9_nguoi_tot');
+    await quiet(); await until(`!${S}.intro`); await win(); await ev(`${S}.resultTap(0)`); await until(`${S}.overlay.active`); const seen = await lines();
+    check('Màn 12 có cảnh bóc mẽ Lươn', ['Khoan, khoan', 'cục đá to nhất', 'giọng của gió', 'Tôi không đánh anh nữa'].every(t => seen.some(k => k.includes(t))), seen.length + ' câu'); await chup('Đá đó là tôi nhặt', '10_luon');
   }),
   // màn hình hẹp và chữ lớn: không câu nào tràn khung
   run(9564, async c => {
     const { ev } = c; await ev(`(()=>{const m=__db84.loadMeta();m.settings.big=true;m.seenIntro=true;__db84.saveMeta(m)})()`); await c.b.go(URL); await c.battle('level1'); await sleep(1100); await c.quiet();
-    const over = await ev(`(async()=>{const st=await __db84.story(),s=${S},Q=s.deps.screen,o=s.overlay,bad=[];s.paused=true;const W=Q.LW-Q.safe.l-Q.safe.r;for(const [id,L] of Object.entries(st.levels)){for(const l of [...(L.before??[]),...(L.after??[]),...(L.join??[]),...(L.bossStory??[]),...(L.phases??[]).flat()]){o.dialogue([l],()=>{});const h=(o.typeText.text=l.text,o.typeText.height);if(h>84)bad.push(id+' '+Math.round(h)+' '+l.text)}o.close();for(const l of [...Object.values(L.radio).flat(),...L.replay]){s.radio.show(l);if(s.radio.root.width>W)bad.push(id+' rộng '+Math.round(s.radio.root.width)+'/'+Math.round(W)+' '+l.text)}}return bad})()`);
+    const over = await ev(`(async()=>{const st=await __db84.story(),s=${S},Q=s.deps.screen,o=s.overlay,bad=[];s.paused=true;const W=Q.LW-Q.safe.l-Q.safe.r;for(const [id,L] of Object.entries(st.levels)){for(const l of [...(L.before??[]),...(L.after??[]),...(L.join??[]),...(L.bossStory??[]),...(L.phases??[]).flat()]){o.dialogue([l],()=>{});const h=(o.typeText.text=l.text,o.box.height*o.boxK);if(h>Q.LH-Q.safe.t-Q.safe.b-70*Q.ui||o.typeText.height+30>o.box.height+2)bad.push(id+' '+Math.round(h)+' '+l.text)}o.close();for(const l of [...Object.values(L.radio).flat(),...L.replay]){s.radio.show(l);if(s.radio.root.width>W)bad.push(id+' rộng '+Math.round(s.radio.root.width)+'/'+Math.round(W)+' '+l.text)}}return bad})()`);
     const tall = await ev(`(async()=>{const st=await __db84.story(),s=${S},Q=s.deps.screen,bad=[],A=__db84.art;await A.need(A.sheetsOf(Object.values(st.unlocks).flatMap(u=>u.towers.map(t=>'tower.'+t))));for(const [id,u] of Object.entries(st.unlocks)){if(!u.note)continue;s.unlockCards({...u,towers:u.towers.slice(0,1),heroes:[]},()=>{});s.overlay.update(1);if(s.overlay.box.height>Q.LH)bad.push(id+' '+Math.round(s.overlay.box.height)+'/'+Q.LH);s.overlay.close()}for(const [id,L] of Object.entries(st.levels)){s.ctx.level.id=id;s.world.result='lose';s.loseTip=undefined;s.resultSpec={won:false,stars:0,t:0,shown:0,btns:[],root:s.resultSpec?.root??s.root.addChild(new s.root.constructor()),starViews:[],reclaim:0};s.layoutResult();const c=s.resultSpec.root.children[1].children,line=c.find(t=>t.text===(st.speakers[L.lose[0].who].name+': '+L.lose[0].text)),i=c.indexOf(line),a=line.y+line.height/2,b=c[i+1].y-c[i+1].height/2,e=c[i+1].y+c[i+1].height/2,btn=c.at(-1).y-20;if(a>b+2||e>btn+2)bad.push('thua '+id+' '+[a,b,e,btn].map(Math.round))}return bad})()`);
     check('Phiếu kho và bảng thua vừa khung', !tall.length, tall.join(' | ')); await c.shot('8_bang_thua');
     check('Chữ lớn trên máy 667×375: thoại và bộ đàm vừa khung', !over.length, over.slice(0, 6).join(' | '));

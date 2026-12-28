@@ -146,7 +146,7 @@ function drawFoe(h: SheetHost, id: string, x: number, w: number, pics: boolean, 
   left(h, 'Gặp ở màn', mx, T + 269, 11.5, C.muted); fit(left(h, list || 'Vô Tận', mx, y, 13, C.armor, 0, true), x + w - mx);
 }
 
-/** Nhật ký năm 2084: hai mươi trang, trang nào nhặt được thì đọc lại ở đây. */
+/** Nhật ký năm 2027: hai mươi trang, trang nào nhặt được thì đọc lại ở đây. */
 function drawDiary(h: SheetHost) {
   const m = h.meta, P = diary.pages, has = (i: number) => m.logs.includes(P[i].level);
   if (leaf < 0) leaf = Math.max(0, P.findIndex((_, i) => has(i)));

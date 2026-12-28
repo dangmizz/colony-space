@@ -39,5 +39,5 @@
       {"at": 1, "name": "GIÁP", "armor": 0.55, "call": {"every": 24, "groups": [{"enemy": "vebinh", "count": 1, "path": 0}, {"enemy": "robotkhien", "count": 3, "path": 0}]}},
       {"at": 0.66, "name": "KHIÊN", "armor": 0.1, "shield": 2400, "shieldRegen": 30, "call": {"every": 20, "groups": [{"enemy": "vebinh", "count": 1, "path": 1}, {"enemy": "dronekhien", "count": 5, "path": 1}]}},
       {"at": 0.33, "name": "DỊ THỂ", "armor": 0, "insulated": true, "regen": 40, "call": {"every": 18, "groups": [{"enemy": "khigai", "count": 4, "path": 2}, {"enemy": "baotu", "count": 12, "path": 1}]}}
-    ], "blurb": "Người giữ lưới điện, trực suốt một trăm năm chưa ai thay ca. Ba giai đoạn: giáp, khiên và hai mặt trận, rồi khoác Dị Thể. Mỗi giai đoạn sợ một thứ khác."}
+    ], "blurb": "Người giữ lưới điện, trực suốt ba năm chưa ai thay ca. Ba giai đoạn: giáp, khiên và hai mặt trận, rồi khoác Dị Thể. Mỗi giai đoạn sợ một thứ khác."}
 }
